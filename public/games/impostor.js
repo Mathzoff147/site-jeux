@@ -46,8 +46,8 @@ function render() {
   const sec = S.secret;
   ui.secret.className = `im-secret ${sec?.imp ? 'imp' : ''} ${!peek && S.phase !== 'reveal' ? 'hidden-word' : ''}`;
   ui.secret.innerHTML = !sec ? '<small>Spectateur</small>' : sec.imp
-    ? `<small>Votre rôle</small><div class="w">🕵️ IMPOSTEUR</div><div class="hint">Vous ne connaissez pas le mot. Écoutez les indices et fondez-vous dans la masse !</div>`
-    : `<small>Le mot secret</small><div class="w">${esc(sec.word)}</div><div class="hint">${S.phase === 'reveal' ? 'Mémorisez-le !' : 'Maintenez appuyé pour revoir le mot'}${S.mode === 'pair' ? ' · Attention : l’imposteur a peut-être un mot proche… et c’est peut-être vous !' : ''}</div>`;
+    ? `<small>Votre rôle</small><div class="w">${sec.white ? '👻 MISTER WHITE' : '🕵️ IMPOSTEUR'}</div><div class="hint">Vous ne connaissez pas le mot. Écoutez les indices et fondez-vous dans la masse !${sec.white ? ' Démasqué, vous pourrez encore deviner le mot pour gagner.' : ''}</div>`
+    : `<small>Le mot secret</small><div class="w">${esc(sec.word)}</div><div class="hint">${S.phase === 'reveal' ? 'Mémorisez-le !' : 'Maintenez appuyé pour revoir le mot'}${S.mode === 'pair' || S.mode === 'mixte' ? ' · Attention : l’imposteur a peut-être un mot proche… et c’est peut-être vous !' : ''}</div>`;
   // phase
   const turnP = S.players.find(p => p.id === S.turn);
   const phaseTxt = {

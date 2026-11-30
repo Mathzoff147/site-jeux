@@ -43,6 +43,7 @@ const CSS = `
 .em-card { background:#fffbeb; color:#422006; border-radius:.8em; padding:1em 1.4em; max-width:70%; font-size:1.3em; box-shadow:0 1em 2em #0006; text-align:center; animation: emcard .4s; }
 .em-card b { display:block; font-size:.8em; text-transform:uppercase; letter-spacing:.1em; margin-bottom:.3em; }
 @keyframes emcard { from{transform:scale(.3) rotate(-20deg); opacity:0} }
+.em-event { background:rgba(0,0,0,.45); border:1px solid #fde68a66; color:#fef3c7; border-radius:.8em; padding:.5em 1em; text-align:center; font-size:1.1em; max-width:80%; }
 .em-side { width:380px; flex:none; display:flex; flex-direction:column; gap:10px; max-height:calc(100vh - 28px); }
 .em-panel { background:#151b30; border:1px solid #262f52; border-radius:14px; padding:12px; }
 .em-panel h3 { margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:#93a0c4; }
@@ -112,7 +113,9 @@ function buildBoard() {
   });
   const center = document.createElement('div');
   center.className = 'em-center';
-  center.innerHTML = `<div class="em-title">EMPIRE</div><div class="em-round"></div>
+  const TH = { espace: ['🚀 GALAXIE', 'linear-gradient(135deg,#1e1b4b,#0c0a2a)'], medieval: ['🏰 ROYAUME', 'linear-gradient(135deg,#3f2a14,#1c1408)'] }[api.static.theme];
+  if (TH) center.style.background = TH[1];
+  center.innerHTML = `<div class="em-title">${TH ? TH[0] : 'EMPIRE'}</div><div class="em-round"></div><div class="em-event"></div>
     <div class="em-dice"><div class="em-die"></div><div class="em-die"></div></div>
     <div class="em-cardslot"></div><div class="em-pot"></div>`;
   el.appendChild(center);
@@ -275,7 +278,9 @@ function renderCenter() {
     clearTimeout(cardTimeout); cardTimeout = setTimeout(() => { slot.innerHTML = ''; }, 6000);
     beep(880, .15, 'sine', .05);
   }
-  root.querySelector('.em-round').textContent = S.maxTurns ? `Tour ${Math.min(S.round, S.maxTurns)} / ${S.maxTurns}` : '';
+  root.querySelector('.em-round').textContent = S.maxTurns ? `Tour ${Math.min(S.round, S.maxTurns)} / ${S.maxTurns}` : `Tour ${S.round}`;
+  const ev = root.querySelector('.em-event'), evh = S.event ? `<b>${esc(S.event.name)}</b><br><small>${esc(S.event.text)}</small>` : '';
+  if (ev._h !== evh) { ev._h = evh; ev.innerHTML = evh; ev.style.display = evh ? '' : 'none'; if (evh) ev.animate([{ transform: 'scale(1.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 400 }); }
   root.querySelector('.em-pot').textContent = S.freeParking && S.pot ? `🌳 Cagnotte du Jardin : ${S.pot} €` : '';
 }
 

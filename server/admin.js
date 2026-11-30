@@ -20,7 +20,12 @@ CREATE TABLE IF NOT EXISTS news (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
 `);
 // premières actualités : celles écrites dans content.js
-if (!q('SELECT COUNT(*) n FROM news').get().n) for (const n of C.NEWS.slice().reverse()) q('INSERT INTO news (date, tag, title, text, at) VALUES (?, ?, ?, ?, ?)').run(n.date, n.tag, n.title, n.text, now());
+{ // les actualités intégrées sont ajoutées une seule fois (même sur une base existante)
+  const seen = new Set(JSON.parse(q("SELECT value FROM settings WHERE key = 'news_seeded'").get()?.value || '[]'));
+  if (!seen.size) for (const r of q('SELECT title FROM news').all()) seen.add(r.title);
+  for (const n of C.NEWS.slice().reverse()) if (!seen.has(n.title)) { q('INSERT INTO news (date, tag, title, text, at) VALUES (?, ?, ?, ?, ?)').run(n.date, n.tag, n.title, n.text, now()); seen.add(n.title); }
+  q("INSERT INTO settings (key, value) VALUES ('news_seeded', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify([...seen]));
+}
 
 const ROLES = { user: 0, mod: 1, admin: 2 };
 const ROLE_NAMES = { user: 'Joueur', mod: 'Modérateur', admin: 'Administrateur' };
@@ -74,7 +79,7 @@ function api(uid, m, a, ctx) {
     case 'admin.overview': {
       must(uid, 'mod');
       return {
-        role: roleOf(uid), stats: P.stats(), online: ctx.online.size,
+        role: roleOf(uid), stats: P.stats(), backup: require('./backup').status, online: ctx.online.size,
         users24: q('SELECT COUNT(*) n FROM users WHERE created > ?').get(now() - 864e5).n,
         games24: q('SELECT COUNT(*) n FROM history WHERE at > ?').get(now() - 864e5).n,
         popularity: P.popularity(), rooms: ctx.rooms(), disabled: disabledGames(), announcement: announcement(),

@@ -43,6 +43,38 @@ function best(cards) {
 }
 
 const log = (s, m) => { s.log.push(m); if (s.log.length > 50) s.log.shift(); };
+// ---------------- Probabilités (Monte-Carlo) et bots ----------------
+function equity(hole, board, opps, sims = 220) {
+  const known = new Set([...hole, ...board]), rest = []; for (const su of 'shdc') for (let r = 2; r <= 14; r++) { const c = r + su; if (!known.has(c)) rest.push(c); }
+  let win = 0;
+  for (let k = 0; k < sims; k++) {
+    for (let i = rest.length - 1; i > rest.length - 1 - (opps * 2 + 5 - board.length) && i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    let at = rest.length - 1; const full = board.slice(); while (full.length < 5) full.push(rest[at--]);
+    const mine = best([...hole, ...full]).score; let res = 1, ties = 1;
+    for (let o = 0; o < opps; o++) { const e = best([rest[at--], rest[at--], ...full]).score, c = cmp(e, mine); if (c > 0) { res = 0; break; } if (c === 0) ties++; }
+    win += res / ties;
+  }
+  return win / sims;
+}
+const BOT_NAMES = ['Le Requin', 'Mme Bluff', 'Doc Jetons', 'Poker Face', 'Lucky Luc', 'La Comtesse', 'Robo-Croupier', 'Big Slick'];
+function botDecide(s, p) {
+  const opps = inHand(s).length - 1, toCall = s.currentBet - p.bet, pot = s.pot + s.players.reduce((a, q) => a + q.bet, 0);
+  const eq = equity(p.cards, s.board, Math.max(1, opps), 160), odds = toCall / (pot + toCall || 1), A = p.aggr || 1;
+  const raiseTo = f => { const t = s.currentBet + Math.max(s.minRaise, Math.round(pot * f / 10) * 10); return t >= p.bet + p.chips ? ['allin'] : ['raise', t]; };
+  const strong = eq > 1 / (opps + 1) + 0.25 / A;
+  if (toCall <= 0) {
+    if (strong && Math.random() < 0.7 * A) return raiseTo(0.5 + Math.random() * 0.6 * A);
+    if (Math.random() < p.bluff) return raiseTo(0.5);
+    return ['check'];
+  }
+  if (eq > odds + 0.08) {
+    if (eq > 0.7 && Math.random() < 0.6 * A) return raiseTo(0.8 + Math.random() * A);
+    return ['call'];
+  }
+  if (toCall <= s.bb && Math.random() < 0.5) return ['call'];
+  if (Math.random() < p.bluff * 0.5 && toCall < p.chips * 0.2) return ['call'];
+  return ['fold'];
+}
 const seated = s => s.players.filter(p => !p.out);
 const inHand = s => s.players.filter(p => p.inHand);
 const canAct = s => s.players.filter(p => p.inHand && !p.allIn);
@@ -143,6 +175,11 @@ function award(s, noShow) {
     }
     for (const w of s.winners) log(s, `🏆 ${s.players.find(p => p.id === w.id).name} gagne ${w.amount} avec ${w.hand}.`);
   }
+  // historique des mains
+  const potTotal = s.winners.reduce((x, w) => x + w.amount, 0);
+  (s.hist ||= []).unshift({ n: s.handNo, board: s.board.slice(), pot: potTotal, winners: s.winners.map(w => ({ name: s.players.find(p => p.id === w.id).name, amount: w.amount, hand: w.hand })),
+    shown: noShow ? [] : s.players.filter(p => p.show).map(p => ({ name: p.name, cards: p.cards, hand: p.hand })), cards: Object.fromEntries(s.players.filter(p => p.cards.length).map(p => [p.id, p.cards])) });
+  if (s.hist.length > 15) s.hist.pop();
   s.pot = 0;
   for (const p of s.players) if (!p.out && p.chips <= 0) { p.out = true; log(s, `💀 ${p.name} est éliminé.`); }
   s.phase = 'showdown'; s.nextAt = Date.now() + (noShow ? 3500 : 7000);
@@ -153,23 +190,29 @@ module.exports = {
   id: 'poker',
   name: 'Poker Hold’em',
   description: 'Texas Hold’em sans limite : bluffez, relancez, faites tapis. Le dernier avec des jetons gagne.',
-  category: 'Plateau & cartes', icon: '🂡', color: '#059669', order: 13,
+  category: 'Casino', icon: '🂡', color: '#059669', order: 13,
   tags: ['🃏 Bluff', '💰 Jetons'],
   rules: `<ul><li>Chacun reçoit 2 cartes cachées ; 5 cartes communes sont dévoilées en 3 temps (flop, turn, river).</li>
     <li>À chaque tour : <b>parole</b>, <b>suivre</b>, <b>relancer</b>, <b>tapis</b> ou <b>se coucher</b>.</li>
     <li>La meilleure combinaison de 5 cartes gagne le pot (paire, double paire, brelan, quinte, couleur, full, carré…).</li>
-    <li>Sans jetons, vous êtes éliminé. Le dernier joueur gagne.</li></ul>`,
+    <li>Sans jetons, vous êtes éliminé. Le dernier joueur gagne.</li>
+    <li>Jouez seul contre des <b>bots</b> aux styles différents, avec l’aide « probabilité de gagner ».</li></ul>`,
   settings: [
     { key: 'chips', label: 'Jetons de départ', type: 'select', default: 1000, options: [{ v: 500, l: '500' }, { v: 1000, l: '1 000' }, { v: 2000, l: '2 000' }, { v: 5000, l: '5 000' }] },
     { key: 'blinds', label: 'Blindes', type: 'select', default: 10, options: [{ v: 5, l: '5 / 10' }, { v: 10, l: '10 / 20' }, { v: 25, l: '25 / 50' }, { v: 50, l: '50 / 100' }] },
     { key: 'blindUp', label: 'Blindes doublées toutes les', type: 'select', default: 10, options: [{ v: 0, l: 'Jamais' }, { v: 5, l: '5 mains' }, { v: 10, l: '10 mains' }, { v: 20, l: '20 mains' }] },
+    { key: 'bots', label: 'Bots', type: 'select', default: 0, options: [{ v: 0, l: 'Aucun' }, { v: 1, l: '1' }, { v: 3, l: '3' }, { v: 5, l: '5' }, { v: 8, l: '8' }], help: 'Adversaires ordinateur (styles variés : prudents, agressifs, bluffeurs).' },
+    { key: 'helper', label: 'Aide : probabilité de gagner', type: 'toggle', default: true, help: 'Affiche vos chances de gagner la main.' },
+    { key: 'felt', label: 'Tapis de table', type: 'select', default: 'vert', options: [{ v: 'vert', l: '🟢 Classique' }, { v: 'bleu', l: '🔵 Monte-Carlo' }, { v: 'rouge', l: '🔴 Las Vegas' }, { v: 'noir', l: '⚫ High Roller' }] },
     { key: 'timer', label: 'Temps pour jouer', type: 'select', default: 30, options: [{ v: 0, l: 'Illimité' }, { v: 15, l: '15 s' }, { v: 30, l: '30 s' }, { v: 60, l: '60 s' }] },
   ],
-  minPlayers: 2, maxPlayers: 9, tickRate: 2,
+  minPlayers: 1, maxPlayers: 9, tickRate: 4,
 
   create(players, ctx, o) {
     const s = {
-      players: U.shuffle(players.slice()).map(p => ({ ...p, chips: o.chips || 1000, cards: [], bet: 0, total: 0, inHand: false, out: false })),
+      players: U.shuffle([...players, ...Array.from({ length: Math.min(9 - players.length, Math.max(o.bots || 0, players.length < 2 ? 1 : 0)) }, (_, i) => ({ id: 'bot' + i, name: '🤖 ' + BOT_NAMES[i], color: ['#f97316', '#14b8a6', '#a855f7', '#e11d48', '#84cc16', '#0ea5e9', '#eab308', '#64748b'][i], bot: true, aggr: U.rand(0.6, 1.5), bluff: U.rand(0.03, 0.16) }))])
+        .map(p => ({ ...p, chips: o.chips || 1000, cards: [], bet: 0, total: 0, inHand: false, out: false })),
+      helper: o.helper !== false, felt: o.felt || 'vert',
       sb: o.blinds || 10, bb: (o.blinds || 10) * 2, blindUp: o.blindUp || 0, timer: o.timer || 0,
       dealer: -1, handNo: 0, log: [], board: [], pot: 0, phase: 'bet', winner: null,
     };
@@ -188,9 +231,15 @@ module.exports = {
     if (s.phase === 'bet') { if (inHand(s).length <= 1) award(s, true); else if (wasTurn) advance(s); }
     if (seated(s).length < 2 && s.phase !== 'over') { s.phase = 'over'; s.winner = seated(s)[0]?.id; }
   },
-  tick(s) {
+  tick(s, dt, ctx) {
     const now = Date.now();
     if (s.phase === 'showdown' && now >= s.nextAt) newHand(s);
+    if (s.phase === 'bet' && s.players[s.turn]?.bot && now - s.turnStart > 900 + Math.random() * 900) {
+      const p = s.players[s.turn], [kind, amount] = botDecide(s, p);
+      if (act(s, p, kind, amount)) act(s, p, s.currentBet - p.bet > 0 ? 'call' : 'check');
+      ctx?.emit({ type: 'act', kind });
+      return;
+    }
     if (s.phase === 'bet' && s.timer && now - s.turnStart > s.timer * 1000) {
       const p = s.players[s.turn];
       act(s, p, s.currentBet - p.bet > 0 ? 'fold' : 'check');
@@ -201,7 +250,7 @@ module.exports = {
   onAction(s, id, a, ctx) {
     if (s.phase !== 'bet') return;
     const p = s.players[s.turn];
-    if (!p || p.id !== id) return { error: "Ce n'est pas votre tour" };
+    if (!p || p.id !== id || p.bot) return { error: "Ce n'est pas votre tour" };
     const e = act(s, p, a.type, a.amount);
     if (e) return { error: e };
     ctx.emit({ type: 'act', kind: a.type });
@@ -225,6 +274,8 @@ module.exports = {
         cards: p.id === id || (reveal && p.show) ? p.cards : p.cards.length ? ['?', '?'] : [], hand: reveal && p.show ? p.hand : null,
       })),
       myHand: me && me.cards.length === 2 && s.board.length >= 3 ? best([...me.cards, ...s.board]).name : null,
+      equity: s.helper && me && me.inHand && me.cards.length === 2 ? (() => { const k = me.cards.join() + s.board.join() + inHand(s).length; if (me._eqk !== k) { me._eqk = k; me._eq = equity(me.cards, s.board, Math.max(1, inHand(s).length - 1), 300); } return Math.round(me._eq * 100); })() : null,
+      felt: s.felt, hist: (s.hist || []).map(h => ({ n: h.n, board: h.board, pot: h.pot, winners: h.winners, shown: h.shown, mine: h.cards[id] || null })),
       toCall: me && turnP?.id === id ? s.currentBet - me.bet : 0,
     };
   },

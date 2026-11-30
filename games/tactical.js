@@ -6,7 +6,7 @@
 const makeFps = require('./lib/fps');
 
 const B = (x, y, z, w, h, d, c = 'orange') => ({ x, y, z, w, h, d, c });
-function buildMap(o) {
+function buildDocks(o) {
   const SIZE = 90, H = SIZE / 2;
   const M = { size: SIZE, boxes: [], pads: [], spawns: [], pickups: [], teamSpawns: [[], []], zone: { x: 0, z: 0, r: 5 } };
   const b = M.boxes;
@@ -41,6 +41,32 @@ function buildMap(o) {
   return M;
 }
 
+// Carte 2 : Base de nuit (néon) — un bâtiment central à deux étages
+function buildBase(o) {
+  const SIZE = 84, H = SIZE / 2;
+  const M = { size: SIZE, boxes: [], pads: [], spawns: [], pickups: [], teamSpawns: [[], []], zone: { x: 0, z: 0, r: 5 }, theme: 'neon' };
+  const b = M.boxes, N = (x, y, z, w, h, d, c = 'cyan') => b.push({ x, y, z, w, h, d, c });
+  N(0, 0, -H - 1, SIZE + 4, 10, 2, 'magenta'); N(0, 0, H + 1, SIZE + 4, 10, 2, 'magenta'); N(-H - 1, 0, 0, 2, 10, SIZE, 'magenta'); N(H + 1, 0, 0, 2, 10, SIZE, 'magenta');
+  // bâtiment central (murs avec ouvertures)
+  for (const sx of [-1, 1]) { N(sx * 9, 0, -6, 1, 4, 6, 'yellow'); N(sx * 9, 0, 6, 1, 4, 6, 'yellow'); }
+  N(-5, 0, -9, 7, 4, 1, 'yellow'); N(5, 0, 9, 7, 4, 1, 'yellow');
+  N(0, 4, 0, 19, 0.5, 19, 'yellow'); // toit
+  M.pads.push({ x: 0, z: -14, r: 1.3, power: 13, push: [0, 4] }, { x: 0, z: 14, r: 1.3, power: 13, push: [0, -4] });
+  // ailes
+  for (const s2 of [-1, 1]) {
+    N(-20, 0, s2 * 22, 12, 3, 2, 'lime'); N(20, 0, s2 * 22, 12, 3, 2, 'lime');
+    N(s2 * 26, 0, -10, 2, 3, 10, 'lime'); N(s2 * 26, 0, 10, 2, 3, 10, 'lime');
+    for (const [x, z] of [[-14, 30], [14, 30], [-30, 34], [30, 34], [0, 34]]) N(x, 0, s2 * z, 2, 2, 2, 'cyan');
+    N(s2 * 18, 0, 0, 2.5, 1.6, 2.5, 'cyan'); N(s2 * 33, 0, s2 * 18, 3, 3, 3, 'magenta');
+  }
+  for (const [x, z] of [[-16, -16], [16, 16], [-16, 16], [16, -16]]) N(x, 0, z, 1.4, 7, 1.4, 'magenta');
+  for (let k = 0; k < 6; k++) { const z = -7.5 + k * 3; M.teamSpawns[0].push({ x: -37, z, yaw: -Math.PI / 2 }); M.teamSpawns[1].push({ x: 37, z, yaw: Math.PI / 2 }); }
+  M.spawns = [...M.teamSpawns[0], ...M.teamSpawns[1]];
+  if (o.zone === false) M.zone = null;
+  return M;
+}
+const buildMap = o => (o.map === 'base' ? buildBase : buildDocks)(o);
+
 module.exports = makeFps({
   id: 'tactical', name: 'Tactical Strike', mode: 'rounds', theme: 'industrial',
   description: 'FPS 3D en 5 contre 5 : choisissez un agent et sa capacité, éliminez l’équipe adverse ou capturez la zone.',
@@ -51,6 +77,7 @@ module.exports = makeFps({
     <li><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> bouger · <b>clic</b> tirer · <b>clic droit</b> viser · <kbd>R</kbd> recharger · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> armes · <kbd>E</kbd> capacité de l’agent</li>
     <li>Agents : ⚡ Éclair (ruée) · 🛡️ Rempart (mur) · 💉 Infirmière (soin de groupe) · 📡 Éclaireur (radar) · 💣 Grenadier (grenade).</li></ul>`,
   settings: [
+    { key: 'map', label: 'Carte', type: 'select', default: 'docks', options: [{ v: 'docks', l: '🏗️ Docks (jour)' }, { v: 'base', l: '🌃 Base néon (nuit)' }] },
     { key: 'teamSize', label: 'Joueurs par équipe (avec bots)', type: 'select', default: 5, options: [{ v: 2, l: '2 contre 2' }, { v: 3, l: '3 contre 3' }, { v: 5, l: '5 contre 5' }] },
     { key: 'toWin', label: 'Manches pour gagner', type: 'select', default: 5, options: [{ v: 3, l: '3' }, { v: 5, l: '5' }, { v: 7, l: '7' }, { v: 9, l: '9' }] },
     { key: 'roundTime', label: 'Durée d’une manche', type: 'select', default: 100, options: [{ v: 60, l: '1 min' }, { v: 100, l: '1 min 40' }, { v: 150, l: '2 min 30' }] },

@@ -36,6 +36,8 @@ export async function adminPage(el, param, hub, alive) {
       box.innerHTML = `<div class="statgrid">
         <div class="stat"><b>${O.stats.users}</b>comptes</div><div class="stat"><b>${O.online}</b>en ligne</div><div class="stat"><b>${O.users24}</b>inscrits (24 h)</div>
         <div class="stat"><b>${O.stats.games}</b>parties jouées</div><div class="stat"><b>${O.games24}</b>parties (24 h)</div><div class="stat"><b>${O.rooms.length}</b>salons ouverts</div><div class="stat"><b>${O.tickets}</b>messages à traiter</div></div>
+        <div class="panel" style="margin-bottom:16px">${O.backup.enabled ? `💾 <b>Sauvegarde GitHub active</b> (${esc(O.backup.repo)}) · dernière : ${O.backup.lastSave ? new Date(O.backup.lastSave).toLocaleString('fr-FR') : 'pas encore (aucun changement)'}${O.backup.lastError ? ` · <span style="color:#f87171">erreur : ${esc(O.backup.lastError)}</span>` : ''}`
+          : '⚠️ <b>Sauvegarde désactivée.</b> Sur un hébergeur gratuit (Render…), les comptes seront perdus au prochain redémarrage. Voir le README (BACKUP_GITHUB_REPO / BACKUP_GITHUB_TOKEN).'}</div>
         <div class="adm-cols"><div class="panel"><h3>Parties par jeu</h3>${pop.map(([g, n]) => `<div class="barrow"><span>${esc(hub.games.find(x => x.id === g)?.name || g)}</span><div><b style="width:${n / max * 100}%"></b></div><small>${n}</small></div>`).join('') || '<p class="muted">Aucune partie pour l’instant.</p>'}</div>
         <div class="panel"><h3>Dernières actions</h3>${logHTML(O.log.slice(0, 10))}</div></div>`;
     },

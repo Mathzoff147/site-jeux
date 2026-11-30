@@ -5,11 +5,14 @@ import { shell, endScreen, chatBox, sfx, esc, css, avatar } from '../lib/kit.js'
 
 const COL = { r: '#ef4444', y: '#facc15', g: '#22c55e', b: '#3b82f6', w: '#111827' };
 const CNAME = { r: 'Rouge', y: 'Jaune', g: 'Vert', b: 'Bleu' };
-const SYM = { skip: '⊘', rev: '⇄', '+2': '+2', wild: '★', '+4': '+4' };
+const SYM = { skip: '⊘', rev: '⇄', '+2': '+2', wild: '★', '+4': '+4', bomb: '💣', swapall: '🌪' };
+const isWild = v => v === 'wild' || v === '+4' || v === 'swapall';
 
 css('cards-css', `
 .ce { position:absolute; inset:0; display:grid; grid-template-columns: 1fr 300px; background:
-  radial-gradient(ellipse at 50% 45%, #1f5f4a 0%, #0f3b2f 45%, #071a16 100%); }
+  radial-gradient(ellipse at 50% 45%, #7f1d4d 0%, #3b0a2a 45%, #12030d 100%); }
+.ce::before { content:''; position:absolute; inset:0; pointer-events:none; background-image: radial-gradient(rgba(255,255,255,.06) 1px, transparent 1.5px); background-size: 22px 22px; }
+.card::after { content:''; position:absolute; inset:0; border-radius:14px; background:linear-gradient(130deg, rgba(255,255,255,.45) 0%, transparent 35%); pointer-events:none; }
 .ce-table { position:relative; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
 .ce-opps { display:flex; flex-wrap:wrap; justify-content:center; gap:14px; padding:16px; }
 .ce-opp { display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 14px; border-radius:16px; background:rgba(0,0,0,.25); border:2px solid transparent; transition:all .25s; min-width:110px; position:relative; }
@@ -71,7 +74,7 @@ css('cards-css', `
 
 const cardHTML = (c, cls = '') => {
   if (!c) return '';
-  const wild = c.v === 'wild' || c.v === '+4';
+  const wild = isWild(c.v);
   const col = COL[c.c] || COL.w;
   const sym = SYM[c.v] || c.v;
   return `<div class="card ${wild && c.c === 'w' ? 'wild' : ''} ${cls}" data-id="${c.id}" style="--cc:${wild && c.c !== 'w' ? col : col}">
@@ -145,8 +148,17 @@ function clickCard(id) {
   const c = S.hand.find(x => x.id === id);
   if (!c) return;
   if (!c.ok) { sfx.play('bad'); return; }
-  if (c.v === 'wild' || c.v === '+4') { openPicker(id); return; }
+  if (isWild(c.v)) { openPicker(id); return; }
+  if (S.rule70 && c.v === '7' && S.players.filter(p => !p.out && p.id !== api.myId).length > 1) { openTarget(id); return; }
   api.send({ type: 'play', card: id });
+}
+function openTarget(id) {
+  const p = document.createElement('div'); p.className = 'ce-picker';
+  p.innerHTML = `<div class="box"><h2 style="margin:0">🔄 Échanger votre main avec…</h2><div class="cols">${S.players.filter(q => !q.out && q.id !== api.myId).map(q => `<button data-t="${q.id}" style="background:${q.color}">${esc(q.name)}<br><small>${q.count} carte(s)</small></button>`).join('')}</div>
+    <button style="margin-top:12px;width:100%;height:auto;padding:10px;background:#374151" data-x>Annuler</button></div>`;
+  p.querySelectorAll('[data-t]').forEach(b => { b.onclick = () => { api.send({ type: 'play', card: id, target: b.dataset.t }); p.remove(); }; });
+  p.querySelector('[data-x]').onclick = () => p.remove();
+  ui.table.appendChild(p);
 }
 function openPicker(id) {
   picking = id;
@@ -188,12 +200,14 @@ export default {
     S = s;
     if (s.lastPlay && s.lastPlay.n !== lastPlayN) { lastPlayN = s.lastPlay.n; sfx.play('card'); ui.discard.animate([{ transform: 'scale(1.25) rotate(-8deg)' }, { transform: 'none' }], { duration: 250, easing: 'ease-out' }); }
     if (s.players[s.turn]?.id === api.myId && prevTurn !== api.myId && s.phase === 'play') sfx.play('tick');
+    if (s.swapFx !== this._sw) { if (this._sw != null) { sfx.play('magic'); ui.hand.animate([{ transform: 'rotateY(90deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 450 }); } this._sw = s.swapFx; }
     render();
   },
   event(e) {
     if (e.type === 'draw') sfx.play('deal');
     if (e.type === 'declare') sfx.play('good');
     if (e.type === 'callout') sfx.play('bad');
+    if (e.type === 'jump') { sfx.play('magic'); api.toast?.(`⚡ ${S?.players.find(p => p.id === e.by)?.name || ''} intercepte !`); }
   },
-  unmount() { S = null; this._k = null; },
+  unmount() { S = null; this._k = null; this._sw = null; },
 };

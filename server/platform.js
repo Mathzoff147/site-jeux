@@ -38,6 +38,10 @@ CREATE INDEX IF NOT EXISTS hist_user ON history(user_id, at);
 CREATE INDEX IF NOT EXISTS msg_pair ON messages(from_id, to_id, at);
 `);
 const q = sql => db.prepare(sql);
+// Sauvegardes de progression par jeu (héros de Fantasy Quest, points de survie de Zombie…)
+db.exec('CREATE TABLE IF NOT EXISTS game_saves (uid INTEGER, game TEXT, data TEXT, at INTEGER, PRIMARY KEY (uid, game))');
+function loadSave(uid, game) { if (!uid) return null; const r = db.prepare('SELECT data FROM game_saves WHERE uid = ? AND game = ?').get(uid, game); try { return r ? JSON.parse(r.data) : null; } catch { return null; } }
+function writeSave(uid, game, data) { if (!uid) return false; db.prepare('INSERT INTO game_saves (uid, game, data, at) VALUES (?, ?, ?, ?) ON CONFLICT(uid, game) DO UPDATE SET data = excluded.data, at = excluded.at').run(uid, game, JSON.stringify(data).slice(0, 200000), Date.now()); return true; }
 const now = () => Date.now();
 const today = () => new Date().toISOString().slice(0, 10);
 const seasonId = () => new Date().toISOString().slice(0, 7);
@@ -367,6 +371,6 @@ function ticket(uid, a) {
 function seen(uid) { q('UPDATE users SET last_seen = ? WHERE id = ?').run(now(), uid); }
 function stats() { return { users: q('SELECT COUNT(*) n FROM users').get().n, games: q('SELECT COALESCE(SUM(played),0) n FROM game_counts').get().n }; }
 
-module.exports = { db, DIR, register, login, logout, byToken, me, userRow, checkSeason, profile, updateProfile, toggleFavorite, claimDaily, buy, equip, dailyChallenges, claimChallenge,
+module.exports = { loadSave, writeSave, db, DIR, register, login, logout, byToken, me, userRow, checkSeason, profile, updateProfile, toggleFavorite, claimDaily, buy, equip, dailyChallenges, claimChallenge,
   recordResults, saveRecord, leaderboards, tournaments, friendList, addFriend, answerFriend, removeFriend, areFriends, sendDm, conversation, clanInfo, createClan, joinClan, leaveClan, clanSay, clanList,
   searchUsers, popularity, ticket, seen, stats, publicUser, levelOf, rankOf, seasonId };

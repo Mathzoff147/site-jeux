@@ -112,6 +112,106 @@ function san(s, m, moves) {
 
 function finish(s, result, reason) { s.result = result; s.reason = reason; s.phase = 'over'; }
 
+// ---------------- Intelligence artificielle ----------------
+const VAL = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 0 };
+const PST = { // tables de position (point de vue des Blancs, case 0 = a8)
+  P: [0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5, 0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],
+  N: [-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],
+  B: [-20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,10,10,5,0,-10, -10,5,5,10,10,5,5,-10, -10,0,10,10,10,10,0,-10, -10,10,10,10,10,10,10,-10, -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20],
+  R: [0,0,0,0,0,0,0,0, 5,10,10,10,10,10,10,5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, 0,0,0,5,5,0,0,0],
+  Q: [-20,-10,-10,-5,-5,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,5,5,5,0,-10, -5,0,5,5,5,5,0,-5, 0,0,5,5,5,5,0,-5, -10,5,5,5,5,5,0,-10, -10,0,5,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20],
+  K: [-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20],
+};
+const HILL = [27, 28, 35, 36];
+const cdist = i => Math.max(3 - Math.floor(i / 8), Math.floor(i / 8) - 4) + Math.max(3 - i % 8, i % 8 - 4);
+function evaluate(t, variant) { // positif = avantage pour le camp au trait
+  let sc = 0, mat = 0, kw = 0, kb = 0, pieces = 0;
+  for (let i = 0; i < 64; i++) {
+    const p = t.board[i]; if (p === '.') continue;
+    const P = p.toUpperCase(), w = p === P;
+    if (P === 'K') { if (w) kw = i; else kb = i; }
+    else pieces++;
+    const v = VAL[P] + (variant === 'hill' && P === 'K' ? 0 : PST[P][w ? i : (7 - Math.floor(i / 8)) * 8 + i % 8]);
+    sc += w ? v : -v; mat += w ? VAL[P] : -VAL[P];
+    if (variant === 'hill' && P === 'K') sc += (w ? 1 : -1) * (120 - cdist(i) * 40);
+  }
+  // finale : repousser le roi adverse au bord et rapprocher le sien
+  if (Math.abs(mat) > 250 && pieces <= 10) {
+    const win = mat > 0 ? 1 : -1, loser = win > 0 ? kb : kw, kd = Math.abs(Math.floor(kw / 8) - Math.floor(kb / 8)) + Math.abs(kw % 8 - kb % 8);
+    sc += win * (cdist(loser) * 12 + (14 - kd) * 5);
+  }
+  return t.turn === 'w' ? sc : -sc;
+}
+const order = (t, ms) => ms.map(m => [m, (t.board[m.to] !== '.' ? 10 * VAL[t.board[m.to].toUpperCase()] - VAL[t.board[m.from].toUpperCase()] : 0) + (m.promo ? 800 : 0)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+function search(t, depth, alpha, beta, ctx) {
+  if (++ctx.nodes % 512 === 0 && Date.now() > ctx.deadline) ctx.stop = true;
+  if (ctx.stop) return 0;
+  const side = t.turn, opp = side === 'w' ? 'b' : 'w';
+  if (depth <= 0) { // recherche de calme : seulement les captures
+    const stand = evaluate(t, ctx.variant); if (stand >= beta || ctx.q++ > 40000) return stand;
+    if (stand > alpha) alpha = stand;
+    for (const m of order(t, pseudo(t, side).filter(m => t.board[m.to] !== '.'))) {
+      const c = clone(t); apply(c, m); if (attacked(c.board, kingIdx(c.board, side), opp)) continue;
+      const v = -search(c, depth - 1, -beta, -alpha, ctx); if (v >= beta) return v; if (v > alpha) alpha = v;
+    }
+    return alpha;
+  }
+  let any = false;
+  for (const m of order(t, pseudo(t, side))) {
+    const c = clone(t); apply(c, m); if (attacked(c.board, kingIdx(c.board, side), opp)) continue;
+    any = true;
+    if (ctx.variant === 'hill' && c.board[m.to].toUpperCase() === 'K' && HILL.includes(m.to)) return 90000;
+    const v = -search(c, depth - 1, -beta, -alpha, ctx);
+    if (v >= beta) return v; if (v > alpha) alpha = v;
+  }
+  if (!any) return inCheck(t, side) ? -100000 - depth : 0;
+  return alpha;
+}
+function bestMove(s, level) {
+  const moves = legal(s); if (!moves.length) return null;
+  if (level === 1 && Math.random() < 0.35) return U.pick(moves);
+  const maxDepth = [0, 1, 2, 3, 4][level] || 2, ctx = { nodes: 0, q: 0, stop: false, deadline: Date.now() + [0, 200, 500, 900, 1400][level], variant: s.variant };
+  let best = moves[0];
+  for (let d = 1; d <= maxDepth; d++) {
+    let bestV = -Infinity, cand = null;
+    const scored = [];
+    for (const m of order(s, moves)) {
+      const c = clone(s); apply(c, m);
+      const noisy = level <= 2;
+      let v = -search(c, d - 1, -Infinity, noisy ? Infinity : -bestV, ctx);
+      if (s.variant === 'hill' && c.board[m.to].toUpperCase() === 'K' && HILL.includes(m.to)) v = 99999;
+      if (ctx.stop) break;
+      if (s.reps[posKey(c)]) v -= bestV > -200 ? 300 : 0; // éviter les répétitions quand on n'est pas perdant
+      v += noisy ? Math.random() * (level === 1 ? 60 : 20) : 0;
+      scored.push([m, v]); if (v > bestV) { bestV = v; cand = m; }
+    }
+    if (cand && !ctx.stop) best = cand; else break;
+  }
+  return best;
+}
+// Fischer Random (Chess 960) : pièces de la dernière rangée mélangées
+function start960() {
+  const r = Array(8).fill('');
+  const free = () => r.map((x, i) => x ? -1 : i).filter(i => i >= 0);
+  r[U.pick([0, 2, 4, 6])] = 'B'; r[U.pick([1, 3, 5, 7])] = 'B';
+  r[U.pick(free())] = 'Q'; r[U.pick(free())] = 'N'; r[U.pick(free())] = 'N';
+  const [a, b, c] = free(); r[a] = 'R'; r[b] = 'K'; r[c] = 'R';
+  const back = r.join('');
+  return back.toLowerCase() + 'pppppppp' + '.'.repeat(32) + 'PPPPPPPP' + back;
+}
+// Puzzles générés et vérifiés par le moteur (mat en 1 ou en 2)
+const PUZZLES = [{"b":"..k......................Q....p....P.R....P.P.P...........B....K","t":"w","n":2},{"b":"...k..............Q...........p....PP.R...P.B.P...............K.","t":"w","n":1},{"b":"...r....pkp....p.p.rp.......q.p.......P.P.R......P...PP..R....K.","t":"b","n":2},{"b":".k.r....p.R....p.p.rp.......q.p.......P.P........P...PP..R....K.","t":"b","n":2},{"b":"...r....p.k....p.p.rp.......q.p.P.....P..........P...PP..R....K.","t":"b","n":2},{"b":".k.r....p......p........R..rp.p......PP.......P..q............K.","t":"b","n":1},{"b":".k.r.....pp..p.pp......P...p.p...P...P........P.r..............K","t":"b","n":2},{"b":".k.......pp....p.........p...p.......Pp....pK...r..............r","t":"b","n":2},{"b":".k.......pp....p..........K..p......rP.....p..p....r............","t":"b","n":2},{"b":".k.......pp....p.............p.......q...K.p.......rr...........","t":"b","n":2},{"b":".r..k..rQ.pn.pbp..Bq..p.....p.B....P....P....N...PP..PPPR...K..R","t":"w","n":1},{"b":".........k.............R........P..N..P...P......P...P.P....R.K.","t":"w","n":2},{"b":".k...................R..........P.PN..P..........P...P.P....R.K.","t":"w","n":2},{"b":".........k...........R....P.....P..N..P..........P...P.P....R.K.","t":"w","n":2},{"b":"........k........R........P.....P..N..P..........P...P.P....R.K.","t":"w","n":2},{"b":"k................R........P.....P..N..P..P...........P.P....R.K.","t":"w","n":2},{"b":"........k........R......P.P........N..P..P...........P.P....R.K.","t":"w","n":2},{"b":".......kR.....p....QR..p.P.P.....P...p.........P.n...rPK........","t":"w","n":2},{"b":"....r.kr.....pp........pp............P..P.pB.P.P......K.....R..R","t":"w","n":1},{"b":".r....k..pp...p.....p.....P.....p.N....pP...rb.........K........","t":"b","n":2},{"b":".r....k..pp...p.....p.....P.....p.r....pP....b.........K........","t":"b","n":2},{"b":"...r..k..pp...p.....p.....P.....p.r...bpP....................K..","t":"b","n":2},{"b":"...r..k..pp...p.....p.....r.....p.....bpP.....................K.","t":"b","n":2},{"b":"...r..k..pp...p...........r.p...p.....bpP....................K..","t":"b","n":2},{"b":"...r..k..pp...p.............p...p.....b.P.r....p............K...","t":"b","n":2},{"b":".k........p..rp...P.p...R..pP.P....P...p...P...P.....P.K....R...","t":"w","n":2},{"b":"......k.......p.p..............p.q..n.b......r..K......P........","t":"b","n":1},{"b":"......k.R.........r.p......pP.p..R.............PPP...PP.......K.","t":"w","n":2},{"b":"......k.R...........p......pP.p.PR.............P.Pr..PP.......K.","t":"w","n":2},{"b":"...r..k..p....p.p...p..p.p.p...................P.....q.........K","t":"b","n":2},{"b":"....r.k...p...p..n............r....P.................P.........K","t":"b","n":2},{"b":"....r.k...p...p..n.................P.Pr........................K","t":"b","n":2},{"b":"......k...p...p..n.................P.r..............r..........K","t":"b","n":1},{"b":"Q.........k.p..p.pp.P...p.Np....P..P.r....N......PP...PPR.....KR","t":"w","n":2},{"b":".........Q..p..p.ppkP...p.Np....P..P.r....N......PP...PPR.....KR","t":"w","n":1},{"b":"....kb.r.rp...pp....qp....Pn....p..P....P...BN..K....PPPR...R...","t":"b","n":1},{"b":"......k.pp....pp.........r.q............................K.......","t":"b","n":2},{"b":"rk....r.....RpR.p....P.p...b...B.........P.......P...P..K.......","t":"w","n":1},{"b":".........k.............p.p.....P.p........p...p........r.....K..","t":"b","n":2},{"b":"r....k..pr...p.p.....bp.....p.......P.N.P..q...PK...............","t":"b","n":1}];
+function loadPuzzle(s) {
+  const P = s.puz; P.i++;
+  if (P.i >= P.list.length) { finish(s, P.solved >= P.list.length / 2 ? (P.side === 'w' ? '1-0' : '0-1') : '½-½', `Puzzles : ${P.solved} / ${P.list.length} réussis`); P.done = true; return; }
+  const q = P.list[P.i]; P.side = q.t; P.left = q.n; P.n = q.n; P.state = null; P.nextAt = 0;
+  Object.assign(s, { board: q.b.split(''), turn: q.t, castling: '', ep: null, half: 0, moves: [], last: null, captured: { w: [], b: [] }, reps: {}, drawOffer: null, hint: null, phase: 'play', result: null, reason: '' });
+  const H = { id: P.human.id, name: P.human.name, color: P.human.color }, A = { id: 'ai', name: '🤖 Défenseur', color: '#64748b' };
+  if (q.t === 'w') { s.white = H; s.black = A; } else { s.white = A; s.black = H; }
+  s.hist = [s.board.join('')];
+}
+const VARIANTS = { puzzles: '🧩 Puzzles (mat en 1 ou 2)', classique: 'Classique', '960': 'Fischer 960', hill: 'Roi de la colline', '3check': 'Trois échecs', horde: 'Pions en folie' };
+
 module.exports = {
   id: 'chess',
   name: 'Échecs',
@@ -121,26 +221,35 @@ module.exports = {
   rules: `<ul><li>Cliquez sur une pièce puis sur une case en surbrillance (ou glissez-la).</li>
     <li>Toutes les règles officielles : roque, prise en passant, promotion, pat, nulle…</li>
     <li>Les 2 premiers joueurs du salon jouent, les suivants regardent la partie.</li>
-    <li>Vous pouvez proposer la nulle ou abandonner.</li></ul>`,
+    <li>Vous pouvez proposer la nulle ou abandonner.</li>
+    <li>Seul ? Affrontez l’<b>IA</b> (4 niveaux) · 5 <b>variantes</b> : 960, Roi de la colline, Trois échecs, Pions en folie.</li></ul>`,
   settings: [
     { key: 'time', label: 'Cadence', type: 'select', default: '10+0', options: [{ v: '0', l: 'Sans pendule' }, { v: '3+2', l: 'Blitz 3+2' }, { v: '5+0', l: '5 min' }, { v: '10+0', l: '10 min' }, { v: '15+10', l: '15+10' }, { v: '30+0', l: '30 min' }] },
+    { key: 'opponent', label: 'Adversaire', type: 'select', default: 'auto', options: [{ v: 'auto', l: 'Joueur (ou IA si seul)' }, { v: 'ia1', l: '🤖 IA Débutant' }, { v: 'ia2', l: '🤖 IA Amateur' }, { v: 'ia3', l: '🤖 IA Confirmé' }, { v: 'ia4', l: '🤖 IA Maître' }] },
+    { key: 'variant', label: 'Variante', type: 'select', default: 'classique', options: Object.entries(VARIANTS).map(([v, l]) => ({ v, l })), help: '960 : pièces mélangées (sans roque) · Colline : amenez votre roi au centre · Trois échecs : 3 échecs donnés = victoire · Pions en folie : une rangée de pions en plus.' },
+    { key: 'puzzles', label: 'Nombre de puzzles', type: 'select', default: 10, options: [{ v: 5, l: '5' }, { v: 10, l: '10' }, { v: 20, l: '20' }, { v: 40, l: '40' }], help: 'Pour la variante Puzzles.' },
+    { key: 'hints', label: 'Indices', type: 'toggle', default: true, help: 'Bouton « Indice » qui montre un bon coup (contre l’IA uniquement).' },
     { key: 'white', label: 'Blancs pour', type: 'select', default: 'random', options: [{ v: 'random', l: 'Au hasard' }, { v: 'host', l: 'L’hôte' }, { v: 'guest', l: 'L’invité' }] },
   ],
-  minPlayers: 2, maxPlayers: 12, tickRate: 2, joinInProgress: true,
+  minPlayers: 1, maxPlayers: 12, tickRate: 4, joinInProgress: true,
 
   create(players, ctx, o) {
+    const aiLevel = o.variant === 'puzzles' ? 3 : o.opponent?.startsWith('ia') ? +o.opponent[2] : players.length < 2 ? 2 : 0;
     let [a, b] = players;
-    if (o.white === 'guest' || (o.white === 'random' && Math.random() < 0.5)) [a, b] = [b, a];
+    if (aiLevel) b = { id: 'ai', name: `🤖 IA ${['', 'Débutant', 'Amateur', 'Confirmé', 'Maître'][aiLevel]}`, color: '#64748b' };
+    if ((o.white === 'guest' && !aiLevel) || (o.white === 'random' && Math.random() < 0.5)) [a, b] = [b, a];
     const [base, inc] = String(o.time || '0').split('+').map(Number);
     const s = {
-      board: START.split(''), turn: 'w', castling: 'KQkq', ep: null, half: 0,
+      variant: VARIANTS[o.variant] ? o.variant : 'classique', ai: aiLevel, hints: o.hints !== false && !!aiLevel, hint: null, checks: { w: 0, b: 0 }, aiAt: 0,
+      board: (o.variant === '960' ? start960() : o.variant === 'horde' ? START.slice(0, 16) + 'pppppppp' + '.'.repeat(16) + 'PPPPPPPP' + START.slice(48) : START).split(''), turn: 'w', castling: o.variant === '960' ? '' : 'KQkq', ep: null, half: 0,
       white: { id: a.id, name: a.name, color: a.color }, black: { id: b.id, name: b.name, color: b.color },
-      spectators: players.slice(2).map(p => p.name),
+      spectators: players.slice(aiLevel ? 1 : 2).map(p => p.name),
       moves: [], last: null, captured: { w: [], b: [] }, reps: {}, drawOffer: null,
       clock: base ? { w: base * 60000, b: base * 60000, inc: (inc || 0) * 1000, last: null } : null,
       phase: 'play', result: null, reason: '',
     };
-    s.reps[posKey(s)] = 1;
+    s.reps[posKey(s)] = 1; s.hist = [s.board.join('')];
+    if (s.variant === 'puzzles') { s.clock = null; s.puz = { list: U.shuffle(PUZZLES.slice()).slice(0, o.puzzles || 10), i: -1, solved: 0, failed: 0, human: players[0], streak: 0 }; loadPuzzle(s); }
     return s;
   },
   onJoin(s, p) { s.spectators.push(p.name); },
@@ -149,7 +258,12 @@ module.exports = {
     if (s.white.id === id) finish(s, '0-1', `${s.white.name} a quitté la partie`);
     if (s.black.id === id) finish(s, '1-0', `${s.black.name} a quitté la partie`);
   },
-  tick(s) {
+  tick(s, dt, ctx) {
+    if (s.puz && s.puz.state && Date.now() > s.puz.nextAt) loadPuzzle(s);
+    if (s.phase === 'play' && s.ai && !s.puz?.state && s[s.turn === 'w' ? 'white' : 'black'].id === 'ai' && Date.now() > s.aiAt) {
+      const m = bestMove(s, s.ai);
+      if (m) this.onAction(s, 'ai', { type: 'move', from: m.from, to: m.to, promo: m.promo }, ctx);
+    }
     if (s.phase !== 'play' || !s.clock || s.clock.last == null) return;
     const now = Date.now(), side = s.turn, left = s.clock[side] - (now - s.clock.last);
     if (left <= 0) {
@@ -165,6 +279,7 @@ module.exports = {
     if (s.phase !== 'play') return;
     const side = s.white.id === id ? 'w' : s.black.id === id ? 'b' : null;
     if (!side) return { error: 'Vous regardez la partie' };
+    if (s.ai && id !== 'ai' && ['offerDraw', 'acceptDraw', 'declineDraw'].includes(a.type)) return { error: 'L’IA refuse la nulle 😄' };
     switch (a.type) {
       case 'move': {
         if (s.turn !== side) return { error: "Ce n'est pas votre tour" };
@@ -184,10 +299,25 @@ module.exports = {
         s.moves.push(txt); s.last = { from: m.from, to: m.to }; s.drawOffer = null;
         const k = posKey(s); s.reps[k] = (s.reps[k] || 0) + 1;
         ctx.emit({ type: 'moved', cap: cap !== '.', check: chk, castle: !!m.castle });
-        if (!oppMoves.length) finish(s, chk ? (side === 'w' ? '1-0' : '0-1') : '½-½', chk ? 'Échec et mat' : 'Pat');
+        s.hint = null; s.aiAt = Date.now() + 500; s.hist.push(s.board.join(''));
+        if (chk) s.checks[side]++;
+        if (s.variant === 'hill' && s.board[m.to].toUpperCase() === 'K' && HILL.includes(m.to)) finish(s, side === 'w' ? '1-0' : '0-1', 'Le roi atteint la colline !');
+        else if (s.variant === '3check' && s.checks[side] >= 3) finish(s, side === 'w' ? '1-0' : '0-1', 'Troisième échec !');
+        else if (!oppMoves.length) finish(s, chk ? (side === 'w' ? '1-0' : '0-1') : '½-½', chk ? 'Échec et mat' : 'Pat');
         else if (s.half >= 100) finish(s, '½-½', 'Règle des 50 coups');
         else if (s.reps[k] >= 3) finish(s, '½-½', 'Triple répétition');
         else if (insufficient(s.board)) finish(s, '½-½', 'Matériel insuffisant');
+        if (s.puz && !s.puz.done) {
+          const P = s.puz;
+          if (s.phase === 'over') { const ok = s.result === (P.side === 'w' ? '1-0' : '0-1'); ok ? (P.solved++, P.streak++) : (P.failed++, P.streak = 0); P.state = ok ? 'ok' : 'ko'; P.nextAt = Date.now() + 1800; s.phase = 'play'; }
+          else if (side === P.side && --P.left <= 0) { P.failed++; P.streak = 0; P.state = 'ko'; P.nextAt = Date.now() + 1800; }
+        }
+        return;
+      }
+      case 'skipPuzzle': if (s.puz && !s.puz.state) { s.puz.failed++; s.puz.state = 'ko'; s.puz.nextAt = Date.now() + 300; } return;
+      case 'hint': {
+        if (!s.hints || s.turn !== side) return;
+        const m = bestMove(s, 3); if (m) s.hint = { from: m.from, to: m.to, side };
         return;
       }
       case 'resign': finish(s, side === 'w' ? '0-1' : '1-0', `${side === 'w' ? s.white.name : s.black.name} abandonne`); return;
@@ -214,6 +344,9 @@ module.exports = {
       board: s.board.join(''), turn: s.turn, me: side, white: s.white, black: s.black, spectators: s.spectators,
       moves: s.moves, last: s.last, captured: s.captured, check: s.phase === 'play' && inCheck(s, s.turn) ? kingIdx(s.board, s.turn) : null,
       clock, drawOffer: s.drawOffer, phase: s.phase, result: s.result, reason: s.reason, legal: legalMoves,
+      variant: s.variant, variantName: VARIANTS[s.variant], hist: s.phase === 'over' ? s.hist : null,
+      puz: s.puz && { i: s.puz.i + 1, total: s.puz.list.length, solved: s.puz.solved, failed: s.puz.failed, n: s.puz.n, left: s.puz.left, state: s.puz.state, streak: s.puz.streak }, checks: s.checks, ai: s.ai, hints: s.hints, hint: s.hint && s.hint.side === side ? s.hint : null,
     };
   },
 };
+module.exports._ai = { evaluate, bestMove, search, legal, clone, apply, inCheck };

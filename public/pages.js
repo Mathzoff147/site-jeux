@@ -1,24 +1,28 @@
 // =====================================================================
-import { adminPage } from './admin-page.js';
 //  Pages du site : Accueil, Jeux, Nouveautés, Classement, Tournois,
 //  Boutique, Amis (messages, clans), Profil, Actualités, Aide.
 // =====================================================================
+import { adminPage } from './admin-page.js';
+import { gameArt } from './art.js';
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const ART = {
-  cards: ['🟥', '🟨', '🟩', '🟦'], empire: ['🏠', '🏨', '🎲', '💰'], impostor: ['🕵️', '❓', '🗳️', '🤫'], chess: ['♞', '♜', '♛', '♟'],
-  fallrace: ['🏁', '🌀', '💨', '🤸'], royale: ['🪂', '🔫', '🌀', '🏆'], tactical: ['🎯', '🛡️', '💣', '⚡'], draw: ['✏️', '🎨', '💡', '🖌️'],
-  blocks: ['🧱', '⛏️', '🌲', '💎'], quest: ['⚔️', '🐉', '🧙', '💰'], carball: ['🚗', '⚽', '🥅', '💨'], zombie: ['🧟', '🔫', '💀', '🩸'],
-  poker: ['♠️', '♥️', '🪙', '🃏'], blackjack: ['🂡', '🪙', '♦️', '🎰'], kart: ['🏎️', '🍌', '🚀', '🏁'], towers: ['🏰', '👾', '💥', '🪙'], arena: ['⚡', '🎯', '💠', '🔫'],
-};
-const NEW = [['blackjack', '2026-11-26', 'Le casino s’invite : jusqu’à 7 joueurs contre le croupier.'], ['tactical', '2026-11-25', 'FPS 3D en équipes avec 5 agents et leurs capacités.'], ['blocks', '2026-11-25', 'Un monde de cubes à construire ensemble.'],
-  ['quest', '2026-11-25', 'Mini-MMORPG : 4 classes, quêtes et un dragon.'], ['fallrace', '2026-11-25', 'Course d’obstacles éliminatoire au-dessus du vide.'], ['kart', '2026-11-25', 'Dérapages, turbos et objets sur 4 circuits.'],
-  ['carball', '2026-11-25', 'Du foot… avec des voitures à turbo.'], ['royale', '2026-11-25', 'Zone qui rétrécit, butin, bots.'], ['towers', '2026-11-25', 'Défendez le château en équipe.'], ['zombie', '2026-11-25', 'La grande version : 9 armes, boss, nuit.']];
-const CATS = { cartes: 'Plateau & cartes' };
+export const ART = gameArt;
+const NEW = [
+  ['quest', '2026-11-30', 'Héros sauvegardé dans votre compte, butin à raretés, talents, Donjon des Ombres, invasions, cheval et téléporteurs.'],
+  ['zombie', '2026-11-30', '5 classes de survivant, labo permanent, objectifs, coffres, voitures, mode Horde.'],
+  ['arena', '2026-11-30', '6 modes (équipes, drapeau, colline, course aux armes, instagib), grenades, double saut, séries d’éliminations.'],
+  ['towers', '2026-11-30', 'Un héros à diriger, 7 cartes, 11 tours et 4 boss.'],
+  ['chess', '2026-11-30', 'IA 4 niveaux, 5 variantes, 40 puzzles et relecture des parties.'],
+  ['royale', '2026-11-30', 'Carte géante, véhicules d’armes et objets en plus.'],
+  ['blackjack', '2026-11-26', 'Le casino s’invite : jusqu’à 7 joueurs contre le croupier.'],
+  ['tactical', '2026-11-25', 'FPS 3D en équipes avec agents et capacités.'],
+  ['fallrace', '2026-11-25', 'Course d’obstacles éliminatoire au-dessus du vide.'],
+];
+const CAT_ICON = { Action: '💥', Cartes: '🃏', Plateau: '🎲', Fête: '🎉', Réflexion: '🧠', Course: '🏁', Aventure: '🗺️', Stratégie: '🏰', Casino: '🎰' };
 
 // ---------------- Avatars ----------------
 export function avatarHTML(u, size = 40) {
   const av = u?.avatar || {}, emoji = av.emoji, bg = av.bg || (u?.color) || '#6366f1', frame = u?.frame || av.frame;
-  const inner = emoji ? `<span style="font-size:${size * 0.56}px;line-height:1">${emoji}</span>` : `<b style="font-size:${size * 0.42}px">${esc((u?.name || '?')[0])}</b>`;
+  const inner = emoji ? `<span style="font-size:${size * 0.56}px;line-height:1">${emoji}</span>` : `<b style="font-size:${size * 0.42}px">${esc([...(u?.name || '?')][0])}</b>`;
   return `<span class="uav" style="width:${size}px;height:${size}px;${frame && frame !== 'none' ? `background:${frame};padding:${Math.max(2, size / 14)}px` : ''}"><span style="background:${bg}">${inner}</span></span>`;
 }
 const ROLE_BADGE = { admin: '<span class="rbadge admin" title="Administrateur">🛡️ Admin</span>', mod: '<span class="rbadge mod" title="Modérateur">🔨 Modo</span>' };
@@ -29,12 +33,13 @@ const left = ms => { const s = Math.max(0, ms / 1000); const d = Math.floor(s / 
 const loadingHTML = '<div class="loading"><i></i> Chargement…</div>';
 const needLogin = (hub, what) => `<div class="empty-rooms"><b>Connectez-vous pour ${what}</b>Créez un compte gratuit en 10 secondes.<div style="margin-top:12px;display:flex;gap:8px;justify-content:center"><button class="btn primary" data-auth="register">Créer un compte</button><button class="btn ghost" data-auth="login">Se connecter</button></div></div>`;
 
-let renderId = 0, H;
+let renderId = 0, H, heroTimer = null;
 export function renderPage(page, param, el, hub) {
   H = hub; const id = ++renderId;
+  clearInterval(heroTimer);
   const P = PAGES[page] || PAGES.accueil;
   el.innerHTML = loadingHTML;
-  Promise.resolve(P(el, param, hub, () => id === renderId)).catch(e => { if (id === renderId) el.innerHTML = `<div class="empty-rooms"><b>Oups…</b>${esc(e.message)}</div>`; }).finally(() => wire(el, hub));
+  Promise.resolve(P(el, param, hub, () => id === renderId)).catch(e => { if (id === renderId) el.innerHTML = `<div class="empty-rooms"><b>Oups…</b>${esc(e.message)}</div>`; }).finally(() => { wire(el, hub); tilt(el); });
 }
 // liens génériques présents dans les pages
 function wire(el, hub) {
@@ -44,24 +49,34 @@ function wire(el, hub) {
   el.querySelectorAll('[data-joincode]').forEach(b => { b.onclick = () => hub.join(b.dataset.joincode); });
   el.querySelectorAll('[data-fav]').forEach(b => { b.onclick = async e => { e.stopPropagation(); if (!hub.me) return hub.openAuth('register'); hub.me.favorites = await hub.api('favorite', { game: b.dataset.fav }); b.classList.toggle('on', hub.me.favorites.includes(b.dataset.fav)); b.textContent = hub.me.favorites.includes(b.dataset.fav) ? '★' : '☆'; }; });
 }
+// effet 3D au survol des cartes
+function tilt(el) {
+  if (matchMedia('(hover: none)').matches) return;
+  el.querySelectorAll('.game-card').forEach(c => {
+    if (c._tilt) return; c._tilt = 1;
+    c.addEventListener('mousemove', e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; c.style.transform = `perspective(900px) rotateY(${x * 7}deg) rotateX(${-y * 7}deg) translateY(-6px)`; c.style.setProperty('--mx', `${(x + 0.5) * 100}%`); c.style.setProperty('--my', `${(y + 0.5) * 100}%`); });
+    c.addEventListener('mouseleave', () => { c.style.transform = ''; });
+  });
+}
 
 // ---------------- Cartes de jeux ----------------
 const visibleGames = hub => hub.games.filter(g => !g.disabled || ['admin'].includes(hub.me?.role));
+const liveCount = (hub, id) => hub.rooms.filter(r => r.game === id).reduce((n, r) => n + r.players.length, 0);
 function gameCard(g, hub, extra = '') {
   if (g.disabled) extra += '<span class="newb" style="background:#475569">DÉSACTIVÉ</span>';
-  const em = ART[g.id] || [g.icon], fav = hub.me?.favorites?.includes(g.id);
-  const live = hub.rooms.filter(r => r.game === g.id).reduce((n, r) => n + r.players.length, 0);
-  return `<article class="game-card">
-    <div class="game-art" style="--c:${g.color}"><div class="art-bg"></div>${em.map((e, i) => `<span class="fl f${i}">${e}</span>`).join('')}<span class="art-icon">${g.icon}</span>
-      <span class="badge">${esc(g.category)}</span><button class="fav ${fav ? 'on' : ''}" data-fav="${g.id}" title="Favori">${fav ? '★' : '☆'}</button>${extra}</div>
+  const fav = hub.me?.favorites?.includes(g.id), live = liveCount(hub, g.id);
+  return `<article class="game-card" style="--c:${g.color}">
+    <div class="game-art">${gameArt(g.id, g.color)}<span class="art-shine"></span>
+      <span class="badge">${CAT_ICON[g.category] || '🎮'} ${esc(g.category)}</span><button class="fav ${fav ? 'on' : ''}" data-fav="${g.id}" title="Favori">${fav ? '★' : '☆'}</button>${extra}
+      <span class="art-icon">${g.icon}</span></div>
     <div class="game-body"><h3>${esc(g.name)}</h3><p>${esc(g.desc || '')}</p>
       <div class="tags"><span class="tag">👥 ${g.min === g.max ? g.min : `${g.min}–${g.max}`}</span>${g.tags.slice(0, 2).map(t => `<span class="tag">${esc(t)}</span>`).join('')}${live ? `<span class="tag live-tag">● ${live} en jeu</span>` : ''}</div>
-      <div class="game-actions"><button class="btn primary" data-create="${g.id}">Créer</button><button class="btn ghost" data-quick="${g.id}" title="Rejoint un salon ouvert, ou en crée un">⚡ Rapide</button></div></div></article>`;
+      <div class="game-actions"><button class="btn primary" data-create="${g.id}">▶ Jouer</button><button class="btn ghost" data-quick="${g.id}" title="Rejoint un salon ouvert, ou en crée un">⚡ Rapide</button></div></div></article>`;
 }
 function roomsHTML(hub) {
   if (!hub.rooms.length) return `<div class="empty-rooms"><b>Aucun salon ouvert pour l'instant</b>Créez-en un et invitez vos amis !</div>`;
   return hub.rooms.map(r => { const g = hub.games.find(x => x.id === r.game) || {}; const full = r.players.length >= r.max;
-    return `<button class="room" ${full ? 'disabled' : ''} data-joincode="${r.code}"><span class="ico" style="background:${g.color}">${g.icon}</span><span class="info"><b>${esc(r.gameName)}</b>
+    return `<button class="room" ${full ? 'disabled' : ''} data-joincode="${r.code}"><span class="ico" style="--c:${g.color}">${g.icon}</span><span class="info"><b>${esc(r.gameName)}</b>
       <small>Salon ${r.code} · ${r.players.length}/${r.max}${r.started ? ' · en cours' : ' · en attente'}${r.ranked ? ' · ⚔️ classée' : ''}</small><span class="stack">${r.players.slice(0, 6).map(p => avatarHTML(p, 22)).join('')}</span></span>
       <span class="go">${full ? 'Complet' : 'Rejoindre →'}</span></button>`; }).join('');
 }
@@ -70,10 +85,12 @@ function liveRooms(el, hub, alive) {
   const draw = () => { if (!alive() || !document.body.contains(box)) return false; box.innerHTML = roomsHTML(hub); el.querySelector('#roomCount') && (el.querySelector('#roomCount').textContent = hub.rooms.length); box.querySelectorAll('[data-joincode]').forEach(b => { b.onclick = () => hub.join(b.dataset.joincode); }); return true; };
   draw(); const t = setInterval(() => { if (!draw()) clearInterval(t); }, 3000);
 }
+const shelf = (title, games, hub, more = '', extra = () => '') => games.length ? `<section class="section"><div class="section-head"><h2>${title}</h2>${more}</div>
+  <div class="shelf">${games.map(g => gameCard(g, hub, extra(g))).join('')}</div></section>` : '';
 
 // ---------------- Bloc « joueur connecté » (accueil) ----------------
 async function playerPanel(hub) {
-  if (!hub.me) return `<section class="panel welcome"><h3>🎁 Créez votre compte</h3><p class="muted">Sauvegardez vos records, gagnez de l’XP et des pièces, débloquez des succès, ajoutez des amis et grimpez dans les classements.</p>
+  if (!hub.me) return `<section class="panel welcome glow"><h3>🎁 Créez votre compte</h3><p class="muted">Sauvegardez vos records, gagnez de l’XP et des pièces, débloquez des succès, ajoutez des amis et grimpez dans les classements.</p>
     <div class="row"><button class="btn primary" data-auth="register">Créer un compte</button><button class="btn ghost" data-auth="login">Se connecter</button></div></section>`;
   const u = hub.me, ch = await hub.api('challenges').catch(() => []);
   return `<section class="panel welcome">
@@ -91,61 +108,86 @@ function wireDaily(el, hub) {
   el.querySelectorAll('[data-claim]').forEach(b => { b.onclick = async () => { try { await hub.api('claimChallenge', { id: b.dataset.claim }); hub.toast('✅ Récompense récupérée !', 'gold'); hub.refresh(); } catch (e) { hub.toast(e.message, 'err'); } }; });
 }
 
+// ---------------- Vitrine animée (accueil) ----------------
+function showcase(games) {
+  return `<div class="showcase" id="showcase">${games.map((g, i) => `<div class="slide ${i ? '' : 'on'}" style="--c:${g.color}">${gameArt(g.id, g.color)}<div class="slide-fade"></div>
+    <div class="slide-txt"><span class="kicker">${CAT_ICON[g.category] || '🎮'} ${esc(g.category)} · ${g.min === g.max ? g.min : `${g.min}–${g.max}`} joueurs</span><h2>${g.icon} ${esc(g.name)}</h2><p>${esc(g.desc || '')}</p>
+    <div class="row"><button class="btn primary big" data-create="${g.id}">▶ Jouer maintenant</button><button class="btn glass" data-quick="${g.id}">⚡ Partie rapide</button></div></div></div>`).join('')}
+    <div class="dots">${games.map((_, i) => `<button class="${i ? '' : 'on'}" data-slide="${i}" aria-label="Jeu ${i + 1}"></button>`).join('')}</div></div>`;
+}
+function wireShowcase(el) {
+  const box = el.querySelector('#showcase'); if (!box) return;
+  const slides = [...box.querySelectorAll('.slide')], dots = [...box.querySelectorAll('[data-slide]')]; let cur = 0;
+  const go = i => { cur = (i + slides.length) % slides.length; slides.forEach((s, k) => s.classList.toggle('on', k === cur)); dots.forEach((d, k) => d.classList.toggle('on', k === cur)); };
+  dots.forEach(d => { d.onclick = () => { go(+d.dataset.slide); clearInterval(heroTimer); heroTimer = setInterval(() => go(cur + 1), 6000); }; });
+  heroTimer = setInterval(() => { if (!document.body.contains(box)) return clearInterval(heroTimer); go(cur + 1); }, 6000);
+}
+
 // =====================================================================
 const PAGES = {
   // -------------------- ACCUEIL --------------------
   async accueil(el, _, hub, alive) {
     const home = await hub.api('home').catch(() => ({ stats: {}, popularity: {}, news: [], tournaments: [], top: [] }));
     if (!alive()) return;
-    const pop = visibleGames(hub).slice().sort((a, b) => (home.popularity[b.id] || 0) - (home.popularity[a.id] || 0)).slice(0, 4);
-    const fresh = NEW.slice(0, 4).map(([id]) => visibleGames(hub).find(g => g.id === id)).filter(Boolean);
+    const all = visibleGames(hub);
+    const pop = all.slice().sort((a, b) => (home.popularity[b.id] || 0) - (home.popularity[a.id] || 0));
+    const fresh = NEW.slice(0, 5).map(([id]) => all.find(g => g.id === id)).filter(Boolean);
     const favs = (hub.me?.favorites || []).map(id => hub.games.find(g => g.id === id)).filter(Boolean);
+    const cats = [...new Set(all.map(g => g.category))];
     el.innerHTML = `
-      <section class="hero">
-        <div class="hero-text"><span class="kicker">Gratuit · ${hub.games.length} jeux · dans le navigateur</span>
-          <h1>Jouez entre amis,<br><span class="grad">en un clic.</span></h1>
-          <p>Créez un salon, envoyez le lien à vos amis, c'est parti. Progressez, débloquez des succès et grimpez dans les classements.</p>
-          <div class="hero-stats"><span><b>${home.stats.users || 0}</b> joueurs inscrits</span><span><b>${home.stats.games || 0}</b> parties jouées</span><span><b>${home.online || 0}</b> en ligne</span></div></div>
-        <form class="join-card" id="joinForm" autocomplete="off"><label for="code">Vous avez un code ?</label>
-          <div class="code-input"><input id="code" maxlength="4" placeholder="ABCD" spellcheck="false"><button class="btn primary">Rejoindre →</button></div>
-          <small>Le code à 4 lettres que votre ami vous a donné.</small></form>
+      <section class="hero2">
+        ${showcase(pop.slice(0, 6))}
+        <div class="hero-side">
+          <form class="panel join-card" id="joinForm" autocomplete="off"><label for="code">🔑 Rejoindre un ami</label>
+            <div class="code-input"><input id="code" maxlength="4" placeholder="ABCD" spellcheck="false"><button class="btn primary">Go</button></div>
+            <small>Le code à 4 lettres de son salon.</small></form>
+          <div class="panel stats-card"><div><b>${home.online || 0}</b><span>en ligne</span></div><div><b>${home.stats.users || 0}</b><span>joueurs</span></div><div><b>${home.stats.games || 0}</b><span>parties</span></div><div><b>${hub.games.length}</b><span>jeux</span></div></div>
+          ${home.tournaments.slice(0, 1).map(t => `<a class="panel tcard" href="#/tournois"><span class="kicker">${t.kind === 'week' ? '🏆 Tournoi de la semaine' : '⚡ Tournoi éclair'}</span><b>${esc(hub.games.find(g => g.id === t.game)?.name || '')}</b><span class="muted">${esc(t.label)} · fin dans ${left(t.end - Date.now())}</span>
+            <span>${t.rows[0] ? `🥇 ${esc(t.rows[0].name)} — ${esc(t.rows[0].shown)}` : 'Aucun participant : à vous de jouer !'}</span></a>`).join('')}
+        </div>
       </section>
+      <nav class="catbar">${cats.map(c => `<a href="#/jeux/${encodeURIComponent(c)}" class="cat"><span>${CAT_ICON[c] || '🎮'}</span>${esc(c)}<small>${all.filter(g => g.category === c).length}</small></a>`).join('')}</nav>
       <div class="home-grid">
-        <div>
-          ${favs.length ? `<section class="section"><div class="section-head"><h2>⭐ Vos favoris</h2></div><div class="games">${favs.map(g => gameCard(g, hub)).join('')}</div></section>` : ''}
-          <section class="section"><div class="section-head"><h2>🔥 Jeux populaires</h2><a href="#/jeux" class="muted">Tous les jeux →</a></div><div class="games">${pop.map(g => gameCard(g, hub)).join('')}</div></section>
-          <section class="section"><div class="section-head"><h2>✨ Nouveautés</h2><a href="#/nouveautes" class="muted">Voir tout →</a></div><div class="games">${fresh.map(g => gameCard(g, hub, '<span class="newb">NOUVEAU</span>')).join('')}</div></section>
-          <section class="section"><div class="section-head"><h2>Salons ouverts <span class="count" id="roomCount">0</span></h2><span class="muted live"><i></i> en direct</span></div><div id="roomList" class="rooms"></div></section>
+        <div class="home-main">
+          ${shelf('⭐ Vos favoris', favs, hub)}
+          ${shelf('🔥 Les plus joués', pop.slice(0, 8), hub, '<a href="#/jeux" class="more">Tous les jeux →</a>')}
+          ${shelf('✨ Mis à jour récemment', fresh, hub, '<a href="#/nouveautes" class="more">Nouveautés →</a>', () => '<span class="newb">MAJ</span>')}
+          <section class="section"><div class="section-head"><h2>🟢 Salons ouverts <span class="count" id="roomCount">0</span></h2><span class="muted live"><i></i> en direct</span></div><div id="roomList" class="rooms"></div></section>
         </div>
         <aside class="home-side">
           ${await playerPanel(hub)}
-          ${home.tournaments.map(t => `<a class="panel tcard" href="#/tournois"><span class="kicker">${t.kind === 'week' ? '🏆 Tournoi de la semaine' : '⚡ Tournoi éclair'}</span><b>${esc(hub.games.find(g => g.id === t.game)?.name || '')}</b><span class="muted">${esc(t.label)} · fin dans ${left(t.end - Date.now())}</span>
+          ${home.tournaments.slice(1).map(t => `<a class="panel tcard" href="#/tournois"><span class="kicker">${t.kind === 'week' ? '🏆 Tournoi de la semaine' : '⚡ Tournoi éclair'}</span><b>${esc(hub.games.find(g => g.id === t.game)?.name || '')}</b><span class="muted">${esc(t.label)} · fin dans ${left(t.end - Date.now())}</span>
             <span>${t.rows[0] ? `🥇 ${esc(t.rows[0].name)} — ${esc(t.rows[0].shown)}` : 'Aucun participant : à vous de jouer !'}</span><span class="muted">Prix : ${t.prizes.join(' / ')} 🪙</span></a>`).join('')}
           <section class="panel"><h3>🏅 Meilleurs joueurs</h3>${home.top.map((u, i) => `<a class="mini-row" href="#/profil/${encodeURIComponent(u.name)}"><b>${i + 1}</b>${avatarHTML(u, 28)}<span>${nameHTML(u)}</span><small class="muted">Nv ${u.level}</small></a>`).join('') || '<p class="muted">Soyez le premier !</p>'}</section>
           <section class="panel"><h3>📰 Actualités</h3>${home.news.map(n => `<a class="news-mini" href="#/actus"><span class="tag">${esc(n.tag)}</span><b>${esc(n.title)}</b><small class="muted">${dateFr(n.date)}</small></a>`).join('')}</section>
         </aside>
-      </div>`;
+      </div>
+      <section class="steps">
+        <div class="step"><b>1</b><div><h3>Choisissez un jeu</h3><p>${hub.games.length} jeux multijoueur, sans rien installer.</p></div></div>
+        <div class="step"><b>2</b><div><h3>Invitez vos amis</h3><p>Envoyez le lien ou le code à 4 lettres.</p></div></div>
+        <div class="step"><b>3</b><div><h3>Progressez</h3><p>XP, succès, rangs, tournois et boutique.</p></div></div>
+      </section>`;
     const ci = el.querySelector('#code');
     ci.oninput = () => { ci.value = ci.value.toUpperCase().replace(/[^A-Z]/g, ''); };
     el.querySelector('#joinForm').onsubmit = e => { e.preventDefault(); if (ci.value.length !== 4) return hub.toast('Le code fait 4 lettres', 'err'); hub.join(ci.value); };
-    wireDaily(el, hub); liveRooms(el, hub, alive);
+    wireDaily(el, hub); liveRooms(el, hub, alive); wireShowcase(el);
   },
 
   // -------------------- TOUS LES JEUX --------------------
-  async jeux(el, _, hub, alive) {
-    let cat = 'Tous', search = '';
-    el.innerHTML = `<section class="section"><div class="section-head wrap"><h1 class="ptitle">🎮 Tous les jeux <span class="count">${hub.games.length}</span></h1>
-      <div class="search"><span>🔎</span><input id="search" placeholder="Rechercher un jeu…" autocomplete="off"></div></div>
-      <div class="chips" id="cats"></div><div id="gameList" class="games"></div></section>
-      <section class="section"><div class="section-head"><h2>Salons ouverts <span class="count" id="roomCount">0</span></h2><span class="muted live"><i></i> en direct</span></div><div id="roomList" class="rooms"></div></section>`;
+  async jeux(el, param, hub, alive) {
+    let cat = param ? decodeURIComponent(param) : 'Tous', search = '';
+    el.innerHTML = `<section class="page-hero"><div><span class="kicker">Catalogue</span><h1 class="ptitle">🎮 Tous les jeux <span class="count">${hub.games.length}</span></h1><p class="muted">Créez un salon privé ou rejoignez une partie rapide. L’hôte règle la partie avant de la lancer.</p></div>
+      <div class="search"><span>🔎</span><input id="search" placeholder="Rechercher un jeu…" autocomplete="off"></div></section>
+      <div class="chips" id="cats"></div><div id="gameList" class="games"></div>
+      <section class="section" style="margin-top:44px"><div class="section-head"><h2>🟢 Salons ouverts <span class="count" id="roomCount">0</span></h2><span class="muted live"><i></i> en direct</span></div><div id="roomList" class="rooms"></div></section>`;
     const draw = () => {
       const cats = ['Tous', ...(hub.me?.favorites?.length ? ['⭐ Favoris'] : []), ...new Set(hub.games.map(g => g.category))];
-      el.querySelector('#cats').innerHTML = cats.map(c => `<button class="chip ${c === cat ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+      el.querySelector('#cats').innerHTML = cats.map(c => `<button class="chip ${c === cat ? 'on' : ''}" data-cat="${esc(c)}">${CAT_ICON[c] ? CAT_ICON[c] + ' ' : ''}${esc(c)}</button>`).join('');
       el.querySelectorAll('[data-cat]').forEach(b => { b.onclick = () => { cat = b.dataset.cat; draw(); }; });
       const n = s => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
       const list = visibleGames(hub).filter(g => (cat === 'Tous' || g.category === cat || (cat === '⭐ Favoris' && hub.me?.favorites?.includes(g.id))) && (!search || n(`${g.name} ${g.desc} ${g.category}`).includes(n(search))));
       el.querySelector('#gameList').innerHTML = list.map(g => gameCard(g, hub)).join('') || '<div class="empty-rooms"><b>Aucun jeu trouvé</b>Essayez un autre mot.</div>';
-      wire(el.querySelector('#gameList'), hub);
+      wire(el.querySelector('#gameList'), hub); tilt(el);
     };
     el.querySelector('#search').oninput = e => { search = e.target.value; draw(); };
     draw(); liveRooms(el, hub, alive);
@@ -153,9 +195,9 @@ const PAGES = {
 
   // -------------------- NOUVEAUTÉS --------------------
   async nouveautes(el, _, hub) {
-    el.innerHTML = `<h1 class="ptitle">✨ Nouveautés</h1><p class="muted">Les derniers jeux ajoutés à la Salle de Jeux.</p>
+    el.innerHTML = `<section class="page-hero"><div><span class="kicker">Journal des mises à jour</span><h1 class="ptitle">✨ Nouveautés</h1><p class="muted">Les derniers jeux ajoutés et les grosses mises à jour.</p></div></section>
       <div class="timeline">${NEW.map(([id, d, txt]) => { const g = hub.games.find(x => x.id === id); if (!g) return ''; return `<div class="tl-item"><div class="tl-date">${dateFr(d)}</div>
-        <div class="tl-card panel"><span class="tl-ico" style="background:${g.color}">${g.icon}</span><div><h3>${esc(g.name)}</h3><p class="muted">${esc(txt)}</p><div class="row"><button class="btn primary small" data-create="${g.id}">Créer un salon</button><button class="btn ghost small" data-quick="${g.id}">⚡ Partie rapide</button></div></div></div></div>`; }).join('')}</div>`;
+        <div class="tl-card panel"><span class="tl-art">${gameArt(g.id, g.color)}</span><div><h3>${g.icon} ${esc(g.name)}</h3><p class="muted">${esc(txt)}</p><div class="row"><button class="btn primary small" data-create="${g.id}">▶ Jouer</button><button class="btn ghost small" data-quick="${g.id}">⚡ Partie rapide</button></div></div></div></div>`; }).join('')}</div>`;
   },
 
   // -------------------- CLASSEMENT --------------------
@@ -364,8 +406,7 @@ PAGES.profile = PAGES.profil;
 PAGES.admin = (el, param, hub, alive) => adminPage(el, param, hub, alive);
 
 function fmtRec(r) {
-  if (r.key.startsWith('kart:time:')) { const s = r.value; return `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '0')}`; }
-  const f = { 'zombie:wave': v => `Vague ${v}`, 'towers:wave': v => `Vague ${v}`, 'quest:level': v => `Niveau ${v}`, 'blackjack:chips': v => `🪙 ${v}`, 'poker:chips': v => `🪙 ${v}`, 'carball:goals': v => `${v} ⚽`, 'empire:worth': v => `${v} €` }[r.key];
+    const f = { 'zombie:wave': v => `Vague ${v}`, 'towers:wave': v => `Vague ${v}`, 'quest:level': v => `Niveau ${v}`, 'blackjack:chips': v => `🪙 ${v}`, 'poker:chips': v => `🪙 ${v}`, 'empire:worth': v => `${v} €` }[r.key];
   return f ? f(r.value) : String(r.value);
 }
 

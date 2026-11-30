@@ -20,6 +20,7 @@ css('td-css', `
 .td-team div { background:rgba(0,0,0,.5); padding:3px 10px; border-radius:8px; }
 `);
 
+let heroMark = null;
 let api, ST, S, sh, stage, stop, parts, floats, eint, ui = {}, bg, endShown = false, buildSel = null, selTower = null, mouse = { x: -1, y: -1, in: false }, zaps = [], frosts = [], banner = { t: 0, html: '' }, lastCur = 0;
 const set = (k, html) => { const el = ui[k]; if (el._h !== html) { el._h = html; el.innerHTML = html; } };
 
@@ -60,9 +61,13 @@ function drawTower(g, t, t0) {
     case 'laser': D.rrect(g, 0, -4, 26, 8, 3, '#7f1d1d'); D.circle(g, 0, 0, 10, '#991b1b'); D.circle(g, 22, 0, 3, '#fecaca'); break;
     case 'givre': g.rotate(t0 - t.a); for (let k = 0; k < 6; k++) { g.rotate(Math.PI / 3); g.fillStyle = '#e0f2fe'; g.fillRect(0, -2, 13, 4); } break;
     case 'banque': g.rotate(-t.a); D.text(g, '💰', 0, 0, { size: 20, stroke: false }); break;
+    case 'flamme': D.rrect(g, 0, -6, 20, 12, 5, '#7c2d12'); D.circle(g, 0, 0, 10, '#c2410c'); D.circle(g, 20, 0, 4 + Math.sin(t0 * 20) * 1.5, '#fde047'); break;
+    case 'missile': D.rrect(g, -4, -10, 26, 8, 3, '#1f2937'); D.rrect(g, -4, 2, 26, 8, 3, '#1f2937'); D.circle(g, 22, -6, 3, '#ef4444'); D.circle(g, 22, 6, 3, '#ef4444'); break;
+    case 'totem': g.rotate(-t.a); D.rrect(g, -9, -14, 18, 28, 5, '#92400e', '#451a03', 2); D.circle(g, -4, -6, 2.5, '#fde047'); D.circle(g, 4, -6, 2.5, '#fde047'); D.rrect(g, -5, 3, 10, 4, 2, '#451a03'); g.strokeStyle = `rgba(251,191,36,${0.4 + Math.sin(t0 * 3) * 0.3})`; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 24 + Math.sin(t0 * 3) * 3, 0, 7); g.stroke(); break;
   }
   g.restore();
   for (let k = 0; k < t.level; k++) D.circle(g, t.x - 10 + k * 10, t.y + 26, 3.5, '#facc15', '#000', 1);
+  if (t.boost) D.text(g, '⬆', t.x + 18, t.y - 18, { size: 12, color: '#fbbf24' });
 }
 function drawEnemy(g, e, t0) {
   const E = ST.enemies[e.t], r = E.r;
@@ -73,7 +78,12 @@ function drawEnemy(g, e, t0) {
   if (e.t === 'tank' || e.t === 'boss') { D.rrect(g, e.x - r * 0.7, e.y - r * 0.7 + bob, r * 1.4, r * 1.4, 4, null, '#000a', 3); }
   if (e.t === 'regen') D.text(g, '+', e.x, e.y + bob, { size: 14, color: '#bbf7d0' });
   if (e.t === 'essaim') for (let k = 0; k < 4; k++) D.circle(g, e.x + Math.cos(k * 1.57 + t0) * r * 0.5, e.y + Math.sin(k * 1.57 + t0) * r * 0.5 + bob, 3, '#e9d5ff');
-  if (e.t === 'boss') D.text(g, '👑', e.x, e.y - r - 6, { size: 18, stroke: false });
+  if (E.boss) D.text(g, { boss: '👑', dragon: '🐉', necro: '💀', colosse: '🗿' }[e.t] || '👑', e.x, e.y - r - 8, { size: 20, stroke: false });
+  if (e.t === 'geant') D.text(g, '💪', e.x, e.y - r - 6, { size: 14, stroke: false });
+  if (E.flying) { for (const sd of [-1, 1]) { g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(e.x + sd * r * 1.05, e.y - r * 0.2 + bob, r * 0.75, r * 0.35 + Math.abs(Math.sin(t0 * 18 + e.id)) * r * 0.3, sd * 0.4, 0, 7); g.fill(); } }
+  if (E.healer) { g.fillStyle = '#fff'; g.fillRect(e.x - 2.5, e.y - 8 + bob, 5, 16); g.fillRect(e.x - 8, e.y - 2.5 + bob, 16, 5); }
+  if (e.t === 'colosse') D.rrect(g, e.x - r * 0.8, e.y - r * 0.8 + bob, r * 1.6, r * 1.6, 6, null, '#a1a1aa', 4);
+  if (e.bn) parts.burst(e.x + (Math.random() - 0.5) * r, e.y + bob, { n: 1, color: ['#f97316', '#fde047'], speed: 30, life: 0.35, size: 4, grav: -60, glow: true });
   D.circle(g, e.x - r * 0.3, e.y - r * 0.15 + bob, r * 0.18, '#fff'); D.circle(g, e.x + r * 0.3, e.y - r * 0.15 + bob, r * 0.18, '#fff');
   D.circle(g, e.x - r * 0.3, e.y - r * 0.1 + bob, r * 0.09, '#000'); D.circle(g, e.x + r * 0.3, e.y - r * 0.1 + bob, r * 0.09, '#000');
   if (e.sh) D.circle(g, e.x, e.y + bob, r + 4, null, 'rgba(96,165,250,.9)', 3);
@@ -101,12 +111,23 @@ function frame(dt, now) {
   if (sel) { D.circle(g, sel.x, sel.y, sel.range, 'rgba(255,255,255,.08)', 'rgba(255,255,255,.5)', 2); }
   for (const f of frosts) { f.t -= dt; D.circle(g, f.x, f.y, f.r * (1 - f.t * 0.6), null, `rgba(186,230,253,${f.t})`, 3); } frosts = frosts.filter(f => f.t > 0);
   for (const t of S.towers) drawTower(g, t, t0);
+  // héros
+  for (const h of S.heroes || []) {
+    const mine = h.owner === api.myId;
+    if (mine) D.circle(g, h.x, h.y, h.r, 'rgba(255,255,255,.03)', 'rgba(255,255,255,.18)', 1);
+    D.shadow(g, h.x + 2, h.y + 10, 16, 6);
+    D.circle(g, h.x, h.y, 15, h.color, '#fff', 3); D.circle(g, h.x + Math.cos(h.a) * 9, h.y + Math.sin(h.a) * 9, 5, '#fde68a');
+    D.text(g, '👑', h.x, h.y - 24, { size: 14, stroke: false }); D.text(g, `${h.name} · ${h.lvl}`, h.x, h.y - 38, { size: 11, color: mine ? '#fde047' : '#fff' });
+    D.bar(g, h.x - 16, h.y + 19, 32, 4, h.xp / h.next, '#a855f7');
+  }
+  if (heroMark && (heroMark.t -= dt) > 0) D.circle(g, heroMark.x, heroMark.y, 14 * (1 + (0.6 - heroMark.t)), null, `rgba(74,222,128,${heroMark.t})`, 3);
   const ens = eint.all();
   for (const e of ens) drawEnemy(g, e, t0);
   // rayons laser
   for (const t of S.towers) if (t.beam) { const e = ens.find(x => x.id === t.beam); if (e) { g.strokeStyle = 'rgba(254,202,202,.95)'; g.lineWidth = 4 + t.level; g.beginPath(); g.moveTo(t.x + Math.cos(t.a) * 22, t.y + Math.sin(t.a) * 22); g.lineTo(e.x, e.y); g.stroke(); g.strokeStyle = 'rgba(239,68,68,.5)'; g.lineWidth = 10 + t.level * 2; g.stroke(); parts.burst(e.x, e.y, { n: 1, color: '#fca5a5', speed: 60, life: 0.2, size: 3, glow: true }); } }
   for (const s of S.shots) {
-    if (s[1] === 'shell') { const k = s[4], h = Math.sin(k * Math.PI) * 50; D.shadow(g, s[2], s[3], 6, 3); D.circle(g, s[2], s[3] - h, 7, '#1f2937', '#000', 1); }
+    if (s[1] === 'missile') { D.circle(g, s[2], s[3], 5, '#ef4444', '#7f1d1d', 2); parts.burst(s[2], s[3], { n: 1, color: ['#fde047', '#9ca3af'], speed: 30, life: 0.3, size: 4, glow: true }); }
+    else if (s[1] === 'shell') { const k = s[4], h = Math.sin(k * Math.PI) * 50; D.shadow(g, s[2], s[3], 6, 3); D.circle(g, s[2], s[3] - h, 7, '#1f2937', '#000', 1); }
     else if (s[1] === 'bullet') D.circle(g, s[2], s[3], 2.5, '#fde047');
     else if (s[1] === 'snipe') D.circle(g, s[2], s[3], 3, '#bbf7d0');
     else D.circle(g, s[2], s[3], 5, '#111827', '#64748b', 1.5);
@@ -130,9 +151,9 @@ const myMoney = () => S.players.find(p => p.id === api.myId)?.money ?? 0;
 
 function renderHud() {
   const m = myMoney();
-  set('tl', `<span class="td-pill">🌊 Vague ${S.wave}${S.goal ? ` / ${S.goal}` : ''}</span><span class="td-pill" style="color:${S.lives <= S.maxLives * 0.3 ? '#f87171' : '#fff'}">❤️ ${S.lives}</span><span class="td-pill" style="color:#fde047">💰 ${m} $</span>
+  set('tl', `<span class="td-pill">🌊 Vague ${S.wave}${S.goal ? ` / ${S.goal}` : ''}</span><span class="td-pill" style="color:${S.lives <= S.maxLives * 0.3 ? '#f87171' : '#fff'}">❤️ ${S.lives}</span><span class="td-pill" style="color:#fde047">💰 ${m} $</span>${(() => { const h = S.heroes?.find(h => h.owner === api.myId); return h ? `<span class="td-pill" title="Clic droit : déplacer · H : onde de choc">👑 Héros nv ${h.lvl} · <kbd>H</kbd> ${h.ab ? h.ab + ' s' : '<b style="color:#4ade80">prêt</b>'}</span>` : ''; })()}
     ${S.phase === 'build' ? `<span class="td-pill">⏳ ${S.timer}s</span><button class="gk-btn primary" data-go>▶ Lancer la vague</button>` : ''}
-    <button class="gk-btn" data-speed>⏩ ×${S.speed}</button>`);
+    <button class="gk-btn" data-speed>⏩ ×${S.speed}</button>${S.boss ? `<span class="td-pill" style="min-width:220px;background:linear-gradient(90deg,#991b1b ${S.boss.hp / S.boss.max * 100}%,rgba(0,0,0,.6) 0)">☠️ ${S.boss.name} · ${S.boss.hp}</span>` : ''}`);
   set('team', S.players.length > 1 ? S.players.map(p => `<div><span class="dot" style="background:${p.color}"></span> ${esc(p.name)} · ${p.money} $</div>`).join('') : '');
   set('build', Object.entries(ST.towers).map(([k, T]) => `<button class="td-tb ${buildSel === k ? 'on' : ''} ${m < T.cost ? 'no' : ''}" data-t="${k}" title="${esc(T.desc)}"><span class="ic">${T.icon}</span><b>${esc(T.name)}</b><small>${T.cost} $</small></button>`).join(''));
   const t = S.towers.find(x => x.id === selTower);
@@ -171,7 +192,7 @@ export default {
     const cv = stage.canvas;
     cv.addEventListener('mousemove', e => { const rc = cv.getBoundingClientRect(); mouse = { x: e.clientX - rc.left, y: e.clientY - rc.top, in: true }; });
     cv.addEventListener('mouseleave', () => { mouse.in = false; });
-    cv.addEventListener('contextmenu', e => { e.preventDefault(); buildSel = null; selTower = null; });
+    cv.addEventListener('contextmenu', e => { e.preventDefault(); if (buildSel || selTower) { buildSel = null; selTower = null; return; } const rc = cv.getBoundingClientRect(), w = stage.toWorld(e.clientX - rc.left, e.clientY - rc.top); api.send({ type: 'hero', x: w.x, y: w.y }); heroMark = { x: w.x, y: w.y, t: 0.6 }; });
     cv.addEventListener('click', e => {
       sfx.init();
       const rc = cv.getBoundingClientRect(), w = stage.toWorld(e.clientX - rc.left, e.clientY - rc.top);
@@ -187,6 +208,7 @@ export default {
       if (n >= 1 && n <= keys.length) { buildSel = keys[n - 1]; selTower = null; }
       if (e.key === 'Escape') { buildSel = null; selTower = null; }
       if (e.code === 'Space') { e.preventDefault(); api.send({ type: 'go' }); }
+      if (e.code === 'KeyH') api.send({ type: 'heroAb' });
       if ((e.key === 'u' || e.key === 'U') && selTower) api.send({ type: 'upgrade', id: selTower });
     });
     stop = loop(frame);
@@ -206,13 +228,19 @@ export default {
       case 'fire': sfx.play(e.k === 'sniper' ? 'sniper' : e.k === 'mortier' ? 'shotgun' : e.k === 'mitrail' ? 'smg' : 'shot', vol * 0.6); if (e.a != null) parts.burst(e.x + Math.cos(e.a) * 24, e.y + Math.sin(e.a) * 24, { n: 3, color: '#fde68a', speed: 150, life: 0.08, size: 4, dir: e.a, spread: 0.6, glow: true }); break;
       case 'die': parts.burst(e.x, e.y, { n: e.t === 'boss' ? 60 : 12, color: [ST.enemies[e.t].color, '#fff'], speed: 160, life: 0.5, size: 3 }); floats.add(e.x, e.y - 10, `+${ST.enemies[e.t].reward}`, '#fde047', 12); if (Math.random() < 0.3) sfx.play('pop', 0.3); break;
       case 'boom': parts.burst(e.x, e.y, { n: 18, color: ['#fde047', '#f97316', '#78716c'], speed: e.r * 3, life: 0.5, size: 6, glow: true }); sfx.play('boom', 0.35); stage.shake(3); break;
+      case 'heroShot': { const a = Math.atan2(e.y2 - e.y, e.x2 - e.x); parts.burst(e.x2, e.y2, { n: 4, color: ['#fde68a', '#fff'], speed: 120, life: 0.2, size: 3, glow: true }); zaps.push({ pts: [[e.x, e.y], [e.x2, e.y2]], t: 0.08 }); break; }
+      case 'heroLvl': floats.add(e.x, e.y - 40, `${e.name} niveau ${e.lvl} !`, '#fde047', 16); sfx.play('level'); break;
+      case 'heroWave': parts.burst(e.x, e.y, { n: 50, color: ['#fde68a', '#fbbf24', '#fff'], speed: 340, life: 0.5, size: 5, glow: true }); sfx.play('boom', 0.5); stage.shake(5); break;
       case 'zap': zaps.push({ pts: e.pts, t: 0.25 }); sfx.play('laser', 0.3); break;
+      case 'flame': parts.burst(e.x + Math.cos(e.a) * 20, e.y + Math.sin(e.a) * 20, { n: 6, color: ['#fde047', '#f97316', '#ef4444'], speed: e.r * 3.2, life: 0.3, size: 7, dir: e.a, spread: 0.9, drag: 3, glow: true }); break;
+      case 'heal': parts.burst(e.x, e.y, { n: 10, color: '#6ee7b7', speed: 90, life: 0.5, size: 3, grav: -40, glow: true }); break;
+      case 'summon': parts.burst(e.x, e.y, { n: 24, color: ['#c084fc', '#581c87'], speed: 160, life: 0.6, size: 4, glow: true }); sfx.play('magic', 0.4); break;
       case 'frost': frosts.push({ x: e.x, y: e.y, r: e.r, t: 0.6 }); break;
       case 'leak': sfx.play('bad', 0.6); stage.shake(6); break;
       case 'built': sfx.play('place'); parts.burst(e.x, e.y, { n: 14, color: '#d6d3d1', speed: 120, life: 0.4, size: 4 }); break;
       case 'upgraded': sfx.play('level'); parts.burst(e.x, e.y, { n: 20, color: '#facc15', speed: 140, life: 0.6, size: 3, glow: true }); break;
       case 'sold': sfx.play('coin'); break;
-      case 'wave': banner = { t: 2.5, html: e.boss ? `👑 Vague ${e.n} — BOSS !` : `🌊 Vague ${e.n}` }; sfx.play(e.boss ? 'bad' : 'countdown'); break;
+      case 'wave': banner = { t: 2.5, html: e.boss ? `👑 Vague ${e.n} — ${e.boss.toUpperCase()} !` : `🌊 Vague ${e.n}` }; sfx.play(e.boss ? 'bad' : 'countdown'); break;
       case 'waveDone': banner = { t: 2.5, html: `✔ Vague ${e.n} terminée · +${e.bonus} $` }; sfx.play('good'); break;
       case 'gift': api.toast(`🎁 ${e.from} vous donne ${e.n} $`); break;
     }

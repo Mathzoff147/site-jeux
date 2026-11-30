@@ -11,10 +11,13 @@ const WEAPONS = {
   pompe:    { name: 'Fusil à pompe', dmg: 13, rate: 0.85, mag: 5, reload: 2.2, spread: 0.28, pellets: 8, speed: 1200, range: 330, rarity: 1 },
   fusil:    { name: "Fusil d'assaut", dmg: 19, rate: 0.12, mag: 30, reload: 1.9, spread: 0.06, pellets: 1, speed: 1700, range: 850, rarity: 2 },
   sniper:   { name: 'Sniper', dmg: 85, rate: 1.3, mag: 4, reload: 2.6, spread: 0.0, pellets: 1, speed: 3000, range: 1500, rarity: 3 },
+  dmr:      { name: 'Fusil tactique', dmg: 36, rate: 0.38, mag: 10, reload: 2.0, spread: 0.02, pellets: 1, speed: 2200, range: 1100, rarity: 2 },
+  lmg:      { name: 'Mitrailleuse lourde', dmg: 15, rate: 0.07, mag: 75, reload: 3.6, spread: 0.1, pellets: 1, speed: 1500, range: 750, rarity: 3 },
+  rocket:   { name: 'Lance-roquettes', dmg: 75, rate: 1.4, mag: 2, reload: 2.8, spread: 0.01, pellets: 1, speed: 850, range: 950, rarity: 4, aoe: 120 },
 };
-const ITEMS = { bandage: { name: 'Bandage', heal: 20, max: 75 }, medkit: { name: 'Trousse de soin', heal: 100, max: 100 }, armor1: { name: 'Gilet', armor: 50 }, armor2: { name: 'Gilet lourd', armor: 100 }, ammo: { name: 'Munitions', ammo: 60 } };
+const ITEMS = { bandage: { name: 'Bandage', heal: 20, max: 75 }, medkit: { name: 'Trousse de soin', heal: 100, max: 100 }, armor1: { name: 'Gilet', armor: 50 }, armor2: { name: 'Gilet lourd', armor: 100 }, ammo: { name: 'Munitions', ammo: 60 }, speed: { name: 'Boisson énergisante', boost: 12 }, shield: { name: 'Potion de bouclier', shield: 50 } };
 const ZONE_SPEED = { lent: 1.4, normal: 1, rapide: 0.65 };
-const SIZES = { petite: 2200, moyenne: 3000, grande: 3800 };
+const SIZES = { petite: 2200, moyenne: 3000, grande: 3800, geante: 5000 };
 const BOT_NAMES = ['Bot Rex', 'Bot Luna', 'Bot Kiwi', 'Bot Nova', 'Bot Atlas', 'Bot Zéphyr', 'Bot Pixel', 'Bot Mango', 'Bot Orion', 'Bot Cookie', 'Bot Sushi', 'Bot Tango', 'Bot Volt', 'Bot Neko', 'Bot Bubble', 'Bot Fury', 'Bot Ninja', 'Bot Comète', 'Bot Brindille', 'Bot Galet'];
 const BOT_COLORS = ['#94a3b8', '#a3a3a3', '#a8a29e', '#9ca3af'];
 
@@ -37,8 +40,9 @@ function makeMap(S, lootMul) {
   const items = loot.filter(l => !obs.some(o => U.circleRect({ ...l, r: 20 }, o))).map(l => {
     const r = Math.random();
     let kind, sub;
-    if (r < 0.42) { kind = 'weapon'; const rr = Math.random(); sub = rr < 0.3 ? 'pistolet' : rr < 0.55 ? 'smg' : rr < 0.75 ? 'pompe' : rr < 0.93 ? 'fusil' : 'sniper'; }
-    else if (r < 0.62) { kind = 'item'; sub = 'ammo'; }
+    if (r < 0.42) { kind = 'weapon'; const rr = Math.random(); sub = rr < 0.24 ? 'pistolet' : rr < 0.44 ? 'smg' : rr < 0.6 ? 'pompe' : rr < 0.75 ? 'fusil' : rr < 0.85 ? 'dmr' : rr < 0.92 ? 'lmg' : rr < 0.98 ? 'sniper' : 'rocket'; }
+    else if (r < 0.56) { kind = 'item'; sub = 'ammo'; }
+    else if (r < 0.62) { kind = 'item'; sub = Math.random() < 0.5 ? 'speed' : 'shield'; }
     else if (r < 0.78) { kind = 'item'; sub = 'bandage'; }
     else if (r < 0.86) { kind = 'item'; sub = 'medkit'; }
     else if (r < 0.95) { kind = 'item'; sub = 'armor1'; }
@@ -72,6 +76,8 @@ function nextZone(s) {
 
 function hurt(s, p, dmg, by, ctx, weapon) {
   if (!p.alive || p.spawnProt > 0) return;
+  if (p.car && weapon !== 'zone') { const c = s.cars.find(c => c.id === p.car); if (c) { c.hp -= dmg * 0.8; if (by) ctx.emit({ type: 'hit', id: p.id, dmg: Math.round(dmg) }, by.id); return; } }
+  p.openT = 0;
   const ab = Math.min(p.armor, dmg * 0.5); p.armor -= ab; p.hp -= dmg - ab;
   if (by) ctx.emit({ type: 'hit', id: p.id, dmg: Math.round(dmg) }, by.id);
   ctx.emit({ type: 'hurt' }, p.id);
@@ -79,6 +85,7 @@ function hurt(s, p, dmg, by, ctx, weapon) {
   if (p.hp <= 0) kill(s, p, by, ctx, weapon);
 }
 function kill(s, p, by, ctx, weapon) {
+  if (p.car) { const c = s.cars?.find(c => c.id === p.car); if (c) c.driver = null; p.car = null; }
   p.alive = false; p.hp = 0; p.place = alivePlayers(s).length + 1; p.killer = by?.id || null;
   if (by && by !== p) by.kills++;
   ctx.emit({ type: 'kill', killer: by?.id || null, victim: p.id, weapon: weapon || 'zone', x: p.x, y: p.y, left: alivePlayers(s).length });
@@ -90,6 +97,16 @@ function kill(s, p, by, ctx, weapon) {
   if (left.length <= 1 && !s.over) { s.over = true; s.winner = left[0]?.id || null; if (left[0]) left[0].place = 1; s.endAt = Date.now(); ctx.emit({ type: 'win', id: s.winner }); }
 }
 
+function boom(s, b, ctx) {
+  b.boomed = true;
+  const W = WEAPONS[b.w], by = s.players.find(q => q.id === b.owner);
+  for (const p of s.players) {
+    if (!p.alive) continue;
+    const d = U.dist(p.x, p.y, b.x, b.y); if (d > W.aoe + p.r) continue;
+    hurt(s, p, b.dmg * (1 - d / (W.aoe + p.r) * 0.6) * (p.id === b.owner ? 0.4 : 1), p.id === b.owner ? null : by, ctx, b.w);
+  }
+  ctx.emit({ type: 'boom', x: Math.round(b.x), y: Math.round(b.y), r: W.aoe });
+}
 function pickup(s, p, item, ctx) {
   if (item.kind === 'weapon') {
     const slot = p.slots[0] == null ? 0 : p.slots[1] == null ? 1 : p.cur;
@@ -101,6 +118,8 @@ function pickup(s, p, item, ctx) {
     const it = ITEMS[item.sub];
     if (item.sub === 'ammo') p.ammo += item.amount || it.ammo;
     else if (it.armor) { if (p.armor >= it.armor) return false; p.armor = it.armor; }
+    else if (it.shield) { if (p.armor >= 100) return false; p.armor = Math.min(100, p.armor + it.shield); }
+    else if (it.boost) { p.boostT = it.boost; }
     else p.meds[item.sub]++;
   }
   ctx.emit({ type: 'pick', sub: item.sub }, p.id);
@@ -108,6 +127,7 @@ function pickup(s, p, item, ctx) {
 }
 
 function fire(s, p, ctx) {
+  if (p.car) return;
   const w = p.slots[p.cur]; if (!w) return;
   const W = WEAPONS[w.k];
   if (p.reloadT > 0 || p.shotT > 0) return;
@@ -192,11 +212,13 @@ module.exports = {
   rules: `<ul><li><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> bouger · souris viser · clic tirer · <kbd>R</kbd> recharger</li>
     <li><kbd>E</kbd> ramasser · <kbd>1</kbd>/<kbd>2</kbd> ou molette : arme · <kbd>H</kbd> bandage · <kbd>J</kbd> trousse de soin</li>
     <li>Restez dans la <b>zone</b> (cercle blanc) : dehors, vous perdez de la vie, de plus en plus vite.</li>
-    <li>Cachez-vous dans les buissons et sous les arbres ! Le dernier en vie gagne.</li></ul>`,
+    <li>Cachez-vous dans les buissons et sous les arbres ! Le dernier en vie gagne.</li>
+    <li><kbd>E</kbd> près d’un <b>coffre verrouillé</b> : 3 s pour l’ouvrir (butin épique) · <kbd>F</kbd> monter dans un <b>buggy</b> et écraser vos adversaires.</li>
+    <li>8 armes dont le <b>lance-roquettes légendaire</b>, potions de bouclier, boissons énergisantes et <b>largages</b> réguliers 🎁.</li></ul>`,
   settings: [
     { key: 'bots', label: 'Bots', type: 'select', default: 8, options: [{ v: 0, l: 'Aucun' }, { v: 4, l: '4' }, { v: 8, l: '8' }, { v: 14, l: '14' }, { v: 20, l: '20' }], help: 'Adversaires contrôlés par l’ordinateur.' },
     { key: 'botLevel', label: 'Niveau des bots', type: 'select', default: 'normal', options: [{ v: 'facile', l: 'Facile' }, { v: 'normal', l: 'Normal' }, { v: 'fort', l: 'Fort' }] },
-    { key: 'size', label: 'Taille de l’île', type: 'select', default: 'moyenne', options: [{ v: 'petite', l: 'Petite' }, { v: 'moyenne', l: 'Moyenne' }, { v: 'grande', l: 'Grande' }] },
+    { key: 'size', label: 'Taille de l’île', type: 'select', default: 'moyenne', options: [{ v: 'petite', l: 'Petite' }, { v: 'moyenne', l: 'Moyenne' }, { v: 'grande', l: 'Grande' }, { v: 'geante', l: 'Géante' }] },
     { key: 'zone', label: 'Vitesse de la zone', type: 'select', default: 'normal', options: [{ v: 'lent', l: 'Lente' }, { v: 'normal', l: 'Normale' }, { v: 'rapide', l: 'Rapide' }] },
     { key: 'loot', label: 'Butin', type: 'select', default: 1, options: [{ v: 0.6, l: 'Rare' }, { v: 1, l: 'Normal' }, { v: 1.6, l: 'Abondant' }] },
     { key: 'start', label: 'Arme de départ', type: 'select', default: 'none', options: [{ v: 'none', l: 'Aucune' }, { v: 'pistolet', l: 'Pistolet' }, { v: 'smg', l: 'Mitraillette' }] },
@@ -216,6 +238,11 @@ module.exports = {
       if (o.start && o.start !== 'none') { np.slots[0] = { k: o.start, mag: WEAPONS[o.start].mag }; np.ammo = 60; }
       s.players.push(np);
     }
+    // coffres verrouillés et buggys
+    s.chests = []; s.cars = [];
+    const spot = r => { let x, y; for (let k = 0; k < 60; k++) { x = U.rand(150, S - 150); y = U.rand(150, S - 150); if (!map.obs.some(ob => U.circleRect({ x, y, r }, ob))) break; } return { x, y }; };
+    for (let k = 0; k < Math.round(S / 450); k++) s.chests.push({ id: s.nid++, ...spot(30), open: false });
+    for (let k = 0; k < Math.round(S / 900); k++) s.cars.push({ id: s.nid++, ...spot(50), a: Math.random() * 6.28, v: 0, hp: 500, max: 500, driver: null, color: U.pick(['#dc2626', '#2563eb', '#16a34a', '#f59e0b', '#7c3aed']) });
     s.zone = { stage: 0, from: { x: S / 2, y: S / 2, r: S * 0.75 }, to: null, state: 'wait', t: 0, dur: 0, dps: 1 };
     nextZone(s);
     return s;
@@ -230,7 +257,14 @@ module.exports = {
       case 'slot': { const i = a.i ?? (p.cur + 1) % 2; if (p.slots[i]) { p.cur = i; p.reloadT = 0; p.shotT = Math.max(p.shotT, 0.25); } return; }
       case 'reload': reload(p); return;
       case 'heal': startHeal(p, a.item === 'medkit' ? 'medkit' : 'bandage'); return;
+      case 'car': {
+        if (p.car) { const c = s.cars.find(c => c.id === p.car); p.car = null; if (c) { c.driver = null; p.x = c.x + Math.cos(c.a + 1.57) * 50; p.y = c.y + Math.sin(c.a + 1.57) * 50; } return; }
+        const c = s.cars.find(c => !c.driver && c.hp > 0 && U.dist(c.x, c.y, p.x, p.y) < 75); if (c) { c.driver = p.id; p.car = c.id; p.openT = 0; ctx.emit({ type: 'engine', id: p.id }, p.id); }
+        return;
+      }
       case 'pick': {
+        const ch = s.chests.find(c => !c.open && U.dist(c.x, c.y, p.x, p.y) < 55);
+        if (ch && !p.car) { p.openT = 3; p.openId = ch.id; ctx.emit({ type: 'opening' }, p.id); return; }
         let best = null, bd = 60;
         for (const it of s.items) { if (it.taken) continue; const d = U.dist(p.x, p.y, it.x, it.y); if (d < bd) { bd = d; best = it; } }
         if (best && pickup(s, p, best, ctx)) best.taken = true;
@@ -249,8 +283,11 @@ module.exports = {
     for (const p of s.players) {
       if (!p.alive) continue;
       if (p.bot) botThink(s, p, dt);
+      if (p.car) { const c = s.cars.find(c => c.id === p.car); if (c && c.hp > 0) { p.x = c.x; p.y = c.y; p.a = p.input?.a ?? p.a; const zc0 = zoneAt(s); if (U.dist(p.x, p.y, zc0.x, zc0.y) > zc0.r) { p.zoneDmg = (p.zoneDmg || 0) + z.dps * dt; if (p.zoneDmg >= 1) { const d = Math.floor(p.zoneDmg); p.zoneDmg -= d; p.hp -= d; if (p.hp <= 0) { p.car = null; c.driver = null; kill(s, p, null, ctx, 'zone'); } } } continue; } p.car = null; }
+      if (p.openT > 0) { if (p.moving || p.healT > 0) { p.openT = 0; } else { p.openT -= dt; if (p.openT <= 0) { const ch = s.chests.find(c => c.id === p.openId && !c.open); if (ch) { ch.open = true; const sub = U.pick(['sniper', 'lmg', 'dmr', 'rocket', 'fusil']); s.items.push({ id: s.nid++, x: ch.x + 30, y: ch.y, kind: 'weapon', sub, ammo: WEAPONS[sub].mag }, { id: s.nid++, x: ch.x - 30, y: ch.y, kind: 'item', sub: U.pick(['armor2', 'shield', 'medkit']) }, { id: s.nid++, x: ch.x, y: ch.y + 30, kind: 'item', sub: 'ammo' }); ctx.emit({ type: 'chest', x: ch.x, y: ch.y }); } } } }
       const inp = p.input || {}, mv = U.moveVec(inp);
-      const sp = 230 * (p.healT > 0 ? 0.45 : 1) * (p.slots[p.cur]?.k === 'sniper' ? 0.9 : 1);
+      if (p.boostT > 0) p.boostT -= dt;
+      const sp = 230 * (p.healT > 0 ? 0.45 : 1) * (['sniper', 'lmg', 'rocket'].includes(p.slots[p.cur]?.k) ? 0.88 : 1) * (p.boostT > 0 ? 1.4 : 1);
       p.moving = !!(mv.x || mv.y);
       p.x = U.clamp(p.x + mv.x * sp * dt, 20, s.S - 20); p.y = U.clamp(p.y + mv.y * sp * dt, 20, s.S - 20);
       if (!p.bot) p.a = inp.a || 0;
@@ -262,16 +299,30 @@ module.exports = {
       // dégâts de zone
       if (U.dist(p.x, p.y, zc.x, zc.y) > zc.r) { p.zoneDmg = (p.zoneDmg || 0) + z.dps * dt; if (p.zoneDmg >= 1) { const d = Math.floor(p.zoneDmg); p.zoneDmg -= d; p.hp -= d; if (p.hp <= 0) kill(s, p, null, ctx, 'zone'); } }
     }
-    for (let a = 0; a < s.players.length; a++) for (let b = a + 1; b < s.players.length; b++) { const A = s.players[a], B = s.players[b]; if (A.alive && B.alive) U.separate(A, B); }
+    for (let a = 0; a < s.players.length; a++) for (let b = a + 1; b < s.players.length; b++) { const A = s.players[a], B = s.players[b]; if (A.alive && B.alive && !A.car && !B.car) U.separate(A, B); }
+    // buggys
+    for (const c of s.cars) {
+      if (c.hp <= 0) continue;
+      const d = s.players.find(q => q.id === c.driver && q.alive);
+      if (!d) { c.driver = null; c.v *= Math.pow(0.2, dt); }
+      else { const inp = d.input || {}; c.v += ((inp.u ? 520 : 0) - (inp.d ? 300 : 0)) * dt * 1.5 - c.v * 0.8 * dt; c.v = U.clamp(c.v, -240, 520); c.a += ((inp.r ? 1 : 0) - (inp.l ? 1 : 0)) * 2.5 * dt * U.clamp(c.v / 220, -1, 1); }
+      c.x += Math.cos(c.a) * c.v * dt; c.y += Math.sin(c.a) * c.v * dt; c.x = U.clamp(c.x, 40, s.S - 40); c.y = U.clamp(c.y, 40, s.S - 40);
+      const body = { x: c.x, y: c.y, r: 30 };
+      for (const o of s.map.obs) if (U.pushOutRect(body, o)) { if (Math.abs(c.v) > 200) c.hp -= Math.abs(c.v) * 0.06; c.v *= -0.3; }
+      c.x = body.x; c.y = body.y;
+      for (const q of s.players) { if (!q.alive || q.car || U.dist(q.x, q.y, c.x, c.y) > 30 + q.r) continue; const a = Math.atan2(q.y - c.y, q.x - c.x); q.x += Math.cos(a) * 30; q.y += Math.sin(a) * 30; if (Math.abs(c.v) > 160) { hurt(s, q, Math.abs(c.v) * 0.12, d || null, ctx, 'car'); c.v *= 0.85; } }
+      if (c.hp <= 0) { if (d) { d.car = null; hurt(s, d, 35, null, ctx, 'car'); } c.driver = null; boom(s, { x: c.x, y: c.y, w: 'rocket', dmg: 50, owner: null }, ctx); }
+    }
     // balles
     for (const b of s.bullets) {
       const steps = Math.max(1, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 14));
       for (let k = 0; k < steps && b.life > 0; k++) {
         b.x += b.vx * dt / steps; b.y += b.vy * dt / steps;
-        if (s.map.obs.some(o => b.x > o.x && b.x < o.x + o.w && b.y > o.y && b.y < o.y + o.h)) { ctx.emit({ type: 'spark', x: b.x, y: b.y }); b.life = 0; break; }
+        if (s.map.obs.some(o => b.x > o.x && b.x < o.x + o.w && b.y > o.y && b.y < o.y + o.h)) { if (WEAPONS[b.w].aoe) boom(s, b, ctx); else ctx.emit({ type: 'spark', x: b.x, y: b.y }); b.life = 0; break; }
         for (const p of s.players) {
           if (!p.alive || p.id === b.owner) continue;
           if ((p.x - b.x) ** 2 + (p.y - b.y) ** 2 < (p.r + 3) ** 2) {
+            if (WEAPONS[b.w].aoe) { boom(s, b, ctx); b.life = 0; break; }
             hurt(s, p, b.dmg, s.players.find(q => q.id === b.owner), ctx, b.w);
             ctx.emit({ type: 'blood', x: b.x, y: b.y, a: Math.atan2(b.vy, b.vx) });
             b.life = 0; break;
@@ -280,8 +331,21 @@ module.exports = {
       }
       b.life -= dt;
     }
+    for (const b of s.bullets) if (b.life <= 0 && WEAPONS[b.w].aoe && !b.boomed) boom(s, b, ctx);
     s.bullets = s.bullets.filter(b => b.life > 0);
     s.items = s.items.filter(i => !i.taken);
+    // largages de ravitaillement
+    s.dropT = (s.dropT ?? 45) - dt;
+    if (s.dropT <= 0 && alivePlayers(s).length > 1) {
+      s.dropT = 55;
+      const zc2 = zoneAt(s), a = Math.random() * 6.28, d = Math.random() * zc2.r * 0.6;
+      let x = U.clamp(zc2.x + Math.cos(a) * d, 100, s.S - 100), y = U.clamp(zc2.y + Math.sin(a) * d, 100, s.S - 100);
+      for (let k = 0; k < 20 && s.map.obs.some(o => U.circleRect({ x, y, r: 60 }, o)); k++) { x = U.clamp(x + U.rand(-120, 120), 100, s.S - 100); y = U.clamp(y + U.rand(-120, 120), 100, s.S - 100); }
+      const sub = U.pick(['rocket', 'lmg', 'sniper', 'rocket']);
+      s.items.push({ id: s.nid++, x: Math.round(x), y: Math.round(y), kind: 'weapon', sub, ammo: WEAPONS[sub].mag, drop: true },
+        { id: s.nid++, x: Math.round(x + 36), y: Math.round(y), kind: 'item', sub: 'armor2', drop: true }, { id: s.nid++, x: Math.round(x - 36), y: Math.round(y), kind: 'item', sub: 'medkit', drop: true });
+      ctx.emit({ type: 'airdrop', x: Math.round(x), y: Math.round(y) });
+    }
   },
 
   results(s) {
@@ -300,11 +364,13 @@ module.exports = {
     return {
       S: s.S, over: s.over, winner: s.winner, alive: alivePlayers(s).length, total: s.players.length, time: s.time,
       zone: { x: Math.round(zc.x), y: Math.round(zc.y), r: Math.round(zc.r), to: z.to && { x: Math.round(z.to.x), y: Math.round(z.to.y), r: Math.round(z.to.r) }, state: z.state, t: Math.ceil(z.t), stage: z.stage, dps: z.dps },
-      players: s.players.filter(p => p.alive && near(p.x, p.y)).map(p => ({ id: p.id, name: p.name, color: p.color, x: U.r1(p.x), y: U.r1(p.y), a: U.r2(p.a), hp: Math.ceil(p.hp), armor: Math.round(p.armor), w: p.slots[p.cur]?.k || null, healing: p.healT > 0, bot: p.bot, prot: p.spawnProt > 0 })),
-      bullets: s.bullets.filter(b => near(b.x, b.y)).map(b => [b.id, Math.round(b.x), Math.round(b.y), U.r2(Math.atan2(b.vy, b.vx)), b.w === 'sniper' ? 1 : 0]),
+      players: s.players.filter(p => p.alive && near(p.x, p.y)).map(p => ({ id: p.id, name: p.name, color: p.color, x: U.r1(p.x), y: U.r1(p.y), a: U.r2(p.a), hp: Math.ceil(p.hp), armor: Math.round(p.armor), w: p.slots[p.cur]?.k || null, healing: p.healT > 0, bot: p.bot, prot: p.spawnProt > 0, car: !!p.car, opening: p.openT > 0 })),
+      bullets: s.bullets.filter(b => near(b.x, b.y)).map(b => [b.id, Math.round(b.x), Math.round(b.y), U.r2(Math.atan2(b.vy, b.vx)), b.w === 'sniper' ? 1 : b.w === 'rocket' ? 2 : 0]),
       items: s.items.filter(i => near(i.x, i.y, 1300)).map(i => [i.id, i.x, i.y, i.kind, i.sub]),
       spec: me && !me.alive ? me.spec : null, cam: { x: cx, y: cy },
-      me: me && { alive: me.alive, hp: Math.ceil(me.hp), armor: Math.round(me.armor), kills: me.kills, place: me.place, slots: me.slots, cur: me.cur, ammo: me.ammo, reloadT: U.r2(Math.max(0, me.reloadT)), healT: U.r2(Math.max(0, me.healT)), meds: me.meds, killer: me.killer },
+      me: me && { alive: me.alive, hp: Math.ceil(me.hp), armor: Math.round(me.armor), kills: me.kills, place: me.place, slots: me.slots, cur: me.cur, ammo: me.ammo, reloadT: U.r2(Math.max(0, me.reloadT)), healT: U.r2(Math.max(0, me.healT)), meds: me.meds, killer: me.killer, boost: me.boostT > 0, car: me.car, openT: U.r1(Math.max(0, me.openT || 0)) },
+      chests: s.chests.filter(c => near(c.x, c.y)).map(c => [c.id, Math.round(c.x), Math.round(c.y), c.open ? 1 : 0]),
+      cars: s.cars.filter(c => c.hp > 0 && near(c.x, c.y)).map(c => [c.id, Math.round(c.x), Math.round(c.y), U.r2(c.a), Math.round(c.hp / c.max * 100), c.driver ? 1 : 0, c.color]),
       board: s.over ? s.players.map(p => ({ id: p.id, name: p.name, color: p.color, kills: p.kills, place: p.place, bot: p.bot })) : null,
     };
   },

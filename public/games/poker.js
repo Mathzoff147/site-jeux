@@ -100,7 +100,12 @@ function render() {
   sh.bar.innerHTML = `Main n°${S.handNo} · Blindes ${S.sb}/${S.bb}`;
   // commandes
   const myTurn = S.turn >= 0 && S.players[S.turn]?.id === api.myId;
-  ui.myhand.textContent = S.myHand ? `Votre main : ${S.myHand}` : '';
+  const SU = { s: '♠', h: '♥', d: '♦', c: '♣' }, RN2 = { 11: 'V', 12: 'D', 13: 'R', 14: 'A' }, cs = c => `<b style="color:${'hd'.includes(c.slice(-1)) ? '#f87171' : '#e5e7eb'}">${RN2[parseInt(c)] || parseInt(c)}${SU[c.slice(-1)]}</b>`;
+  const hh = (S.hist || []).map(h => `<div style="background:rgba(255,255,255,.05);border-radius:8px;padding:6px"><b>Main ${h.n}</b> · pot ${h.pot}<br>${h.board.length ? h.board.map(cs).join(' ') : '<i>sans tableau</i>'}${h.mine ? ` · vous : ${h.mine.map(cs).join(' ')}` : ''}<br>🏆 ${h.winners.map(w => `${esc(w.name)} +${w.amount}${w.hand ? ` (${esc(w.hand)})` : ''}`).join(', ')}${h.shown.length ? `<br><span style="color:#94a3b8">${h.shown.map(x => `${esc(x.name)} ${x.cards.map(cs).join('')}`).join(' · ')}</span>` : ''}</div>`).join('') || '<i style="color:#94a3b8">Aucune main terminée</i>';
+  const hist = sh.main.querySelector('.pk-hist'); if (hist && hist._h !== hh) { hist._h = hh; hist.innerHTML = hh; }
+  ui.myhand.innerHTML = (S.myHand ? `Votre main : ${S.myHand}` : '') + (S.equity != null ? ` <span style="margin-left:8px;padding:2px 10px;border-radius:99px;font-weight:800;background:${S.equity >= 50 ? '#15803d' : S.equity >= 30 ? '#a16207' : '#991b1b'}">🎯 ${S.equity} % de chances</span>` : '');
+  const FELT = { vert: ['#1aa36b', '#0f7a4f', '#0a5a3a'], bleu: ['#2563eb', '#1e40af', '#172554'], rouge: ['#dc2626', '#991b1b', '#450a0a'], noir: ['#3f3f46', '#18181b', '#09090b'] }[S.felt] || null;
+  if (FELT && ui.felt !== S.felt) { ui.felt = S.felt; sh.main.querySelector('.pk-table').style.background = `radial-gradient(ellipse at 50% 40%, ${FELT[0]} 0%, ${FELT[1]} 55%, ${FELT[2]} 100%)`; }
   if (!myTurn || !me || me.out) {
     ui.acts.innerHTML = me?.out ? '<span class="gk-muted">Vous êtes éliminé — vous regardez la partie.</span>' : S.phase === 'showdown' ? '<span class="gk-muted">Main suivante dans quelques secondes…</span>' : `<span class="gk-muted">⏳ ${esc(S.players[S.turn]?.name || '')} réfléchit…</span>`;
     ui.raise.innerHTML = '';
@@ -137,6 +142,7 @@ export default {
     el.innerHTML = `<div class="pk-room"><div class="pk-tablewrap"><div class="pk-table"><div class="pk-mid"><div class="pk-street"></div><div class="pk-board"></div><div class="pk-pot"></div></div></div><div class="pk-seats"></div></div>
       <div class="pk-controls"><div class="pk-myhand" style="font-weight:700;color:#bbf7d0"></div><div class="pk-raise"></div><div class="pk-acts"></div></div></div>
       <aside class="pk-side"><h4>Journal</h4><div class="pk-log"></div>
+      <h4>📜 Historique des mains</h4><div class="pk-hist" style="max-height:30%;overflow:auto;font-size:12px;display:flex;flex-direction:column;gap:6px"></div>
       <h4>Combinaisons (de la + forte)</h4><div class="pk-ranks">Quinte flush royale · Quinte flush · Carré · Full · Couleur · Quinte · Brelan · Double paire · Paire · Carte haute</div>
       <h4>Discussion</h4></aside>`;
     sh.main.appendChild(el);

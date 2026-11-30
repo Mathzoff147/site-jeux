@@ -60,6 +60,21 @@ const STATIONS = BOARD.filter(s => s.type === 'station').map(s => s.i);
 const UTILITIES = BOARD.filter(s => s.type === 'utility').map(s => s.i);
 const BUYABLE = s => ['prop', 'station', 'utility'].includes(BOARD[s].type);
 
+// --- Plateaux thématiques (mêmes règles, autres noms) ----------------
+const THEMES = {
+  espace: ['Base de lancement', 'Cratère Lunaire', 'Signal radio', 'Mer de la Tranquillité', 'Taxe orbitale', 'Spatioport Alpha', 'Colonie de Mars', 'Anomalie', 'Vallée Marineris', 'Mont Olympe', 'Quarantaine', 'Anneaux de Saturne', 'Centrale à fusion', 'Titan', 'Encelade', 'Spatioport Bêta', 'Ceinture d’astéroïdes', 'Signal radio', 'Cérès', 'Vesta', 'Station de repos', 'Jupiter', 'Anomalie', 'Io', 'Europe', 'Spatioport Gamma', 'Neptune', 'Triton', 'Recycleur d’eau', 'Uranus', 'Trou noir : en quarantaine !', 'Proxima b', 'Kepler-22', 'Signal radio', 'Trappist-1', 'Spatioport Oméga', 'Anomalie', 'Nébuleuse d’Orion', 'Taxe galactique', 'Cœur de la Galaxie'],
+  medieval: ['Porte du Royaume', 'Chaumière du Meunier', 'Coffre du Village', 'Ferme aux Cochons', 'Dîme du Seigneur', 'Relais de Poste Nord', 'Rue des Forgerons', 'Destinée', 'Place du Marché', 'Taverne du Dragon', 'Cachot', 'Tour du Mage', 'Moulin à Eau', 'Bibliothèque Royale', 'Académie des Sorciers', 'Relais de Poste Est', 'Port des Corsaires', 'Coffre du Village', 'Quai des Sirènes', 'Phare Enchanté', 'Clairière des Fées', 'Forêt Sombre', 'Destinée', 'Grotte du Troll', 'Repaire du Dragon', 'Relais de Poste Sud', 'Mines d’Or', 'Trésor des Nains', 'Puits Magique', 'Palais des Joyaux', 'Le Bourreau vous attend !', 'Jardins du Roi', 'Salle du Trône', 'Coffre du Village', 'Tour de l’Aube', 'Relais de Poste Ouest', 'Destinée', 'Citadelle Céleste', 'Impôt Royal', 'Château du Roi'],
+};
+const NM = (s, i) => s.board[i].name;
+// --- Événements économiques (un par tour de table) -------------------
+const EVENTS = [
+  { id: 'boom', name: '📈 Boom immobilier', text: 'Tous les loyers +50 % pendant ce tour de table.', rent: 1.5 },
+  { id: 'krach', name: '📉 Krach boursier', text: 'Tous les loyers −50 % pendant ce tour de table.', rent: 0.5 },
+  { id: 'travaux', name: '🏗️ Subventions', text: 'Les constructions coûtent moitié prix pendant ce tour de table.', build: 0.5 },
+  { id: 'fete', name: '🎉 Fête de la ville', text: 'Salaire au Départ doublé pendant ce tour de table.', salary: 2 },
+  { id: 'tourisme', name: '🧳 Saison touristique', text: 'Les gares et compagnies rapportent le double.', transport: 2 },
+];
+
 // --- Cartes ---------------------------------------------------------
 const CHANCE = [
   { text: 'Avancez jusqu’à la case Départ. Recevez 200 €.', moveTo: 0 },
@@ -113,18 +128,19 @@ const groupHasBuildings = (s, g) => GROUPS[g].some(i => s.props[i]?.houses > 0);
 function rent(s, idx, diceSum, mult = 1) {
   const sq = BOARD[idx], pr = s.props[idx];
   if (!pr || pr.mortgaged) return 0;
+  const ev = s.event || {}, k = ev.rent || 1, tk = (ev.transport || 1) * k;
   if (sq.type === 'prop') {
-    if (pr.houses > 0) return sq.rents[pr.houses];
-    return sq.rents[0] * (ownsGroup(s, pr.owner, sq.group) ? 2 : 1);
+    if (pr.houses > 0) return Math.round(sq.rents[pr.houses] * k);
+    return Math.round(sq.rents[0] * (ownsGroup(s, pr.owner, sq.group) ? 2 : 1) * k);
   }
   if (sq.type === 'station') {
     const n = STATIONS.filter(i => s.props[i]?.owner === pr.owner).length;
-    return 25 * 2 ** (n - 1) * mult;
+    return Math.round(25 * 2 ** (n - 1) * mult * tk);
   }
   if (sq.type === 'utility') {
-    if (mult === 10) return diceSum * 10;
+    if (mult === 10) return Math.round(diceSum * 10 * tk);
     const n = UTILITIES.filter(i => s.props[i]?.owner === pr.owner).length;
-    return diceSum * (n === 2 ? 10 : 4);
+    return Math.round(diceSum * (n === 2 ? 10 : 4) * tk);
   }
   return 0;
 }
@@ -152,7 +168,7 @@ function sendToJail(s, p) {
 }
 
 function moveTo(s, p, dest, collectGo = true) {
-  if (collectGo && dest < p.pos) { p.money += s.salary; log(s, `${p.name} passe par Départ : +${s.salary} €`); }
+  if (collectGo && dest < p.pos) { const sal = s.salary * (s.event?.salary || 1); p.money += sal; log(s, `${p.name} passe par ${NM(s, 0)} : +${sal} €`); }
   p.pos = dest;
 }
 
@@ -164,17 +180,17 @@ function land(s, p, diceSum, opts = {}) {
       const pr = s.props[p.pos];
       if (!pr) { s.phase = 'buy'; s.pending = { idx: p.pos }; return; }
       if (pr.owner === p.id) return;
-      if (pr.mortgaged) { log(s, `${sq.name} est hypothéquée : pas de loyer.`); return; }
+      if (pr.mortgaged) { log(s, `${NM(s, sq.i)} est hypothéquée : pas de loyer.`); return; }
       const owner = player(s, pr.owner);
       if (owner.bankrupt) return;
       if (owner.inJail && s.noRentInJail) return;
       const r = rent(s, p.pos, diceSum, opts.mult || 1);
-      log(s, `💸 ${p.name} paie ${r} € de loyer à ${owner.name} (${sq.name}).`);
+      log(s, `💸 ${p.name} paie ${r} € de loyer à ${owner.name} (${NM(s, sq.i)}).`);
       charge(s, p, r, owner.id);
       return;
     }
     case 'tax':
-      log(s, `${p.name} paie ${sq.name} : ${sq.amount} €.`);
+      log(s, `${p.name} paie ${NM(s, sq.i)} : ${sq.amount} €.`);
       charge(s, p, sq.amount, null);
       return;
     case 'park':
@@ -190,7 +206,9 @@ function drawCard(s, p, deck, diceSum) {
   const card = d.shift();
   if (!card.jailCard) d.push(card);
   s.lastCard = { deck, text: card.text, by: p.id, n: (s.lastCard?.n || 0) + 1 };
-  log(s, `🃏 ${p.name} (${deck === 'chance' ? 'Destin' : 'Caisse Commune'}) : ${card.text}`);
+  const text = s.theme !== 'classique' && card.moveTo !== undefined ? `Rendez-vous : ${NM(s, card.moveTo)}.` : card.text;
+  s.lastCard.text = text;
+  log(s, `🃏 ${p.name} (${deck === 'chance' ? NM(s, 7) : NM(s, 2)}) : ${text}`);
   if (card.money > 0) p.money += card.money;
   else if (card.money < 0) charge(s, p, -card.money, null);
   else if (card.jailCard) p.jailCards.push(deck);
@@ -231,7 +249,10 @@ function nextTurn(s) {
   do { s.turn = (s.turn + 1) % s.players.length; } while (cur(s).bankrupt);
   s.phase = 'roll';
   s.turnNo++;
-  if (s.turn === s.players.findIndex(p => !p.bankrupt)) s.round++;
+  if (s.turn === s.players.findIndex(p => !p.bankrupt)) {
+    s.round++;
+    if (s.events) { s.event = Math.random() < 0.55 ? U.pick(EVENTS) : null; if (s.event) log(s, `📰 ${s.event.name} : ${s.event.text}`); }
+  }
   if (s.maxTurns && s.round > s.maxTurns) { log(s, `⏱ Limite de ${s.maxTurns} tours atteinte !`); return endGame(s, true); }
   log(s, `— Au tour de ${cur(s).name} —`);
 }
@@ -274,7 +295,7 @@ function bankrupt(s, p, toId) {
 function startAuction(s, idx) {
   s.auction = { idx, bid: 0, bidder: null, active: alive(s).map(p => p.id), deadline: Date.now() + AUCTION_TIME, resume: 'after' };
   s.phase = 'auction';
-  log(s, `🔨 Enchères pour ${BOARD[idx].name} !`);
+  log(s, `🔨 Enchères pour ${NM(s, idx)} !`);
 }
 function checkAuctionEnd(s) {
   const a = s.auction;
@@ -286,8 +307,8 @@ function checkAuctionEnd(s) {
     const w = player(s, a.bidder);
     w.money -= a.bid;
     s.props[a.idx] = { owner: w.id, houses: 0, mortgaged: false };
-    log(s, `🔨 ${w.name} remporte ${BOARD[a.idx].name} pour ${a.bid} €.`);
-  } else log(s, `🔨 Personne n'a enchéri sur ${BOARD[a.idx].name}.`);
+    log(s, `🔨 ${w.name} remporte ${NM(s, a.idx)} pour ${a.bid} €.`);
+  } else log(s, `🔨 Personne n'a enchéri sur ${NM(s, a.idx)}.`);
   s.auction = null;
   s.phase = 'move';
   afterMove(s);
@@ -303,9 +324,10 @@ function canBuild(s, p, i) {
   const min = Math.min(...GROUPS[sq.group].map(j => s.props[j].houses));
   if (pr.houses > min) return 'Construisez de manière uniforme sur le groupe';
   if (pr.houses === 4 ? s.hotels <= 0 : s.houses <= 0) return 'La banque n’a plus de bâtiments disponibles';
-  if (p.money < sq.house) return 'Pas assez d’argent';
+  if (p.money < buildCost(s, i)) return 'Pas assez d’argent';
   return null;
 }
+const buildCost = (s, i) => Math.round(BOARD[i].house * (s.event?.build || 1));
 function canSell(s, p, i) {
   const sq = BOARD[i], pr = s.props[i];
   if (pr?.owner !== p.id || !pr.houses) return 'Rien à vendre ici';
@@ -337,36 +359,97 @@ function validOffer(s, p, side) {
   return { money, props, cards };
 }
 
+// --- Bots ----------------------------------------------------------------
+const BOT_NAMES = ['Baron Bip', 'Mme Monopole', 'Robo-Rentier', 'Sir Hypothèque', 'Capitaine Loyer', 'Lady Bourse', 'Duc des Dés'];
+const BOT_COLORS = ['#f97316', '#14b8a6', '#a855f7', '#e11d48', '#84cc16', '#0ea5e9', '#eab308'];
+function propValue(s, p, i) { // valeur d'un terrain pour un joueur
+  const sq = BOARD[i]; let v = sq.price;
+  if (sq.type === 'prop') { const g = GROUPS[sq.group], mine = g.filter(j => s.props[j]?.owner === p.id || j === i).length; if (mine === g.length) v *= 2.2; else if (mine === g.length - 1) v *= 1.4; }
+  return v;
+}
+function botThink(s, M) {
+  const now = Date.now();
+  if (now < s.botAt) return;
+  const act = (p, a) => { s.botAt = now + 700 + Math.random() * 500; M.onAction(s, p.id, a, null, true); };
+  // échange proposé à un bot : il l'évalue
+  if (s.trade) {
+    const to = player(s, s.trade.to);
+    if (to?.bot) {
+      const t = s.trade, from = player(s, t.from);
+      const gain = t.give.money + t.give.props.reduce((a, i) => a + propValue(s, to, i), 0) + t.give.cards * 50;
+      const loss = t.get.money + t.get.props.reduce((a, i) => a + propValue(s, from, i) * 1.15, 0) + t.get.cards * 50;
+      return act(to, { type: gain > loss * 1.1 ? 'acceptTrade' : 'cancelTrade' });
+    }
+  }
+  // enchères : chaque bot actif enchérit ou se retire
+  if (s.phase === 'auction' && s.auction) {
+    const A = s.auction;
+    for (const id of A.active) {
+      const p = player(s, id); if (!p?.bot || A.bidder === id) continue;
+      const max = Math.min(propValue(s, p, A.idx) * (0.75 + Math.random() * 0.5), p.money - 120), next = A.bid + (A.bid < 100 ? 10 : 25);
+      return act(p, next <= max ? { type: 'bid', amount: next } : { type: 'pass' });
+    }
+    return;
+  }
+  // dette d'un bot : vendre puis hypothéquer, sinon faillite
+  if (s.phase === 'debt' && s.debt) {
+    const p = player(s, s.debt.id); if (!p?.bot) return;
+    if (p.money >= s.debt.amount) return act(p, { type: 'payDebt' });
+    const mine = owned(s, p.id);
+    const sell = mine.find(i => !canSell(s, p, i)); if (sell !== undefined) return act(p, { type: 'sell', idx: sell });
+    const mort = mine.find(i => !s.props[i].mortgaged && !(BOARD[i].type === 'prop' && groupHasBuildings(s, BOARD[i].group))); if (mort !== undefined) return act(p, { type: 'mortgage', idx: mort });
+    return act(p, { type: 'bankrupt' });
+  }
+  const p = cur(s); if (!p?.bot || p.bankrupt) return;
+  if (s.phase === 'roll') {
+    if (p.inJail && p.jailCards.length) return act(p, { type: 'useCard' });
+    if (p.inJail && p.money > 500 && s.round < 15) return act(p, { type: 'payJail' });
+    return act(p, { type: 'roll' });
+  }
+  if (s.phase === 'buy') { const sq = BOARD[s.pending.idx]; return act(p, { type: p.money - sq.price >= (propValue(s, p, sq.i) > sq.price ? 40 : 150) ? 'buy' : 'decline' }); }
+  if (s.phase === 'end') {
+    const mine = owned(s, p.id);
+    const um = mine.find(i => s.props[i].mortgaged && p.money > BOARD[i].price + 300); if (um !== undefined) return act(p, { type: 'unmortgage', idx: um });
+    const b = mine.filter(i => !canBuild(s, p, i) && p.money - buildCost(s, i) > 250).sort((a, c) => s.props[a].houses - s.props[c].houses)[0];
+    if (b !== undefined) return act(p, { type: 'build', idx: b });
+    return act(p, { type: 'end' });
+  }
+}
+
 // =====================================================================
 module.exports = {
   id: 'empire',
   name: 'Empire Immobilier',
   description: 'Achetez des terrains, construisez des hôtels et ruinez vos adversaires.',
-  category: 'Plateau & cartes', icon: '🏙️', color: '#f59e0b', order: 2,
+  category: 'Plateau', icon: '🏙️', color: '#f59e0b', order: 2,
   tags: ['🎲 Stratégie', '⏱ 45–90 min'],
   rules: `<ul><li>Lancez les dés et achetez les terrains où vous arrivez.</li>
     <li>Réunissez un groupe de couleur pour construire maisons et hôtels.</li>
     <li>Les autres paient un loyer quand ils s'arrêtent chez vous.</li>
-    <li>Échangez, hypothéquez, enchérissez… Le dernier non ruiné gagne !</li></ul>`,
+    <li>Échangez, hypothéquez, enchérissez… Le dernier non ruiné gagne !</li>
+    <li>3 plateaux (Classique, Espace, Médiéval), des <b>événements économiques</b> et des <b>bots</b> pour jouer seul.</li></ul>`,
   settings: [
     { key: 'money', label: 'Argent de départ', type: 'select', default: 1500, options: [{ v: 1000, l: '1 000 €' }, { v: 1500, l: '1 500 €' }, { v: 2000, l: '2 000 €' }, { v: 3000, l: '3 000 €' }] },
     { key: 'salary', label: 'Salaire au Départ', type: 'select', default: 200, options: [{ v: 100, l: '100 €' }, { v: 200, l: '200 €' }, { v: 400, l: '400 €' }] },
     { key: 'freeParking', label: 'Cagnotte du Jardin Public', type: 'toggle', default: true, help: 'Les taxes vont dans une cagnotte ramassée au Jardin.' },
     { key: 'auctions', label: 'Enchères', type: 'toggle', default: true, help: 'Un terrain refusé est mis aux enchères.' },
     { key: 'noRentInJail', label: 'Pas de loyer en prison', type: 'toggle', default: false },
+    { key: 'theme', label: 'Plateau', type: 'select', default: 'classique', options: [{ v: 'classique', l: '🏙️ Classique' }, { v: 'espace', l: '🚀 Espace' }, { v: 'medieval', l: '🏰 Médiéval' }] },
+    { key: 'bots', label: 'Bots', type: 'select', default: 0, options: [{ v: 0, l: 'Aucun' }, { v: 1, l: '1' }, { v: 2, l: '2' }, { v: 3, l: '3' }, { v: 5, l: '5' }], help: 'Adversaires contrôlés par l’ordinateur (jouable seul).' },
+    { key: 'events', label: 'Événements économiques', type: 'toggle', default: true, help: 'Boom, krach, subventions… un événement par tour de table.' },
     { key: 'maxTurns', label: 'Limite de tours', type: 'select', default: 0, help: 'À la fin, le plus riche gagne.', options: [{ v: 0, l: 'Aucune' }, { v: 30, l: '30' }, { v: 50, l: '50' }, { v: 80, l: '80' }] },
   ],
-  minPlayers: 2,
+  minPlayers: 1,
   maxPlayers: 8,
-  tickRate: 2, // pour le minuteur des enchères
+  tickRate: 4, // pour le minuteur des enchères
 
   create(players, ctx, opt = {}) {
     const s = {
-      board: BOARD,
-      players: shuffle(players.slice()).map(p => ({
-        id: p.id, name: p.name, color: p.color, money: opt.money || START_MONEY, pos: 0,
+      players: shuffle([...players, ...Array.from({ length: Math.min(8 - players.length, Math.max(opt.bots || 0, players.length < 2 ? 1 : 0)) }, (_, i) => ({ id: 'bot' + i, name: '🤖 ' + BOT_NAMES[i], color: BOT_COLORS[i], bot: true }))]).map(p => ({
+        id: p.id, name: p.name, color: p.color, money: opt.money || START_MONEY, pos: 0, bot: !!p.bot,
         inJail: false, jailTurns: 0, jailCards: [], bankrupt: false,
       })),
+      theme: THEMES[opt.theme] ? opt.theme : 'classique', events: opt.events !== false, event: null, botAt: 0,
       props: {}, turn: 0, turnNo: 1, phase: 'roll', dice: [1, 1], rollN: 0,
       doubles: 0, rolledDouble: false, pending: null, auction: null, debt: null, trade: null,
       decks: { chance: shuffle(CHANCE.slice()), chest: shuffle(CHEST.slice()) },
@@ -374,6 +457,7 @@ module.exports = {
       salary: opt.salary || GO_SALARY, auctions: opt.auctions ?? true, maxTurns: opt.maxTurns || 0, round: 1,
       log: [], winner: null, version: 0,
     };
+    s.board = BOARD.map((sq, i) => ({ ...sq, name: THEMES[s.theme] ? THEMES[s.theme][i] : sq.name }));
     log(s, `La partie commence ! ${s.players[0].name} joue en premier.`);
     return s;
   },
@@ -394,12 +478,13 @@ module.exports = {
 
   tick(s) {
     if (s.phase === 'auction') checkAuctionEnd(s);
+    if (s.phase !== 'over') botThink(s, this);
   },
   broadcastOnAction: true,
 
-  onAction(s, id, a) {
+  onAction(s, id, a, ctx, fromBot) {
     const p = player(s, id);
-    if (!p || p.bankrupt || s.phase === 'over') return;
+    if (!p || p.bankrupt || s.phase === 'over' || (p.bot && !fromBot)) return;
     const myTurn = cur(s).id === id;
     const err = e => ({ error: e });
 
@@ -454,7 +539,7 @@ module.exports = {
         if (p.money < sq.price) return err('Pas assez d’argent — vendez/hypothéquez ou passez aux enchères');
         p.money -= sq.price;
         s.props[idx] = { owner: p.id, houses: 0, mortgaged: false };
-        log(s, `🏠 ${p.name} achète ${sq.name} pour ${sq.price} €.`);
+        log(s, `🏠 ${p.name} achète ${NM(s, sq.i)} pour ${sq.price} €.`);
         s.pending = null; s.phase = 'move'; afterMove(s);
         return;
       }
@@ -462,7 +547,7 @@ module.exports = {
         if (!myTurn || s.phase !== 'buy') return;
         const idx = s.pending.idx; s.pending = null;
         if (s.auctions) startAuction(s, idx);
-        else { log(s, `${p.name} n'achète pas ${BOARD[idx].name}.`); s.phase = 'move'; afterMove(s); }
+        else { log(s, `${p.name} n'achète pas ${NM(s, idx)}.`); s.phase = 'move'; afterMove(s); }
         return;
       }
       case 'bid': {
@@ -492,10 +577,10 @@ module.exports = {
         const i = Number(a.idx), e = canBuild(s, p, i);
         if (e) return err(e);
         const pr = s.props[i];
-        p.money -= BOARD[i].house;
+        p.money -= buildCost(s, i);
         if (pr.houses === 4) { s.hotels--; s.houses += 4; } else s.houses--;
         pr.houses++;
-        log(s, `🏗️ ${p.name} construit ${pr.houses === 5 ? 'un hôtel' : 'une maison'} sur ${BOARD[i].name}.`);
+        log(s, `🏗️ ${p.name} construit ${pr.houses === 5 ? 'un hôtel' : 'une maison'} sur ${NM(s, i)}.`);
         return;
       }
       case 'sell': {
@@ -506,7 +591,7 @@ module.exports = {
         if (pr.houses === 5) { s.hotels++; s.houses -= 4; } else s.houses++;
         pr.houses--;
         p.money += BOARD[i].house / 2;
-        log(s, `${p.name} revend un bâtiment sur ${BOARD[i].name} (+${BOARD[i].house / 2} €).`);
+        log(s, `${p.name} revend un bâtiment sur ${NM(s, i)} (+${BOARD[i].house / 2} €).`);
         return;
       }
       case 'mortgage': {
@@ -515,7 +600,7 @@ module.exports = {
         if (pr?.owner !== id || pr.mortgaged) return;
         if (sq.type === 'prop' && groupHasBuildings(s, sq.group)) return err('Vendez d’abord les bâtiments du groupe');
         pr.mortgaged = true; p.money += sq.price / 2;
-        log(s, `${p.name} hypothèque ${sq.name} (+${sq.price / 2} €).`);
+        log(s, `${p.name} hypothèque ${NM(s, sq.i)} (+${sq.price / 2} €).`);
         return;
       }
       case 'unmortgage': {
@@ -525,7 +610,7 @@ module.exports = {
         const cost = Math.ceil(sq.price / 2 * 1.1);
         if (p.money < cost) return err('Pas assez d’argent');
         p.money -= cost; pr.mortgaged = false;
-        log(s, `${p.name} lève l’hypothèque de ${sq.name} (-${cost} €).`);
+        log(s, `${p.name} lève l’hypothèque de ${NM(s, sq.i)} (-${cost} €).`);
         return;
       }
 
@@ -602,7 +687,7 @@ module.exports = {
   },
   view(s) {
     // On n'envoie pas l'ordre des cartes (secret).
-    const { decks, board, ...rest } = s;
+    const { decks, board, botAt, ...rest } = s;
     return {
       ...rest,
       auction: s.auction && { ...s.auction, left: Math.max(0, s.auction.deadline - Date.now()) },
@@ -610,5 +695,5 @@ module.exports = {
     };
   },
 
-  staticData() { return { board: BOARD, groups: GROUPS }; },
+  staticData(s) { return { board: s.board, groups: GROUPS, theme: s.theme }; },
 };

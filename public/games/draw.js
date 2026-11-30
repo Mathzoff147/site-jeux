@@ -21,6 +21,7 @@ css('draw-css', `
 .dg-word .t { font-family:'Space Grotesk',monospace; font-size:20px; font-weight:700; background:#ec4899; padding:4px 12px; border-radius:999px; min-width:70px; text-align:center; }
 .dg-word .t.low { background:#dc2626; animation: dgp .6s infinite; } @keyframes dgp { 50% { transform:scale(1.1); } }
 .dg-canvaswrap { flex:1; min-height:0; display:grid; place-items:center; position:relative; }
+.dg-canvaswrap > canvas { grid-area:1/1; } .dg-preview { pointer-events:none; max-width:100%; max-height:100%; aspect-ratio:4/3; border-radius:14px; }
 .dg-canvas { background:#fff; border-radius:14px; box-shadow:0 20px 50px #000a; max-width:100%; max-height:100%; aspect-ratio: 4/3; touch-action:none; cursor:crosshair; }
 .dg-tools { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:center; background:rgba(10,8,20,.7); border-radius:14px; padding:8px; }
 .dg-pal { display:grid; grid-template-columns:repeat(8, 24px); gap:4px; }
@@ -41,6 +42,7 @@ css('draw-css', `
 @media (max-width:1000px) { .dg { grid-template-columns:1fr; grid-template-rows:auto 1fr auto; overflow:auto; } .dg-col.players { display:none; } .dg-col.chat { min-height:260px; } .dg-center { min-height:70vh; } }
 `);
 
+const SHAPES = ['line', 'rect', 'rectf', 'circle', 'circlef'];
 let api, S, sh, ui = {}, g, endShown = false, tool = 'pen', color = '#111827', size = 7, drawing = null, last = new Map(), lastMsg = 0, sendTimer, synced = false;
 
 // --- dessin sur le canvas ---
@@ -48,11 +50,19 @@ function seg(st, from) {
   g.strokeStyle = st.c; g.fillStyle = st.c; g.lineWidth = st.w; g.lineCap = 'round'; g.lineJoin = 'round';
   const p = st.p;
   if (st.fill) return flood(p[0], p[1], st.c);
+  if (st.shape) return shape(g, st);
   if (p.length === 2 && from == null) { g.beginPath(); g.arc(p[0], p[1], st.w / 2, 0, 7); g.fill(); return; }
   g.beginPath();
   if (from) g.moveTo(from[0], from[1]); else g.moveTo(p[0], p[1]);
   for (let i = from ? 0 : 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
   g.stroke();
+}
+function shape(c, st) {
+  const [x1, y1, x2, y2] = st.p; c.strokeStyle = c.fillStyle = st.c; c.lineWidth = st.w; c.lineCap = 'round'; c.beginPath();
+  if (st.shape === 'line') { c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); return; }
+  if (st.shape.startsWith('rect')) c.rect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+  else c.ellipse((x1 + x2) / 2, (y1 + y2) / 2, Math.abs(x2 - x1) / 2 + 0.1, Math.abs(y2 - y1) / 2 + 0.1, 0, 0, 7);
+  if (st.shape.endsWith('f')) c.fill(); else c.stroke();
 }
 function addStroke(st) { const prev = st.id != null ? last.get(st.id) : null; seg(st, prev); const n = st.p.length; if (st.id != null && n >= 2) last.set(st.id, [st.p[n - 2], st.p[n - 1]]); }
 function redraw(strokes) { g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); last.clear(); for (const st of strokes) { seg(st, null); } }
@@ -91,6 +101,15 @@ function bindCanvas() {
     sfx.init();
     const p = canvasPt(e);
     if (tool === 'fill') { const st = { c: color, w: 1, p, fill: true }; addStroke(st); api.send({ type: 'stroke', ...st }); return; }
+    if (SHAPES.includes(tool)) {
+      ui.canvas.setPointerCapture(e.pointerId);
+      const pv = ui.preview, pg = pv.getContext('2d');
+      const st = { c: color, w: size, shape: tool, p: [...p, ...p] };
+      const move = ev => { st.p = [...p, ...canvasPt(ev)]; pg.clearRect(0, 0, W, H); shape(pg, st); };
+      const up = () => { ui.canvas.removeEventListener('pointermove', move); ui.canvas.removeEventListener('pointerup', up); pg.clearRect(0, 0, W, H); if (st.p[0] !== st.p[2] || st.p[1] !== st.p[3]) { addStroke(st); api.send({ type: 'stroke', ...st }); } };
+      ui.canvas.addEventListener('pointermove', move); ui.canvas.addEventListener('pointerup', up);
+      return;
+    }
     ui.canvas.setPointerCapture(e.pointerId);
     drawing = { id: Math.random().toString(36).slice(2, 9), c: tool === 'eraser' ? '#ffffff' : color, w: tool === 'eraser' ? size * 2 : size, buf: [...p] };
     addStroke({ id: drawing.id, c: drawing.c, w: drawing.w, p });
@@ -111,6 +130,7 @@ function renderTools() {
   ui.tools.innerHTML = `<div class="dg-pal">${PALETTE.map(c => `<button data-c="${c}" style="background:${c}" class="${c === color && tool !== 'eraser' ? 'on' : ''}"></button>`).join('')}</div>
     <div class="dg-sz">${SIZES.map(s => `<button data-s="${s}" class="${s === size ? 'on' : ''}"><i style="width:${Math.min(26, s)}px;height:${Math.min(26, s)}px"></i></button>`).join(' ')}</div>
     <button class="dg-tool ${tool === 'pen' ? 'on' : ''}" data-t="pen">✏️ Crayon</button><button class="dg-tool ${tool === 'fill' ? 'on' : ''}" data-t="fill">🪣 Remplir</button>
+    ${[['line', '╱ Ligne'], ['rect', '▭ Rect.'], ['rectf', '▬ Rect. plein'], ['circle', '◯ Cercle'], ['circlef', '⬤ Disque']].map(([t, l]) => `<button class="dg-tool ${tool === t ? 'on' : ''}" data-t="${t}">${l}</button>`).join('')}
     <button class="dg-tool ${tool === 'eraser' ? 'on' : ''}" data-t="eraser">🧽 Gomme</button><button class="dg-tool" data-a="undo">↶ Annuler</button><button class="dg-tool" data-a="clear">🗑️ Effacer</button>`;
   ui.tools.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { color = b.dataset.c; if (tool === 'eraser') tool = 'pen'; renderTools(); }; });
   ui.tools.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => { size = +b.dataset.s; renderTools(); }; });
@@ -161,11 +181,11 @@ export default {
     sh = shell(r, api, { title: 'Draw & Guess', icon: '🎨' });
     const el = document.createElement('div'); el.className = 'dg';
     el.innerHTML = `<div class="dg-col players"><h4>Joueurs</h4><div class="dg-players" style="display:flex;flex-direction:column;gap:6px;overflow:auto"></div></div>
-      <div class="dg-center"><div class="dg-word"></div><div class="dg-canvaswrap"><canvas class="dg-canvas" width="${W}" height="${H}"></canvas><div class="dg-overlay" style="display:none"></div></div><div class="dg-tools"></div></div>
+      <div class="dg-center"><div class="dg-word"></div><div class="dg-canvaswrap"><canvas class="dg-canvas" width="${W}" height="${H}"></canvas><canvas class="dg-preview" width="${W}" height="${H}"></canvas><div class="dg-overlay" style="display:none"></div></div><div class="dg-tools"></div></div>
       <div class="dg-col chat"><h4>Propositions</h4><div class="dg-msgs"></div><form class="dg-guess"><input maxlength="80" autocomplete="off"><button class="gk-btn primary">➤</button></form></div>`;
     sh.main.appendChild(el);
     const q = s => el.querySelector(s);
-    ui = { players: q('.dg-players'), word: q('.dg-word'), canvas: q('.dg-canvas'), ov: q('.dg-overlay'), tools: q('.dg-tools'), msgs: q('.dg-msgs'), input: q('.dg-guess input') };
+    ui = { players: q('.dg-players'), word: q('.dg-word'), canvas: q('.dg-canvas'), preview: q('.dg-preview'), ov: q('.dg-overlay'), tools: q('.dg-tools'), msgs: q('.dg-msgs'), input: q('.dg-guess input') };
     // la zone de dessin garde ses proportions dans l'espace disponible
     const wrap = q('.dg-canvaswrap');
     ui.ro = new ResizeObserver(() => { const r2 = wrap.getBoundingClientRect(); const k = Math.min(r2.width / W, r2.height / H); ui.canvas.style.width = `${W * k}px`; ui.canvas.style.height = `${H * k}px`; });

@@ -10,7 +10,7 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export function css(id, text) { if (document.getElementById(id)) return; const s = document.createElement('style'); s.id = id; s.textContent = text; document.head.appendChild(s); }
 export function h(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
-export const avatar = (name, color, size = 32) => `<span class="avatar" style="display:inline-grid;vertical-align:middle;background:${color};width:${size}px;height:${size}px;font-size:${size * 0.45}px">${esc((name || '?')[0])}</span>`;
+export const avatar = (name, color, size = 32) => `<span class="avatar" style="display:inline-grid;vertical-align:middle;background:${color};width:${size}px;height:${size}px;font-size:${size * 0.45}px">${esc([...(name || '?')][0])}</span>`;
 
 // ---------------- Coque commune : barre du haut + zone de jeu ----------------
 // Retourne { el, main, bar } ; bar = zone libre au centre de la barre
@@ -44,8 +44,9 @@ export function endScreen(root, api, { title, sub = '', rows = [], valueLabel = 
     ${rows.length ? `<table><tr><th>#</th><th>Joueur</th><th>${esc(valueLabel)}</th></tr>${rows.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${avatar(r.name, r.color, 24)} ${esc(r.name)}</td><td>${esc(r.value)}</td></tr>`).join('')}</table>` : ''}
     <div class="gk-end-actions">
       ${api.isHost() ? '<button class="gk-btn primary" data-again>🔁 Rejouer</button>' : '<p class="gk-muted">L’hôte peut relancer une partie.</p>'}
-      <button class="gk-btn ghost" data-quit>Quitter</button>
+      <button class="gk-btn ghost" data-see>👁 Voir le plateau</button><button class="gk-btn ghost" data-quit>Quitter</button>
     </div></div></div>`);
+  el.querySelector('[data-see]').onclick = () => el.remove();
   el.querySelector('[data-again]')?.addEventListener('click', () => api.backToLobby());
   el.querySelector('[data-quit]').onclick = () => api.leave();
   root.appendChild(el);

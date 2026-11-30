@@ -20,9 +20,31 @@ function total(cards) {
 const isBJ = h => h.cards.length === 2 && total(h.cards).t === 21 && !h.fromSplit;
 const log = (s, m) => { s.log.push(m); if (s.log.length > 40) s.log.shift(); };
 
-function draw(s) {
-  if (s.shoe.length < 15) { s.shoe = shoe(s.decks); s.reshuffled = true; }
-  return s.shoe.pop();
+const hilo = c => { const r = parseInt(c); return r >= 2 && r <= 6 ? 1 : r === 1 || r >= 10 ? -1 : 0; };
+function draw(s, hidden) {
+  if (s.shoe.length < 15) { s.shoe = shoe(s.decks); s.reshuffled = true; s.count = 0; log(s, '🔀 Le sabot est mélangé.'); }
+  const c = s.shoe.pop();
+  if (!hidden) s.count += hilo(c);
+  return c;
+}
+// Paris annexes
+const SUITCOL = c => 'hd'.includes(c.slice(-1)) ? 'r' : 'n';
+function perfectPairs(a, b) {
+  if (parseInt(a) !== parseInt(b)) return null;
+  if (a.slice(-1) === b.slice(-1)) return ['Paire parfaite', 25];
+  if (SUITCOL(a) === SUITCOL(b)) return ['Paire de même couleur', 12];
+  return ['Paire mixte', 6];
+}
+function twentyOne3(cards) {
+  const r = cards.map(c => parseInt(c)).sort((x, y) => x - y), su = cards.map(c => c.slice(-1));
+  const flush = su.every(x => x === su[0]), trips = r[0] === r[2];
+  const straight = (r[2] - r[0] === 2 && new Set(r).size === 3) || r.join() === '1,12,13';
+  if (trips && flush) return ['Brelan assorti', 100];
+  if (straight && flush) return ['Quinte flush', 40];
+  if (trips) return ['Brelan', 30];
+  if (straight) return ['Suite', 10];
+  if (flush) return ['Couleur', 5];
+  return null;
 }
 const seated = s => s.players.filter(p => !p.out && !p.left);
 
@@ -32,15 +54,21 @@ function startBetting(s) {
   if (!seated(s).length) return finish(s);
   s.phase = 'bet'; s.until = Date.now() + s.timer * 1000;
   s.dealer = { cards: [], hidden: true };
-  for (const p of s.players) { p.hands = []; p.bet = 0; p.ready = false; p.insurance = 0; p.net = 0; }
+  for (const p of s.players) { p.hands = []; p.bet = 0; p.ready = false; p.insurance = 0; p.net = 0; p.side = { pp: 0, t3: 0 }; p.sideRes = []; }
   log(s, `— Manche ${s.round}${s.maxRounds ? ` / ${s.maxRounds}` : ''} : faites vos jeux —`);
 }
 function deal(s) {
   const players = seated(s).filter(p => p.bet > 0);
   // ceux qui n'ont pas misé sautent la manche
   if (!players.length) { s.until = Date.now() + s.timer * 1000; return; }
-  for (const p of players) { p.chips -= p.bet; p.hands = [{ cards: [], bet: p.bet, done: false }]; }
-  for (let k = 0; k < 2; k++) { for (const p of players) p.hands[0].cards.push(draw(s)); s.dealer.cards.push(draw(s)); }
+  for (const p of players) { p.chips -= p.bet + p.side.pp + p.side.t3; p.hands = [{ cards: [], bet: p.bet, done: false }]; }
+  for (let k = 0; k < 2; k++) { for (const p of players) p.hands[0].cards.push(draw(s)); s.dealer.cards.push(draw(s, k === 1)); }
+  // résolution immédiate des paris annexes
+  for (const p of players) {
+    const [a, b] = p.hands[0].cards;
+    if (p.side.pp) { const r = perfectPairs(a, b); if (r) { const w = p.side.pp * (r[1] + 1); p.chips += w; p.net += w - p.side.pp; p.sideRes.push(`👯 ${r[0]} : +${w - p.side.pp}`); log(s, `👯 ${p.name} : ${r[0]} (×${r[1]}) !`); } else { p.net -= p.side.pp; p.sideRes.push('👯 Paires : perdu'); } }
+    if (p.side.t3) { const r = twentyOne3([a, b, s.dealer.cards[0]]); if (r) { const w = p.side.t3 * (r[1] + 1); p.chips += w; p.net += w - p.side.t3; p.sideRes.push(`🎲 21+3 ${r[0]} : +${w - p.side.t3}`); log(s, `🎲 ${p.name} : 21+3 ${r[0]} (×${r[1]}) !`); } else { p.net -= p.side.t3; p.sideRes.push('🎲 21+3 : perdu'); } }
+  }
   s.order = players.map(p => p.id); s.turn = 0; s.hand = 0;
   const up = s.dealer.cards[0];
   if (parseInt(up) === 1 && s.insuranceOn) { s.phase = 'insurance'; s.until = Date.now() + 10000; log(s, 'Le croupier montre un As : assurance ?'); return; }
@@ -64,7 +92,7 @@ function nextHand(s) {
   }
 }
 function dealerPlay(s, dealerBJ) {
-  s.phase = 'dealer'; s.dealer.hidden = false;
+  s.phase = 'dealer'; if (s.dealer.hidden && s.dealer.cards[1]) s.count += hilo(s.dealer.cards[1]); s.dealer.hidden = false;
   const live = s.order.some(id => s.players.find(q => q.id === id)?.hands.some(h => !h.bust && !h.surrendered && !isBJ(h)));
   if (!dealerBJ && live) {
     while (true) { const { t, soft } = total(s.dealer.cards); if (t < 17 || (t === 17 && soft && s.h17)) s.dealer.cards.push(draw(s)); else break; }
@@ -92,6 +120,8 @@ function payout(s) {
     if (p.net) log(s, `${p.name} ${p.net > 0 ? 'gagne' : 'perd'} ${Math.abs(p.net)}`);
     if (p.chips < s.minBet) { p.out = true; log(s, `💸 ${p.name} n'a plus assez de jetons.`); }
   }
+  (s.hist ||= []).unshift({ round: s.round, dealer: s.dealer.cards.slice(), dt: d, res: Object.fromEntries(s.order.map(id => { const p = s.players.find(q => q.id === id); return [id, p ? { net: p.net, hands: p.hands.map(h => ({ cards: h.cards, t: total(h.cards).t, r: h.result })) } : null]; })) });
+  if (s.hist.length > 12) s.hist.pop();
   s.phase = 'payout'; s.until = Date.now() + 5000;
 }
 function finish(s) { s.phase = 'over'; s.over = true; }
@@ -100,12 +130,13 @@ module.exports = {
   id: 'blackjack',
   name: 'Blackjack',
   description: 'Battez le croupier sans dépasser 21 ! Doublez, séparez, assurez-vous… jusqu’à 7 joueurs autour de la table.',
-  category: 'Plateau & cartes', icon: '🂱', color: '#0f766e', order: 13.5,
+  category: 'Casino', icon: '🂱', color: '#0f766e', order: 13.5,
   tags: ['🃏 Casino', '💰 Jetons'],
   rules: `<ul><li>Approchez-vous de <b>21</b> sans le dépasser. Figures = 10, As = 1 ou 11.</li>
     <li><b>Tirer</b> une carte, <b>Rester</b>, <b>Doubler</b> (mise ×2, une seule carte), <b>Séparer</b> une paire, <b>Abandonner</b> (récupère la moitié).</li>
     <li>Le croupier tire jusqu’à 17. Blackjack (As + 10 d’entrée) payé 3 pour 2.</li>
-    <li>Le joueur avec le plus de jetons à la fin gagne. Plus de jetons ? Vous êtes éliminé.</li></ul>`,
+    <li>Le joueur avec le plus de jetons à la fin gagne. Plus de jetons ? Vous êtes éliminé.</li>
+    <li><b>Paris annexes</b> : 👯 <b>Paires parfaites</b> (vos 2 cartes forment une paire : 6, 12 ou 25 pour 1) · 🎲 <b>21+3</b> (vos 2 cartes + la carte du croupier : couleur, suite, brelan… jusqu’à 100 pour 1).</li></ul>`,
   settings: [
     { key: 'chips', label: 'Jetons de départ', type: 'select', default: 1000, options: [{ v: 500, l: '500' }, { v: 1000, l: '1 000' }, { v: 5000, l: '5 000' }] },
     { key: 'minBet', label: 'Mise minimum', type: 'select', default: 10, options: [{ v: 5, l: '5' }, { v: 10, l: '10' }, { v: 25, l: '25' }, { v: 100, l: '100' }] },
@@ -115,19 +146,22 @@ module.exports = {
     { key: 'h17', label: 'Le croupier tire sur 17 souple', type: 'toggle', default: false },
     { key: 'surrender', label: 'Abandon autorisé', type: 'toggle', default: true },
     { key: 'insurance', label: 'Assurance', type: 'toggle', default: true },
+    { key: 'sideBets', label: 'Paris annexes', type: 'toggle', default: true, help: '« Paires parfaites » (jusqu’à 25:1) et « 21+3 » (jusqu’à 100:1).' },
+    { key: 'counter', label: 'Aide au comptage (Hi-Lo)', type: 'toggle', default: false, help: 'Affiche le compte des cartes sorties, comme les pros.' },
+    { key: 'felt', label: 'Tapis de table', type: 'select', default: 'vert', options: [{ v: 'vert', l: '🟢 Émeraude' }, { v: 'bleu', l: '🔵 Saphir' }, { v: 'rouge', l: '🔴 Rubis' }, { v: 'noir', l: '⚫ Onyx' }] },
     { key: 'timer', label: 'Temps pour jouer', type: 'select', default: 20, options: [{ v: 10, l: '10 s' }, { v: 20, l: '20 s' }, { v: 40, l: '40 s' }] },
   ],
   minPlayers: 1, maxPlayers: 7, tickRate: 4, joinInProgress: true, broadcastOnAction: true,
 
   create(players, ctx, o) {
     const s = { decks: o.decks || 6, minBet: o.minBet || 10, maxRounds: o.rounds ?? 15, bjPay: o.bjPay || 1.5, h17: !!o.h17, surrender: o.surrender !== false, insuranceOn: o.insurance !== false,
-      timer: o.timer || 20, startChips: o.chips || 1000, round: 0, log: [], players: [], over: false };
+      timer: o.timer || 20, startChips: o.chips || 1000, round: 0, log: [], players: [], over: false, sideBets: o.sideBets !== false, counter: !!o.counter, felt: o.felt || 'vert', count: 0 };
     s.shoe = shoe(s.decks);
-    for (const p of players) s.players.push({ id: p.id, name: p.name, color: p.color, chips: s.startChips, best: s.startChips, hands: [], bet: 0, lastBet: s.minBet * 5, net: 0 });
+    for (const p of players) s.players.push({ id: p.id, name: p.name, color: p.color, chips: s.startChips, best: s.startChips, hands: [], bet: 0, lastBet: s.minBet * 5, net: 0, side: { pp: 0, t3: 0 }, sideRes: [] });
     startBetting(s);
     return s;
   },
-  onJoin(s, p) { s.players.push({ id: p.id, name: p.name, color: p.color, chips: s.startChips, best: s.startChips, hands: [], bet: 0, lastBet: s.minBet * 5, net: 0 }); },
+  onJoin(s, p) { s.players.push({ id: p.id, name: p.name, color: p.color, chips: s.startChips, best: s.startChips, hands: [], bet: 0, lastBet: s.minBet * 5, net: 0, side: { pp: 0, t3: 0 }, sideRes: [] }); },
   onLeave(s, id) {
     const p = s.players.find(q => q.id === id); if (!p) return;
     p.left = true; p.hands.forEach(h => { h.done = true; });
@@ -148,10 +182,11 @@ module.exports = {
   onAction(s, id, a, ctx) {
     const p = s.players.find(q => q.id === id); if (!p || p.out || s.over) return;
     if (s.phase === 'bet') {
-      if (a.type === 'chip') { const n = Math.floor(+a.n); if (!(n > 0)) return; if (p.bet + n > p.chips) return { error: 'Pas assez de jetons' }; p.bet += n; p.ready = false; ctx.emit({ type: 'chip' }); return; }
-      if (a.type === 'clear') { p.bet = 0; p.ready = false; return; }
-      if (a.type === 'repeat') { p.bet = Math.min(p.chips, p.lastBet); return; }
-      if (a.type === 'allin') { p.bet = p.chips; return; }
+      if (a.type === 'chip') { const n = Math.floor(+a.n); if (!(n > 0)) return; if (p.bet + p.side.pp + p.side.t3 + n > p.chips) return { error: 'Pas assez de jetons' }; p.bet += n; p.ready = false; ctx.emit({ type: 'chip' }); return; }
+      if (a.type === 'clear') { p.bet = 0; p.side = { pp: 0, t3: 0 }; p.ready = false; return; }
+      if (a.type === 'side' && s.sideBets && (a.kind === 'pp' || a.kind === 't3')) { const n = Math.floor(+a.n); if (!(n > 0)) return; if (p.bet + p.side.pp + p.side.t3 + n > p.chips) return { error: 'Pas assez de jetons' }; p.side[a.kind] += n; ctx.emit({ type: 'chip' }); return; }
+      if (a.type === 'repeat') { p.bet = Math.min(p.chips - p.side.pp - p.side.t3, p.lastBet); return; }
+      if (a.type === 'allin') { p.bet = p.chips - p.side.pp - p.side.t3; return; }
       if (a.type === 'ready') {
         if (p.bet < s.minBet) return { error: `Mise minimum : ${s.minBet}` };
         p.ready = true; p.lastBet = p.bet;
@@ -208,10 +243,12 @@ module.exports = {
     const revealed = s.phase === 'reveal' ? Math.min(s.dealer.cards.length, 2 + Math.floor((Date.now() - (s.until - 900 - (s.dealer.cards.length - 2) * 700)) / 700)) : s.dealer.cards.length;
     const dCards = s.dealer.hidden && s.dealer.cards.length ? [s.dealer.cards[0], '?'] : s.dealer.cards.slice(0, revealed);
     return {
+      hist: (s.hist || []).map(h => ({ round: h.round, dealer: h.dealer, dt: h.dt, mine: h.res[id] || null })),
+      sideBets: s.sideBets, felt: s.felt, count: s.counter ? { run: s.count, true: Math.round(s.count / Math.max(0.5, s.shoe.length / 52) * 10) / 10 } : null,
       phase: s.phase, round: s.round, maxRounds: s.maxRounds, minBet: s.minBet, left: Math.max(0, s.until - Date.now()), timer: s.timer, over: s.over, surrender: s.surrender, bjPay: s.bjPay,
       dealer: { cards: dCards, total: dCards.includes('?') ? total([dCards[0]]).t : total(dCards).t },
       turn: c ? c.p.id : null, hand: c ? s.hand : null, shoeLeft: s.shoe.length, log: s.log.slice(-14),
-      players: s.players.filter(p => !p.left).map(p => ({ id: p.id, name: p.name, color: p.color, chips: p.chips, bet: p.bet, ready: p.ready, out: p.out, insurance: p.insurance, net: p.net, best: p.best, lastBet: p.lastBet,
+      players: s.players.filter(p => !p.left).map(p => ({ id: p.id, name: p.name, color: p.color, chips: p.chips, bet: p.bet, ready: p.ready, out: p.out, insurance: p.insurance, net: p.net, best: p.best, lastBet: p.lastBet, side: p.side || { pp: 0, t3: 0 }, sideRes: p.sideRes || [],
         hands: p.hands.map(h => ({ cards: h.cards, bet: h.bet, total: total(h.cards).t, soft: total(h.cards).soft, bust: !!h.bust, done: h.done, doubled: !!h.doubled, bj: isBJ(h), result: s.phase === 'payout' || s.phase === 'over' ? h.result : null, win: h.win, surrendered: !!h.surrendered })) })),
     };
   },

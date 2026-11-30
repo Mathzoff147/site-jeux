@@ -3,9 +3,9 @@
 // =====================================================================
 import { shell, endScreen, sfx, esc, css, Stage, Input, InputSender, Interp, Particles, Floaters, loop, D, hud, clamp } from '../lib/kit.js';
 
-const WICON = { pistolet: '🔫', smg: '🔫', pompe: '💥', fusil: '🎯', sniper: '🔭' };
-const RARITY = ['#9ca3af', '#22c55e', '#3b82f6', '#a855f7'];
-const IICON = { bandage: '🩹', medkit: '🧰', armor1: '🦺', armor2: '🛡️', ammo: '📦' };
+const WICON = { pistolet: '🔫', smg: '🔫', pompe: '💥', fusil: '🎯', sniper: '🔭', dmr: '🏹', lmg: '⚙️', rocket: '🚀' };
+const RARITY = ['#9ca3af', '#22c55e', '#3b82f6', '#a855f7', '#f59e0b'];
+const IICON = { bandage: '🩹', medkit: '🧰', armor1: '🦺', armor2: '🛡️', ammo: '📦', speed: '⚡', shield: '🧪' };
 css('br-css', `
 .br-hud .tl { position:absolute; left:14px; top:62px; display:flex; flex-direction:column; gap:8px; }
 .br-hud .feed { position:absolute; right:14px; top:62px; display:flex; flex-direction:column; gap:4px; align-items:flex-end; }
@@ -67,9 +67,11 @@ function renderTerrain() {
 }
 
 function drawPlayer(g, p) {
+  if (p.car) return;
+  if (p.opening) D.circle(g, p.x, p.y, 26, null, `rgba(250,204,21,${0.5 + Math.sin(performance.now() / 80) * 0.4})`, 3);
   D.shadow(g, p.x + 4, p.y + 6, 18, 12);
   g.save(); g.translate(p.x, p.y); g.rotate(p.a);
-  if (p.w) { const L = { pistolet: 18, smg: 26, pompe: 30, fusil: 34, sniper: 44 }[p.w]; D.rrect(g, 6, -4, L, 8, 3, '#1f2937', '#000', 1); }
+  if (p.w) { const L = { pistolet: 18, smg: 26, pompe: 30, fusil: 34, sniper: 44, dmr: 38, lmg: 36, rocket: 40 }[p.w] || 26; D.rrect(g, 6, -4, L, 8, 3, '#1f2937', '#000', 1); }
   D.rrect(g, -12, -15, 20, 30, 10, p.color, 'rgba(0,0,0,.5)', 2);
   if (p.armor > 0) D.rrect(g, -9, -11, 13, 22, 6, p.armor >= 100 ? '#1e3a8a' : '#475569');
   D.circle(g, 14, 9, 5, '#e2b08a');
@@ -101,9 +103,11 @@ function frame(dt, now) {
     D.circle(g, x, y, 15, 'rgba(0,0,0,.45)', col, 2);
     D.text(g, kind === 'weapon' ? WICON[sub] : IICON[sub], x, y + Math.sin(t * 3 + id) * 2, { size: 16, stroke: false });
   }
+  for (const [, x, y, op] of S.chests || []) { D.shadow(g, x + 3, y + 12, 24, 8); D.rrect(g, x - 22, y - 15, 44, 30, 5, op ? '#44403c' : '#7c2d12', op ? '#57534e' : '#f59e0b', 3); if (!op) { D.rrect(g, x - 22, y - 15, 44, 10, 4, '#9a3412'); D.text(g, '🔒', x, y + 2, { size: 14, stroke: false }); if (Math.random() < 0.08) parts.burst(x, y - 12, { n: 1, color: '#fbbf24', speed: 30, life: 0.7, size: 3, grav: -40, glow: true }); } }
+  for (const [, x, y, a, hpk, dr, col] of S.cars || []) { D.shadow(g, x + 5, y + 8, 44, 22); g.save(); g.translate(x, y); g.rotate(a); D.rrect(g, -40, -22, 80, 44, 12, col, '#000', 2); D.rrect(g, -10, -16, 26, 32, 6, 'rgba(15,23,42,.8)'); for (const [wx, wy] of [[-28, -24], [22, -24], [-28, 18], [22, 18]]) D.rrect(g, wx, wy, 14, 6, 2, '#111'); D.rrect(g, -38, -6, 8, 12, 2, '#52525b'); g.restore(); if (hpk < 100) D.bar(g, x - 28, y - 34, 56, 5, hpk / 100, hpk > 40 ? '#4ade80' : '#ef4444'); if (dr) D.circle(g, x, y, 8, '#fde047'); }
   for (const p of players) drawPlayer(g, p);
   g.lineCap = 'round';
-  for (const [, x, y, a, sn] of S.bullets) { const L = sn ? 60 : 20; g.strokeStyle = sn ? 'rgba(186,230,253,.95)' : 'rgba(253,224,71,.9)'; g.lineWidth = sn ? 3 : 2; g.beginPath(); g.moveTo(x - Math.cos(a) * L, y - Math.sin(a) * L); g.lineTo(x, y); g.stroke(); }
+  for (const [, x, y, a, sn] of S.bullets) { if (sn === 2) { D.circle(g, x, y, 7, '#f97316', '#7c2d12', 2); parts.burst(x - Math.cos(a) * 8, y - Math.sin(a) * 8, { n: 2, color: ['#fde047', '#f97316', '#6b7280'], speed: 50, life: 0.35, size: 6, glow: true }); continue; } const L = sn ? 60 : 20; g.strokeStyle = sn ? 'rgba(186,230,253,.95)' : 'rgba(253,224,71,.9)'; g.lineWidth = sn ? 3 : 2; g.beginPath(); g.moveTo(x - Math.cos(a) * L, y - Math.sin(a) * L); g.lineTo(x, y); g.stroke(); }
   parts.draw(g);
   // arbres et buissons PAR-DESSUS (on peut s'y cacher)
   const v = stage.view();
@@ -143,15 +147,20 @@ function renderHud(meP) {
   if (m.alive) {
     set('bl', `<div class="br-bar"><b style="width:${m.hp}%;background:linear-gradient(90deg,#16a34a,#4ade80)"></b><span>❤️ ${m.hp}</span></div>
       <div class="br-bar"><b style="width:${m.armor}%;background:linear-gradient(90deg,#1d4ed8,#60a5fa)"></b><span>🛡️ ${m.armor}</span></div>
-      <div class="br-meds"><span>🩹 ${m.meds.bandage} <kbd>H</kbd></span><span>🧰 ${m.meds.medkit} <kbd>J</kbd></span><span>📦 ${m.ammo}</span></div>`);
+      <div class="br-meds"><span>🩹 ${m.meds.bandage} <kbd>H</kbd></span><span>🧰 ${m.meds.medkit} <kbd>J</kbd></span><span>📦 ${m.ammo}</span>${m.boost ? '<span style="color:#fde047">⚡ Vitesse !</span>' : ''}</div>`);
     const w = m.slots[m.cur];
     set('br', `<div class="br-slots">${m.slots.map((s, i) => `<div class="br-slot ${i === m.cur ? 'on' : ''}" style="${s ? `border-bottom:4px solid ${RARITY[ST.weapons[s.k].rarity]}` : ''}"><small>${i + 1}</small><b>${s ? `${WICON[s.k]} ${ST.weapons[s.k].name}` : 'Vide'}</b></div>`).join('')}</div>
       <div class="br-ammo">${w ? (m.reloadT > 0 ? '<span style="font-size:20px">Recharge…</span>' : w.mag) : '—'}<small> / ${m.ammo}</small></div>`);
     // objet ramassable
     let near = null, nd = 60;
     if (meP) for (const it of S.items) { const d = Math.hypot(it[1] - meP.x, it[2] - meP.y); if (d < nd) { nd = d; near = it; } }
-    ui.pick.style.display = near ? '' : 'none';
-    if (near) set('pick', `<kbd>E</kbd> Ramasser ${near[3] === 'weapon' ? `${WICON[near[4]]} ${ST.weapons[near[4]].name}` : `${IICON[near[4]]} ${ST.items[near[4]].name}`}`);
+    const chN = meP && (S.chests || []).find(c => !c[3] && Math.hypot(c[1] - meP.x, c[2] - meP.y) < 55), carN = meP && !m.car && (S.cars || []).find(c => !c[5] && Math.hypot(c[1] - meP.x, c[2] - meP.y) < 75);
+    ui.pick.style.display = near || chN || carN || m.car || m.openT > 0 ? '' : 'none';
+    if (m.openT > 0) set('pick', `🔓 Ouverture du coffre… ${m.openT.toFixed(1)} s (ne bougez pas)`);
+    else if (m.car) set('pick', '🚗 Vous conduisez · <kbd>F</kbd> descendre');
+    else if (chN) set('pick', '<kbd>E</kbd> Ouvrir le coffre verrouillé (3 s)');
+    else if (carN) set('pick', '<kbd>F</kbd> Monter dans le buggy');
+    else if (near) set('pick', `<kbd>E</kbd> Ramasser ${near[3] === 'weapon' ? `${WICON[near[4]]} ${ST.weapons[near[4]].name}` : `${IICON[near[4]]} ${ST.items[near[4]].name}`}`);
     ui.heal.style.display = m.healT > 0 ? '' : 'none';
     if (m.healT > 0) ui.heal.firstChild.style.width = `${(1 - m.healT / 4) * 100}%`;
     set('center', '');
@@ -169,6 +178,7 @@ function drawMini(focus) {
   g.save(); g.beginPath(); g.rect(0, 0, c.width, c.height); g.arc(z.x * k, z.y * k, z.r * k, 0, 7, true); g.fillStyle = 'rgba(124,58,237,.45)'; g.fill('evenodd'); g.restore();
   g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(z.x * k, z.y * k, Math.max(0.5, z.r * k), 0, 7); g.stroke();
   if (z.to) { g.setLineDash([4, 3]); g.beginPath(); g.arc(z.to.x * k, z.to.y * k, Math.max(0.5, z.to.r * k), 0, 7); g.stroke(); g.setLineDash([]); }
+  for (const [dx, dy] of ST.drops || []) { g.fillStyle = '#f59e0b'; g.fillRect(dx * k - 3, dy * k - 3, 6, 6); g.strokeStyle = '#fff'; g.strokeRect(dx * k - 3, dy * k - 3, 6, 6); }
   g.fillStyle = '#facc15'; g.beginPath(); g.arc(focus.x * k, focus.y * k, 4, 0, 7); g.fill();
 }
 
@@ -187,6 +197,7 @@ export default {
     input = new Input(stage, {
       onKey: c => {
         if (c === 'KeyE') api.send({ type: 'pick' });
+        if (c === 'KeyF') api.send({ type: 'car' });
         if (c === 'KeyR') api.send({ type: 'reload' });
         if (c === 'Digit1') api.send({ type: 'slot', i: 0 });
         if (c === 'Digit2') api.send({ type: 'slot', i: 1 });
@@ -213,6 +224,11 @@ export default {
     switch (e.type) {
       case 'shot': sfx.play(e.w === 'pompe' ? 'shotgun' : e.w === 'sniper' ? 'sniper' : e.w === 'smg' ? 'smg' : 'shot', near(e.x, e.y) * 0.6); parts.burst(e.x, e.y, { n: 4, color: ['#fff7ae', '#fbbf24'], speed: 200, life: 0.08, size: 5, dir: e.a, spread: 0.7, glow: true }); break;
       case 'spark': parts.burst(e.x, e.y, { n: 4, color: '#fde68a', speed: 150, life: 0.2, size: 2 }); break;
+      case 'boom': sfx.play('boom', near(e.x, e.y)); parts.burst(e.x, e.y, { n: 40, color: ['#fde047', '#f97316', '#ef4444', '#fff7ae'], speed: e.r * 3.5, life: 0.5, size: 9, glow: true, drag: 4 }); parts.burst(e.x, e.y, { n: 20, color: ['#3f3f46', '#52525b'], speed: e.r * 1.5, life: 1.1, size: 12, drag: 2 }); stage.shake(Math.max(0, 14 * near(e.x, e.y))); break;
+      case 'chest': parts.burst(e.x, e.y, { n: 40, color: ['#fbbf24', '#fde047', '#fff'], speed: 220, life: 0.7, size: 4, glow: true }); sfx.play('level'); break;
+      case 'engine': sfx.play('boost'); break;
+      case 'opening': sfx.play('click'); break;
+      case 'airdrop': sfx.play('boost'); api.toast?.('🎁 Un largage est tombé dans la zone ! (point doré sur la carte)'); (ST.drops ||= []).push([e.x, e.y]); break;
       case 'blood': parts.burst(e.x, e.y, { n: 8, color: ['#991b1b', '#dc2626'], speed: 160, life: 0.4, size: 3, dir: e.a, spread: 1 }); break;
       case 'hit': floats.add(stage.cam.x, stage.cam.y - 60, `${e.dmg}`, '#fde047', 16); sfx.play('hit', 0.6); break;
       case 'hurt': sfx.play('hurt', 0.5); stage.shake(5); break;

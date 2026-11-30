@@ -11,8 +11,8 @@ const PASTEL = ['#f472b6', '#a78bfa', '#60a5fa', '#34d399', '#fbbf24', '#fb923c'
 
 // ---------- Génération du parcours ----------
 function genCourse(nSec) {
-  const C = { walls: [], voids: [], plats: [], sweepers: [], bumpers: [], pushers: [], belts: [], doors: [], checkpoints: [], slime: [] };
-  const types = U.shuffle(['sweep', 'doors', 'plats', 'bumpers', 'pushers', 'belts', 'sweep2', 'gaps']).slice(0, nSec);
+  const C = { walls: [], voids: [], plats: [], sweepers: [], bumpers: [], pushers: [], belts: [], doors: [], checkpoints: [], slime: [], balls: [], tiles: [] };
+  const types = U.shuffle(['sweep', 'doors', 'plats', 'bumpers', 'pushers', 'belts', 'sweep2', 'gaps', 'turbo', 'rollers', 'tiles']).slice(0, nSec);
   const L = (nSec + 1) * SEC + 400;
   let y = L - 300; // départ en bas
   C.start = y; C.checkpoints.push(y + 100);
@@ -40,6 +40,19 @@ function genCourse(nSec) {
         for (let k = 0; k < n; k++) C.plats.push({ x0: U.rand(40, WIDTH - 220), y: ry, w: 180, h, amp: U.rand(150, 350), sp: U.rand(0.5, 1.1) * (k % 2 ? 1 : -1), ph: U.rand(0, 6), x: 0 });
       });
     }
+    if (t === 'turbo') { // couloir turbo : tapis qui propulsent vers l'avant, barres au milieu
+      for (let k = 0; k < 3; k++) C.belts.push({ x: k % 2 ? 560 : 140, y: y0 + 60 + k * 230, w: 300, h: 120, vy: -420, vx: 0 });
+      C.sweepers.push({ x: 300, y: y0 + 290, len: 180, w: 1.6, a: 0 }, { x: 700, y: y0 + 520, len: 180, w: -1.6, a: 1 });
+    }
+    if (t === 'rollers') { // boules géantes qui dévalent la pente
+      for (let k = 0; k < 4; k++) C.balls.push({ x: 125 + k * 250, r: 48, y0: y0 + 40, y1: y - 30, sp: U.rand(0.22, 0.4), ph: U.rand(0, 1) });
+      for (let k = 0; k < 3; k++) C.bumpers.push({ x: 250 + k * 250, y: y0 + 200 + (k % 2) * 300, r: 28 });
+    }
+    if (t === 'tiles') { // dalles qui s'effondrent au-dessus du vide
+      const vy0 = y0 + 150, rows = 4, cols = 10, tw = WIDTH / cols, th = 110;
+      C.voids.push({ x: 0, y: vy0, w: WIDTH, h: rows * th });
+      for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) C.tiles.push({ x: i * tw + 4, y: vy0 + j * th + 4, w: tw - 8, h: th - 8, st: 0, t: 0 });
+    }
     if (t === 'bumpers') for (let k = 0; k < 14; k++) C.bumpers.push({ x: U.rand(80, WIDTH - 80), y: U.rand(y0 + 80, y - 80), r: U.rand(26, 46) });
     if (t === 'pushers') for (let k = 0; k < 4; k++) C.pushers.push({ y: y0 + 100 + k * 160, h: 60, gap: 220, ph: U.rand(0, 6), sp: U.rand(0.8, 1.4), x: 0 });
     if (t === 'belts') {
@@ -56,6 +69,7 @@ function genCourse(nSec) {
   return C;
 }
 
+function ballY(b, t) { return b.y0 + (((t * b.sp + b.ph) % 1 + 1) % 1) * (b.y1 - b.y0); }
 function plat(p, t) { return U.clamp(p.x0 + Math.sin(t * p.sp + p.ph) * p.amp * 0.5, 0, WIDTH - p.w); }
 function pusherX(pu, t) { return (Math.sin(t * pu.sp + pu.ph) * 0.5 + 0.5) * (WIDTH - pu.gap); }
 
@@ -79,10 +93,11 @@ module.exports = {
   rules: `<ul><li><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> courir · <kbd>Espace</kbd> sauter (au-dessus du vide et des barres) · <kbd>Maj</kbd> ou clic : plongeon</li>
     <li>Évitez les barres tournantes, les pousseurs, les bumpers… et ne tombez pas dans le vide !</li>
     <li>Certaines portes sont <b>fausses</b> : foncez dedans pour les découvrir.</li>
+    <li>11 types d’obstacles dont le <b>couloir turbo</b> ⚡, les <b>boules géantes</b> et les <b>dalles qui s’effondrent</b> !</li>
     <li>Seuls les premiers arrivés se qualifient pour la manche suivante. Le gagnant de la finale remporte la couronne 👑</li></ul>`,
   settings: [
     { key: 'rounds', label: 'Manches', type: 'select', default: 3, options: [{ v: 1, l: '1 (course simple)' }, { v: 2, l: '2' }, { v: 3, l: '3' }] },
-    { key: 'sections', label: 'Longueur du parcours', type: 'select', default: 5, options: [{ v: 3, l: 'Courte' }, { v: 5, l: 'Moyenne' }, { v: 7, l: 'Longue' }] },
+    { key: 'sections', label: 'Longueur du parcours', type: 'select', default: 5, options: [{ v: 3, l: 'Courte' }, { v: 5, l: 'Moyenne' }, { v: 7, l: 'Longue' }, { v: 10, l: 'Marathon' }] },
     { key: 'bots', label: 'Bots', type: 'select', default: 12, options: [{ v: 0, l: 'Aucun' }, { v: 6, l: '6' }, { v: 12, l: '12' }, { v: 20, l: '20' }] },
     { key: 'chaos', label: 'Obstacles', type: 'select', default: 1, options: [{ v: 0.7, l: 'Calmes' }, { v: 1, l: 'Normaux' }, { v: 1.5, l: 'Chaos' }] },
   ],
@@ -114,6 +129,8 @@ module.exports = {
     for (const p of C.plats) p.x = plat(p, T);
     for (const pu of C.pushers) pu.x = pusherX(pu, T);
     for (const sw of C.sweepers) sw.a += sw.w * dt * s.chaos;
+    for (const b of C.balls) b.y = ballY(b, T);
+    for (const ti of C.tiles) { if (ti.st === 1 && (ti.t -= dt) <= 0) { ti.st = 2; ti.t = 4; } else if (ti.st === 2 && (ti.t -= dt) <= 0) ti.st = 0; }
     const racing = s.phase === 'race';
     if (racing) s.raceTime += dt;
     for (const r of s.racers) {
@@ -140,7 +157,8 @@ module.exports = {
       // plateformes mobiles (on est transporté)
       let onPlat = null;
       for (const p of C.plats) if (r.x > p.x && r.x < p.x + p.w && r.y > p.y && r.y < p.y + p.h) { onPlat = p; break; }
-      if (onPlat && r.air <= 0) { const nx = plat(onPlat, T + dt * s.chaos); r.x += nx - onPlat.x; }
+      if (!onPlat) for (const ti of C.tiles) if (ti.st < 2 && r.x > ti.x - 4 && r.x < ti.x + ti.w + 4 && r.y > ti.y - 4 && r.y < ti.y + ti.h + 4) { onPlat = ti; if (ti.st === 0 && r.air <= 0) { ti.st = 1; ti.t = 0.75; } break; }
+      if (onPlat && onPlat.x0 != null && r.air <= 0) { const nx = plat(onPlat, T + dt * s.chaos); r.x += nx - onPlat.x; }
       r.x += r.vx * dt; r.y += r.vy * dt;
       // murs, portes, pousseurs
       for (const w of C.walls) U.pushOutRect(r, w);
@@ -152,6 +170,7 @@ module.exports = {
         const t = U.clamp(rx * dx + ry * dy, -sw.len, sw.len), px = sw.x + dx * t, py = sw.y + dy * t, d = Math.hypot(r.x - px, r.y - py);
         if (d < r.r + 10) { const nx = (r.x - px) / (d || 1), ny = (r.y - py) / (d || 1), push = 500 + Math.abs(sw.w * t) * 2.2; r.vx = nx * push; r.vy = ny * push; r.stun = 0.45; r.x = px + nx * (r.r + 11); r.y = py + ny * (r.r + 11); ctx.emit({ type: 'whack', x: r.x, y: r.y }); }
       }
+      if (r.air <= 0) for (const b of C.balls) { const d = Math.hypot(r.x - b.x, r.y - b.y); if (d < b.r + r.r) { const nx = (r.x - b.x) / (d || 1); r.x = b.x + nx * (b.r + r.r); r.y = Math.max(r.y, b.y + 10); r.vx = nx * 300; r.vy = 650; r.stun = 0.5; ctx.emit({ type: 'whack', x: r.x, y: r.y }); } }
       for (const b of C.bumpers) { const d = Math.hypot(r.x - b.x, r.y - b.y); if (d < b.r + r.r) { const nx = (r.x - b.x) / (d || 1), ny = (r.y - b.y) / (d || 1); r.x = b.x + nx * (b.r + r.r); r.y = b.y + ny * (b.r + r.r); r.vx = nx * 560; r.vy = ny * 560; r.stun = 0.25; b.hit = 0.2; ctx.emit({ type: 'boing', x: b.x, y: b.y }); } }
       // collisions entre coureurs
       // chute dans le vide
@@ -185,8 +204,8 @@ module.exports = {
     return {
       phase: s.phase, timer: Math.ceil(s.timer), round: s.round, rounds: s.rounds, quota: s.quota, qualified: s.qualified, over: s.over, winner: s.winner, raceTime: Math.round(s.raceTime),
       racers: s.racers.filter(r => !r.left).map(r => ({ id: r.id, name: r.name, color: r.color, bot: r.bot, out: r.out, done: r.done, place: r.place, x: U.r1(r.x ?? 0), y: U.r1(r.y ?? 0), air: r.air > 0 ? U.r2(r.air) : 0, fall: r.fall > 0 ? 1 : 0, dive: r.dive > 0 ? 1 : 0, stun: r.stun > 0 ? 1 : 0, vx: Math.round(r.vx || 0), vy: Math.round(r.vy || 0) })),
-      dyn: { plats: C.plats.map(p => Math.round(p.x)), pushers: C.pushers.map(p => Math.round(p.x)), sweepers: C.sweepers.map(w => U.r2(w.a)), doors: C.doors.map(d => (d.open ? 1 : 0)), bumps: C.bumpers.map(b => (b.hit > 0 ? 1 : 0)) },
-      course: s.round !== s._sentRound?.[id] ? (((s._sentRound ||= {})[id] = s.round), { walls: C.walls, voids: C.voids, plats: C.plats.map(p => ({ y: p.y, w: p.w, h: p.h })), sweepers: C.sweepers.map(w => ({ x: w.x, y: w.y, len: w.len })), bumpers: C.bumpers.map(b => ({ x: b.x, y: b.y, r: b.r })), pushers: C.pushers.map(p => ({ y: p.y, h: p.h, gap: p.gap })), belts: C.belts, doors: C.doors.map(d => ({ x: d.x, y: d.y, w: d.w, h: d.h })), slime: C.slime, start: C.start, finish: C.finish, length: C.length, checkpoints: C.checkpoints, types: C.types }) : undefined,
+      dyn: { plats: C.plats.map(p => Math.round(p.x)), pushers: C.pushers.map(p => Math.round(p.x)), sweepers: C.sweepers.map(w => U.r2(w.a)), doors: C.doors.map(d => (d.open ? 1 : 0)), bumps: C.bumpers.map(b => (b.hit > 0 ? 1 : 0)), balls: C.balls.map(b => Math.round(b.y)), tiles: C.tiles.map(t => t.st) },
+      course: s.round !== s._sentRound?.[id] ? (((s._sentRound ||= {})[id] = s.round), { walls: C.walls, voids: C.voids, plats: C.plats.map(p => ({ y: p.y, w: p.w, h: p.h })), sweepers: C.sweepers.map(w => ({ x: w.x, y: w.y, len: w.len })), bumpers: C.bumpers.map(b => ({ x: b.x, y: b.y, r: b.r })), pushers: C.pushers.map(p => ({ y: p.y, h: p.h, gap: p.gap })), belts: C.belts, doors: C.doors.map(d => ({ x: d.x, y: d.y, w: d.w, h: d.h })), slime: C.slime, balls: C.balls.map(b => ({ x: b.x, r: b.r })), tiles: C.tiles.map(t => ({ x: t.x, y: t.y, w: t.w, h: t.h })), start: C.start, finish: C.finish, length: C.length, checkpoints: C.checkpoints, types: C.types }) : undefined,
     };
   },
 };
@@ -216,6 +235,8 @@ function botRun(s, r, dt) {
     if (v.h > 130 && !onP && r.y > v.y + v.h && Math.abs(tx - r.x) > 60) inp.u = false;
   }
   for (const sw of C.sweepers) { const d = Math.hypot(sw.x - r.x, sw.y - r.y); if (d < sw.len + 40 && Math.random() < r.skill * 0.08) r.jumpPress = true; }
+  for (const b of C.balls) if (Math.abs(b.x - r.x) < b.r + 20 && b.y < r.y && b.y > r.y - 110 && Math.random() < r.skill * 0.5) r.jumpPress = true;
+  const tb = C.belts.find(b => b.vy < 0 && b.y > r.y - 300 && b.y < r.y); if (tb && !door.length) tx = tb.x + tb.w / 2;
   if (Math.random() < dt * 0.2) r.tx = U.rand(80, WIDTH - 80); else r.tx = tx;
   inp.l = tx < r.x - 20; inp.r = tx > r.x + 20;
   if (Math.random() > r.skill + 0.25) inp.u = false;

@@ -4,7 +4,7 @@
 //  Plus on trouve vite, plus on marque. Le dessinateur marque aussi.
 // =====================================================================
 const U = require('./lib/util');
-const { CATS, ALL, norm, lev } = require('./lib/words');
+const { CATS, ALL, LABELS, norm, lev } = require('./lib/words');
 
 const sysMsg = (s, text, kind = 'sys') => { s.msgs.push({ kind, text, n: ++s.msgN }); if (s.msgs.length > 80) s.msgs.shift(); };
 const active = s => s.players.filter(p => !p.gone);
@@ -59,7 +59,7 @@ module.exports = {
   settings: [
     { key: 'rounds', label: 'Manches', type: 'select', default: 3, options: [{ v: 1, l: '1' }, { v: 2, l: '2' }, { v: 3, l: '3' }, { v: 5, l: '5' }] },
     { key: 'time', label: 'Temps pour dessiner', type: 'number', default: 80, min: 30, max: 180, step: 10, unit: ' s' },
-    { key: 'category', label: 'Thème des mots', type: 'select', default: 'mix', options: [{ v: 'mix', l: 'Tout' }, { v: 'animaux', l: 'Animaux' }, { v: 'nourriture', l: 'Nourriture' }, { v: 'objets', l: 'Objets' }, { v: 'metiers', l: 'Métiers' }, { v: 'actions', l: 'Actions' }] },
+    { key: 'category', label: 'Thème des mots', type: 'select', default: 'mix', options: Object.entries(LABELS).map(([v, l]) => ({ v, l })) },
     { key: 'hints', label: 'Indices (lettres révélées)', type: 'toggle', default: true },
   ],
   minPlayers: 2, maxPlayers: 12, tickRate: 2,
@@ -94,10 +94,10 @@ module.exports = {
       case 'choose': if (isDrawer && s.phase === 'choose' && s.choices.includes(a.word)) startDraw(s, a.word); return;
       case 'stroke': { // { c: couleur, w: épaisseur, p: [x,y,x,y…] en 0..1000 }
         if (!isDrawer || s.phase !== 'draw' || !Array.isArray(a.p)) return;
-        const st = { c: String(a.c || '#000').slice(0, 9), w: U.clamp(+a.w || 4, 1, 60), p: a.p.slice(0, 400).map(v => U.clamp(Math.round(+v) || 0, 0, 1000)), id: a.id, fill: !!a.fill };
+        const st = { c: String(a.c || '#000').slice(0, 9), w: U.clamp(+a.w || 4, 1, 60), p: a.p.slice(0, 400).map(v => U.clamp(Math.round(+v) || 0, 0, 1000)), id: a.id, fill: !!a.fill, shape: ['line', 'rect', 'circle', 'rectf', 'circlef'].includes(a.shape) ? a.shape : undefined };
         // un même trait peut arriver en plusieurs morceaux (id identique)
         const prev = s.strokes.find(x => x.id === st.id && st.id != null);
-        if (prev && !st.fill) prev.p.push(...st.p); else s.strokes.push(st);
+        if (prev && !st.fill && !st.shape) prev.p.push(...st.p); else s.strokes.push(st);
         if (s.strokes.length > 3000) s.strokes.shift();
         ctx.emit({ type: 'stroke', s: st });
         return;

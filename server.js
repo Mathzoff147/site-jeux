@@ -18,6 +18,8 @@
 //    }
 //  ctx.emit(event, toPlayerId?) envoie un évènement ponctuel (son, effet…)
 // =====================================================================
+// Si une sauvegarde GitHub est configurée, on passe d'abord par boot.js (restauration)
+if (process.env.BACKUP_GITHUB_REPO && !process.env.BOOTED) { require('./boot.js'); return; }
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -27,6 +29,8 @@ const P = require('./server/platform');
 const C = require('./server/content');
 const A = require('./server/admin');
 A.autoPromote();
+const backup = require('./server/backup');
+backup.schedule(P.db, P.DIR);
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -117,6 +121,10 @@ function makeCtx(room) {
       for (const p of room.players.values()) if (to === undefined || to === p.id) send(p.ws, { t: 'event', e });
     },
     now: () => Date.now(),
+    // progression sauvegardée dans le compte du joueur (null pour un invité)
+    load: id => { const uid = room.players.get(id)?.uid; return uid ? P.loadSave(uid, room.gameId) : null; },
+    save: (id, data) => { const uid = room.players.get(id)?.uid; return uid ? P.writeSave(uid, room.gameId, data) : false; },
+    isGuest: id => !room.players.get(id)?.uid,
   };
 }
 
@@ -172,15 +180,23 @@ function startGame(room) {
     room.timer = setInterval(() => {
       const now = Date.now(); const dt = (now - last) / 1000; last = now;
       try { g.tick(room.state, dt, room.ctx); } catch (e) { console.error(e); }
+      if (g.persist && now - (room.lastPersist || 0) > 30000) { room.lastPersist = now; for (const id of room.players.keys()) persist(room, id); }
       broadcastState(room);
     }, 1000 / g.tickRate);
   }
 }
 
+// sauvegarde de la progression d'un joueur (jeux qui exportent persist(state, id))
+function persist(room, id) {
+  const g = GAMES[room.gameId], uid = room.players.get(id)?.uid;
+  if (!room.state || !g.persist || !uid) return;
+  try { const d = g.persist(room.state, id); if (d) P.writeSave(uid, room.gameId, d); } catch (e) { console.error('sauvegarde', e); }
+}
 function leaveRoom(client) {
   const room = client.room;
   if (!room) return;
   voiceLeave(client);
+  persist(room, client.id);
   room.players.delete(client.id);
   client.room = null;
   if (room.players.size === 0) {
@@ -278,6 +294,7 @@ wss.on('connection', ws => {
       case 'lobby': { // l'hôte ramène tout le monde au salon (rejouer)
         const room = client.room;
         if (!room || room.hostId !== client.id || !room.state) return;
+        for (const id of room.players.keys()) persist(room, id);
         clearInterval(room.timer); room.timer = null; room.state = null;
         broadcastRoom(room);
         break;

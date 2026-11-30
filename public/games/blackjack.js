@@ -100,6 +100,9 @@ function advice(h, up, canDouble, canSplit, canSurrender) {
 let api, S, sh, ui = {}, endShown = false, lastLog = '', tips = localStorage.getItem('bj-tips') !== '0', lastPhase = '', lastKey = '';
 
 function render() {
+  { const SU = { s: '♠', h: '♥', d: '♦', c: '♣' }, R = { 1: 'A', 11: 'V', 12: 'D', 13: 'R' }, cs = c => `<b style="color:${'hd'.includes(c.slice(-1)) ? '#f87171' : '#e5e7eb'}">${R[parseInt(c)] || parseInt(c)}${SU[c.slice(-1)]}</b>`;
+    const hh = (S.hist || []).filter(h => h.mine).map(h => `<div style="background:rgba(255,255,255,.05);border-radius:8px;padding:5px"><b>Manche ${h.round}</b> · <span style="color:${h.mine.net > 0 ? '#4ade80' : h.mine.net < 0 ? '#f87171' : '#e5e7eb'}">${h.mine.net > 0 ? '+' : ''}${h.mine.net}</span><br>Croupier ${h.dealer.map(cs).join('')} (${h.dt})<br>${h.mine.hands.map(x => `${x.cards.map(cs).join('')} = ${x.t} · ${x.r || ''}`).join('<br>')}</div>`).join('') || '<i style="color:#a8a29e">Aucune manche jouée</i>';
+    const el = sh?.main?.querySelector('.bj-hist'); if (el && el._h !== hh) { el._h = hh; el.innerHTML = hh; } }
   const me = S.players.find(p => p.id === api.myId);
   sh.bar.innerHTML = `Manche ${S.round}${S.maxRounds ? ` / ${S.maxRounds}` : ''} · mise min. ${S.minBet}`;
   // croupier
@@ -144,7 +147,8 @@ function renderControls(me) {
     info = me.ready ? `Mise de <b>${me.bet}</b> validée — en attente des autres joueurs…` : `Placez votre mise (minimum <b>${S.minBet}</b>) — mise actuelle : <b>${me.bet}</b>`;
     if (!me.ready) body = `<div class="bj-chips">${CHIPS.map(([v, bg, fg]) => `<button class="bj-chipbtn" data-chip="${v}" style="background:${bg};color:${fg}" ${me.bet + v > me.chips ? 'disabled' : ''}>${v >= 1000 ? '1K' : v}</button>`).join('')}</div>
       <div class="bj-acts"><button class="gk-btn ghost" data-a="clear">Effacer</button><button class="gk-btn ghost" data-a="repeat">↺ Même mise (${Math.min(me.lastBet, me.chips)})</button><button class="gk-btn ghost" data-a="allin">Tapis</button>
-      <button class="gk-btn primary" data-a="ready" ${me.bet < S.minBet ? 'disabled' : ''}>🂠 Distribuer <kbd>Entrée</kbd></button></div>`;
+      <button class="gk-btn primary" data-a="ready" ${me.bet < S.minBet ? 'disabled' : ''}>🂠 Distribuer <kbd>Entrée</kbd></button></div>`
+      + (S.sideBets ? `<div class="bj-acts" style="font-size:13px">Paris annexes : <button class="gk-btn ghost" data-side="pp">👯 Paires +10 <b>(${me.side.pp})</b></button><button class="gk-btn ghost" data-side="t3">🎲 21+3 +10 <b>(${me.side.t3})</b></button></div>` : '');
   } else if (S.phase === 'insurance') {
     const h = me.hands[0];
     info = 'Le croupier montre un <b>As</b>. Prendre une assurance (la moitié de votre mise) ?';
@@ -162,10 +166,15 @@ function renderControls(me) {
   } else if (S.phase === 'play') { const tp = S.players.find(p => p.id === S.turn); info = `⏳ ${esc(tp?.name || '')} réfléchit…`; }
   else if (S.phase === 'reveal') info = 'Le croupier joue…';
   else if (S.phase === 'payout') info = me.net > 0 ? `🎉 Vous gagnez <b>${me.net}</b> !` : me.net < 0 ? `Vous perdez ${-me.net}.` : 'Manche suivante…';
+  if (me?.sideRes?.length && ['play', 'insurance', 'reveal', 'payout'].includes(S.phase)) info += `<br><small>${me.sideRes.map(esc).join(' · ')}</small>`;
+  if (S.count) info += `<br><small style="color:#a5f3fc">🧮 Compte Hi-Lo : ${S.count.run >= 0 ? '+' : ''}${S.count.run} · compte réel ${S.count.true >= 0 ? '+' : ''}${S.count.true} ${S.count.true >= 2 ? '→ misez plus !' : S.count.true <= -1 ? '→ misez le minimum' : ''}</small>`;
   const key = info + body + S.phase + S.turn + S.hand + (S.phase === 'bet' ? '' : S.left > 0);
   if (key === lastKey) return; lastKey = key;
   ui.ctrl.innerHTML = `<div class="bj-info">${info}</div>${timerBar}${body}<label style="font-size:12px;color:#a8a29e;display:flex;gap:6px;align-items:center"><input type="checkbox" data-tips ${tips ? 'checked' : ''} style="width:auto"> Afficher les conseils de stratégie</label>`;
   ui.ctrl.querySelectorAll('[data-chip]').forEach(b => { b.onclick = () => api.send({ type: 'chip', n: +b.dataset.chip }); });
+  ui.ctrl.querySelectorAll('[data-side]').forEach(b => { b.onclick = () => api.send({ type: 'side', kind: b.dataset.side, n: 10 }); });
+  const FELT = { vert: null, bleu: ['#1d4ed8', '#1e3a8a', '#172554'], rouge: ['#b91c1c', '#7f1d1d', '#450a0a'], noir: ['#3f3f46', '#27272a', '#09090b'] }[S.felt];
+  if (FELT && ui.felt !== S.felt) { ui.felt = S.felt; sh.main.querySelector('.bj-table').style.background = `radial-gradient(ellipse at 50% 10%, ${FELT[0]} 0%, ${FELT[1]} 45%, ${FELT[2]} 100%)`; }
   ui.ctrl.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => { sfx.play('click'); api.send({ type: b.dataset.a }); }; });
   ui.ctrl.querySelector('[data-tips]').onchange = e => { tips = e.target.checked; localStorage.setItem('bj-tips', tips ? '1' : '0'); lastKey = ''; render(); };
 }
@@ -177,7 +186,7 @@ export default {
     sh = shell(r, api, { title: 'Blackjack', icon: '🂱' });
     const el = document.createElement('div'); el.className = 'bj';
     el.innerHTML = `<div class="bj-room"><div class="bj-table"><div class="bj-arc"></div><div class="bj-dealer"></div><div class="bj-shoe"></div><div class="bj-seats"></div></div><div class="bj-ctrl"></div></div>
-      <aside class="bj-side"><h4>Classement</h4><div class="bj-rank"></div><h4>Journal</h4><div class="bj-log"></div><h4>Discussion</h4></aside>`;
+      <aside class="bj-side"><h4>Classement</h4><div class="bj-rank"></div><h4>📜 Mes dernières manches</h4><div class="bj-hist" style="max-height:28%;overflow:auto;font-size:12px;display:flex;flex-direction:column;gap:5px"></div><h4>Journal</h4><div class="bj-log"></div><h4>Discussion</h4></aside>`;
     sh.main.appendChild(el);
     const q = s => el.querySelector(s);
     ui = { dealer: q('.bj-dealer'), shoe: q('.bj-shoe'), seats: q('.bj-seats'), arc: q('.bj-arc'), ctrl: q('.bj-ctrl'), rank: q('.bj-rank'), log: q('.bj-log') };

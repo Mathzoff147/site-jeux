@@ -12,6 +12,8 @@ const WEAPONS = {
   rifle:   { name: 'Fusil à impulsion', dmg: 20, head: 2,   rate: 100,  mag: 30, reload: 1600, pellets: 1, range: 200, spread: 0.012 },
   shotgun: { name: 'Fragmenteur',       dmg: 11, head: 1.5, rate: 850,  mag: 6,  reload: 2000, pellets: 9, range: 60,  spread: 0.085 },
   rail:    { name: 'Canon à rail',      dmg: 85, head: 2.5, rate: 1300, mag: 5,  reload: 2400, pellets: 1, range: 400, spread: 0.004 },
+  smg:     { name: 'Mitraillette',      dmg: 12, head: 1.8, rate: 65,   mag: 40, reload: 1400, pellets: 1, range: 110, spread: 0.03 },
+  rocket:  { name: 'Lance-plasma',      dmg: 75, head: 1,   rate: 1100, mag: 3,  reload: 2600, pellets: 1, range: 300, spread: 0.003, splash: 4.5 },
 };
 const AGENTS = {
   eclair:   { name: 'Éclair', icon: '⚡', color: '#facc15', ability: 'Ruée', desc: 'Fonce en avant à toute vitesse', cd: 9 },
@@ -86,14 +88,18 @@ function navPath(nav, from, to) {
 }
 
 // =====================================================================
+const GUNGAME = ['smg', 'rifle', 'shotgun', 'rocket', 'rail'];
+const AMODES = { ffa: 'Chacun pour soi', tdm: 'Match à mort en équipe', ctf: 'Capture du drapeau', koth: 'Roi de la colline', gungame: 'Course aux armes', instagib: 'Instagib (rail, un tir = un mort)' };
 module.exports = function makeFps(cfg) {
   const TICK = 20;
   const teams = cfg.mode === 'rounds';
+  const teamPlay = s => teams || s.amode === 'tdm' || s.amode === 'ctf'; // tir allié désactivé
+  const forcedWeapon = (s, p) => s.amode === 'gungame' ? GUNGAME[Math.min(p.gg || 0, GUNGAME.length - 1)] : s.amode === 'instagib' ? 'rail' : null;
 
   function fullAmmo() { return Object.fromEntries(Object.entries(WEAPONS).map(([k, w]) => [k, w.mag])); }
   function newPlayer(s, p, team) {
     return { id: p.id, name: p.name, color: p.color, bot: !!p.bot, team, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, hp: 100, armor: 0, alive: false, respawnAt: 0,
-      kills: 0, deaths: 0, streak: 0, assists: 0, weapon: p.bot ? U.pick(['rifle', 'rifle', 'shotgun', 'rail']) : 'rifle', ammo: fullAmmo(), reloadUntil: 0, lastShot: 0,
+      kills: 0, deaths: 0, streak: 0, assists: 0, weapon: p.bot ? U.pick(['rifle', 'rifle', 'shotgun', 'rail', 'smg', 'smg', 'rocket']) : 'rifle', ammo: fullAmmo(), reloadUntil: 0, lastShot: 0,
       spawnN: 0, corrN: 0, lastMove: 0, protectUntil: 0, ping: 80, hist: [], killer: null, agent: p.bot ? U.pick(Object.keys(AGENTS)) : null, abilityAt: 0, dashUntil: 0,
       ai: p.bot ? { path: null, pathT: 0, target: null, seenAt: 0, react: 0, strafe: 1, strafeT: 0, goal: null, jitter: 0 } : null };
   }
@@ -107,22 +113,33 @@ module.exports = function makeFps(cfg) {
   function spawn(s, p, now) {
     const sp = spawnPoint(s, p);
     Object.assign(p, { x: sp.x + (teams ? U.rand(-0.6, 0.6) : 0), z: sp.z + (teams ? U.rand(-0.6, 0.6) : 0), y: boxTop(s.map, sp.x, sp.z), yaw: sp.yaw ?? Math.atan2(sp.x, sp.z), pitch: 0, hp: 100, armor: teams ? 50 : 0, alive: true,
-      ammo: fullAmmo(), reloadUntil: 0, lastMove: now, protectUntil: now + (teams ? 0 : 1500), hist: [], killer: null, abilityAt: teams ? 0 : p.abilityAt });
+      ammo: fullAmmo(), reloadUntil: 0, lastMove: now, protectUntil: now + (teams ? 0 : 1500), hist: [], killer: null, abilityAt: teams ? 0 : p.abilityAt, nadesN: 2 });
+    const fw = forcedWeapon(s, p); if (fw) p.weapon = fw;
     if (p.ai) Object.assign(p.ai, { path: null, target: null, react: 0 });
     p.spawnN++;
   }
   function kill(s, victim, killer, weapon, head, ctx) {
-    victim.alive = false; victim.hp = 0; victim.deaths++; victim.streak = 0;
+    victim.alive = false; victim.hp = 0; victim.deaths++; victim.streak = 0; victim.quadUntil = 0;
     victim.respawnAt = Date.now() + (cfg.respawn ?? 3000);
     victim.killer = killer ? killer.id : null;
-    if (killer && killer !== victim) { killer.kills++; killer.streak++; if (!teams && killer.kills >= s.fragLimit) endMatch(s, ctx); }
+    if (victim.flag != null) dropFlag(s, victim, ctx);
+    if (killer && killer !== victim) {
+      killer.kills++; killer.streak++;
+      if (!teams) {
+        if (s.amode === 'tdm') { s.score[killer.team]++; if (s.score[killer.team] >= s.fragLimit) endMatch(s, ctx); }
+        else if (s.amode === 'gungame') { killer.ggk = (killer.ggk || 0) + 1; if (killer.ggk >= (killer.gg >= GUNGAME.length - 1 ? 1 : 2)) { killer.ggk = 0; killer.gg = (killer.gg || 0) + 1; if (killer.gg >= GUNGAME.length) { s.ggWinner = killer.id; endMatch(s, ctx); } else { killer.weapon = GUNGAME[killer.gg]; killer.ammo = fullAmmo(); killer.reloadUntil = 0; ctx.emit({ type: 'info', text: `🔫 ${killer.name} passe au ${WEAPONS[killer.weapon].name} (${killer.gg + 1}/${GUNGAME.length})` }); } } }
+        else if ((s.amode === 'ffa' || s.amode === 'instagib') && killer.kills >= s.fragLimit) endMatch(s, ctx);
+        streakReward(s, killer, ctx);
+      }
+    }
     else if (!teams) victim.kills = Math.max(0, victim.kills - 1);
     ctx.emit({ type: 'kill', killer: killer?.id || null, victim: victim.id, weapon, head, streak: killer?.streak || 0, x: victim.x, y: victim.y, z: victim.z });
   }
   function damage(s, victim, attacker, amount, weapon, head, ctx) {
     const now = Date.now();
     if (!victim.alive || now < victim.protectUntil) return false;
-    if (teams && attacker && attacker !== victim && attacker.team === victim.team) return false;
+    if (teamPlay(s) && attacker && attacker !== victim && attacker.team === victim.team) return false;
+    if (attacker && attacker !== victim) { victim.lastHitBy = attacker.id; attacker.dmgDone = (attacker.dmgDone || 0) + amount; }
     const absorbed = Math.min(victim.armor, Math.round(amount * 0.6));
     victim.armor -= absorbed; victim.hp -= amount - absorbed;
     if (attacker && victim.ai) { victim.ai.target = attacker.id; victim.ai.seenAt = now; }
@@ -133,14 +150,18 @@ module.exports = function makeFps(cfg) {
   function endMatch(s, ctx) {
     if (s.phase === 'end' || s.phase === 'over') return;
     if (teams) { s.phase = 'over'; s.over = true; s.winnerTeam = s.score[0] > s.score[1] ? 0 : 1; ctx.emit({ type: 'matchEnd', winnerTeam: s.winnerTeam }); return; }
-    s.phase = 'end'; s.restartAt = Date.now() + 12000; s.matchNo = (s.matchNo || 0) + 1;
-    const ranking = s.players.slice().sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
-    s.winner = ranking[0]?.id || null;
-    ctx.emit({ type: 'matchEnd', winner: s.winner });
+    s.phase = 'end'; s.restartAt = Date.now() + 14000; s.matchNo = (s.matchNo || 0) + 1;
+    const ranking = s.players.slice().sort((a, b) => s.amode === 'koth' ? (b.hill || 0) - (a.hill || 0) : s.amode === 'gungame' ? (b.gg || 0) - (a.gg || 0) || b.kills - a.kills : b.kills - a.kills || a.deaths - b.deaths);
+    s.winner = s.ggWinner || ranking[0]?.id || null;
+    s.winnerTeam = teamPlay(s) ? (s.score[0] === s.score[1] ? null : s.score[0] > s.score[1] ? 0 : 1) : null;
+    const mvp = s.players.slice().sort((a, b) => (b.kills * 100 + (b.dmgDone || 0) / 10 + (b.caps || 0) * 300 + (b.hill || 0) * 5) - (a.kills * 100 + (a.dmgDone || 0) / 10 + (a.caps || 0) * 300 + (a.hill || 0) * 5))[0];
+    s.mvp = mvp?.id || null;
+    ctx.emit({ type: 'matchEnd', winner: s.winner, winnerTeam: s.winnerTeam });
   }
   function restartFfa(s, ctx) {
-    s.phase = 'play'; s.endsAt = Date.now() + s.matchTime; s.winner = null;
-    for (const p of s.players) { p.kills = 0; p.deaths = 0; p.streak = 0; spawn(s, p, Date.now()); }
+    s.phase = 'play'; s.endsAt = Date.now() + s.matchTime; s.winner = null; s.winnerTeam = null; s.ggWinner = null; s.mvp = null; s.score = [0, 0]; s.drones = []; s.orbitals = [];
+    if (s.flags) s.flags.forEach(f => Object.assign(f, { x: f.hx, z: f.hz, carrier: null, home: true }));
+    for (const p of s.players) { Object.assign(p, { kills: 0, deaths: 0, streak: 0, gg: 0, ggk: 0, hill: 0, caps: 0, shots: 0, hits: 0, heads: 0, dmgDone: 0, flag: null, radarUntil: 0 }); spawn(s, p, Date.now()); }
     s.pickups.forEach(pk => { pk.active = true; });
     ctx.emit({ type: 'matchStart' });
   }
@@ -159,6 +180,55 @@ module.exports = function makeFps(cfg) {
     s.phase = 'post'; s.phaseEnd = Date.now() + 5000;
   }
 
+  // ---- séries d'éliminations ----
+  function streakReward(s, p, ctx) {
+    const now = Date.now();
+    if (p.streak === 3) { p.radarUntil = now + 10000; ctx.emit({ type: 'streak', id: p.id, name: p.name, kind: 'radar' }); }
+    if (p.streak === 5) { s.drones.push({ id: s.nid++, owner: p.id, until: now + 20000, cd: 0, x: p.x, y: p.y + 3.2, z: p.z }); ctx.emit({ type: 'streak', id: p.id, name: p.name, kind: 'drone' }); }
+    if (p.streak === 7) {
+      const d = [-Math.sin(p.yaw) * Math.cos(p.pitch), Math.sin(p.pitch), -Math.cos(p.yaw) * Math.cos(p.pitch)], o = [p.x, p.y + EYE, p.z];
+      const t = Math.min(rayWorld(s, o, d), 80), at = [o[0] + d[0] * t, 0, o[2] + d[2] * t];
+      s.orbitals.push({ x: at[0], z: at[2], at: now + 2200, owner: p.id }); ctx.emit({ type: 'streak', id: p.id, name: p.name, kind: 'orbital', x: at[0], z: at[2] });
+    }
+  }
+  // ---- capture du drapeau ----
+  function dropFlag(s, p, ctx) { const f = s.flags[p.flag]; if (!f) return; f.carrier = null; f.x = p.x; f.z = p.z; f.dropAt = Date.now(); p.flag = null; ctx.emit({ type: 'info', text: `🚩 Le drapeau ${f.team ? 'bleu' : 'rouge'} est tombé !` }); }
+  function modesTick(s, dt, ctx, now) {
+    if (s.phase !== 'play') return;
+    if (s.amode === 'ctf') for (const f of s.flags) {
+      if (f.carrier) { const c = s.players.find(q => q.id === f.carrier); if (!c || !c.alive) { if (c) dropFlag(s, c, ctx); else f.carrier = null; continue; } f.x = c.x; f.z = c.z; continue; }
+      if (!f.home && now - f.dropAt > 20000) { f.x = f.hx; f.z = f.hz; f.home = true; ctx.emit({ type: 'info', text: `🚩 Le drapeau ${f.team ? 'bleu' : 'rouge'} retourne à sa base` }); }
+      for (const p of s.players) {
+        if (!p.alive || Math.hypot(p.x - f.x, p.z - f.z) > 1.6 || p.y > 3) continue;
+        if (p.team !== f.team && p.flag == null) { f.carrier = p.id; f.home = false; p.flag = f.team; ctx.emit({ type: 'flag', kind: 'take', name: p.name, team: p.team }); break; }
+        if (p.team === f.team && !f.home) { f.x = f.hx; f.z = f.hz; f.home = true; ctx.emit({ type: 'flag', kind: 'return', name: p.name, team: p.team }); break; }
+        if (p.team === f.team && f.home && p.flag != null) { const ef = s.flags[p.flag]; ef.x = ef.hx; ef.z = ef.hz; ef.home = true; ef.carrier = null; p.flag = null; p.caps = (p.caps || 0) + 1; s.score[p.team]++; ctx.emit({ type: 'flag', kind: 'cap', name: p.name, team: p.team }); if (s.score[p.team] >= s.capLimit) endMatch(s, ctx); break; }
+      }
+    }
+    if (s.amode === 'koth') {
+      const H = s.hill, inside = s.players.filter(p => p.alive && Math.hypot(p.x - H.x, p.z - H.z) < H.r);
+      H.owner = inside.length === 1 ? inside[0].id : inside.length ? 'contest' : null;
+      if (inside.length === 1) { const p = inside[0]; p.hillAcc = (p.hillAcc || 0) + dt; if (p.hillAcc >= 1) { p.hillAcc -= 1; p.hill = (p.hill || 0) + 1; if (p.hill >= s.hillLimit) endMatch(s, ctx); } }
+      H.moveT -= dt; if (H.moveT <= 0) { const sp = U.pick(s.map.spawns); H.x = sp.x * 0.6; H.z = sp.z * 0.6; H.moveT = 60; ctx.emit({ type: 'info', text: '⛰️ La colline s’est déplacée !' }); }
+    }
+    // drones de série
+    for (const d of s.drones) {
+      const o = s.players.find(q => q.id === d.owner); if (!o || !o.alive || now > d.until) { d.done = true; continue; }
+      d.x += (o.x + 1.2 - d.x) * Math.min(1, dt * 4); d.z += (o.z + 1.2 - d.z) * Math.min(1, dt * 4); d.y = o.y + 3.2;
+      d.cd -= dt; if (d.cd > 0) continue;
+      const tgt = s.players.filter(q => q.alive && q !== o && !(teamPlay(s) && q.team === o.team) && Math.hypot(q.x - d.x, q.z - d.z) < 30 && los(s, [d.x, d.y, d.z], [q.x, q.y + 1.2, q.z])).sort((a, b) => Math.hypot(a.x - d.x, a.z - d.z) - Math.hypot(b.x - d.x, b.z - d.z))[0];
+      if (tgt) { d.cd = 0.35; damage(s, tgt, o, 9, 'drone', false, ctx); ctx.emit({ type: 'shot', by: 'drone' + d.id, w: 'smg', o: [d.x, d.y, d.z].map(U.r2), ends: [[U.r2(tgt.x), U.r2(tgt.y + 1.1), U.r2(tgt.z), 1]] }); }
+    }
+    s.drones = s.drones.filter(d => !d.done);
+    // frappes orbitales
+    for (const ob of s.orbitals) if (now >= ob.at) {
+      ob.done = true; const o = s.players.find(q => q.id === ob.owner);
+      ctx.emit({ type: 'boom', x: ob.x, y: 0.5, z: ob.z, big: true });
+      for (const q of s.players) { const d = Math.hypot(q.x - ob.x, q.z - ob.z); if (q.alive && d < 9) damage(s, q, o, Math.round(220 * (1 - d / 12)), 'orbital', false, ctx); }
+    }
+    s.orbitals = s.orbitals.filter(o => !o.done);
+  }
+
   function rewind(p, t) {
     const h = p.hist; if (!h.length) return p;
     for (let k = h.length - 1; k >= 0; k--) if (h[k].t <= t) { const a = h[k], b = h[k + 1]; if (!b) return a; const f = (t - a.t) / (b.t - a.t); return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f }; }
@@ -167,7 +237,8 @@ module.exports = function makeFps(cfg) {
   function shoot(s, p, o, dirs, ctx) {
     const now = Date.now(), w = WEAPONS[p.weapon];
     const t = p.bot ? now : now - Math.min(350, 100 + p.ping / 2);
-    const targets = s.players.filter(q => q.alive && q.id !== p.id && !(teams && q.team === p.team)).map(q => ({ q, pos: p.bot ? q : rewind(q, t) }));
+    const targets = s.players.filter(q => q.alive && q.id !== p.id && !(teamPlay(s) && q.team === p.team)).map(q => ({ q, pos: p.bot ? q : rewind(q, t) }));
+    p.shots = (p.shots || 0) + 1;
     const dmgBy = new Map(), ends = [];
     for (let d of dirs) {
       if (!Array.isArray(d) || d.length !== 3 || !d.every(Number.isFinite)) continue;
@@ -180,9 +251,19 @@ module.exports = function makeFps(cfg) {
         if (tb < best) { best = tb; hit = q; head = false; }
       }
       ends.push([U.r2(o[0] + d[0] * best), U.r2(o[1] + d[1] * best), U.r2(o[2] + d[2] * best), hit ? 1 : 0]);
-      if (hit) { const e = dmgBy.get(hit) || { dmg: 0, head: false }; e.dmg += w.dmg * (head ? w.head : 1) * s.dmgMul; e.head ||= head; dmgBy.set(hit, e); }
+      const quad = p.quadUntil > now ? 3 : 1;
+      if (hit && !w.splash) { const e = dmgBy.get(hit) || { dmg: 0, head: false }; e.dmg += w.dmg * (head ? w.head : 1) * s.dmgMul * quad; e.head ||= head; dmgBy.set(hit, e); }
+      if (w.splash) { // explosion au point d'impact
+        const ex = [o[0] + d[0] * (best - 0.3), o[1] + d[1] * (best - 0.3), o[2] + d[2] * (best - 0.3)];
+        for (const q of s.players) {
+          if (!q.alive || (teamPlay(s) && q.team === p.team && q !== p)) continue;
+          const dist = Math.hypot(q.x - ex[0], q.y + 0.9 - ex[1], q.z - ex[2]); if (dist > w.splash) continue;
+          const e = dmgBy.get(q) || { dmg: 0, head: false }; e.dmg += w.dmg * (q === hit ? 1.2 : 1 - dist / w.splash * 0.6) * s.dmgMul * quad * (q === p ? 0.35 : 1); dmgBy.set(q, e);
+        }
+      }
     }
     ctx.emit({ type: 'shot', by: p.id, w: p.weapon, o: o.map(U.r2), ends });
+    if ([...dmgBy.keys()].some(q => q !== p)) { p.hits = (p.hits || 0) + 1; if ([...dmgBy.values()].some(e => e.head)) p.heads = (p.heads || 0) + 1; }
     for (const [q, e] of dmgBy) { const killed = damage(s, q, p, Math.round(e.dmg), p.weapon, e.head, ctx); if (!p.bot) ctx.emit({ type: 'hit', dmg: Math.round(e.dmg), head: e.head, kill: killed }, p.id); }
   }
   function canFire(s, p, now) { const w = WEAPONS[p.weapon]; return p.alive && !p.reloadUntil && p.ammo[p.weapon] > 0 && now - p.lastShot >= w.rate - 40 && (s.phase === 'play' || s.phase === 'live'); }
@@ -207,7 +288,7 @@ module.exports = function makeFps(cfg) {
     // cible visible la plus proche
     let tgt = null, best = 70;
     for (const q of s.players) {
-      if (!q.alive || q === p || (teams && q.team === p.team)) continue;
+      if (!q.alive || q === p || (teamPlay(s) && q.team === p.team)) continue;
       const d = Math.hypot(q.x - p.x, q.z - p.z);
       if (d < best && los(s, eye, [q.x, q.y + 1.2, q.z])) { best = d; tgt = q; }
     }
@@ -232,7 +313,7 @@ module.exports = function makeFps(cfg) {
       if (p.ammo[p.weapon] <= 0 && !p.reloadUntil) p.reloadUntil = now + WEAPONS[p.weapon].reload;
       // déplacement de combat
       ai.strafeT -= dt; if (ai.strafeT <= 0) { ai.strafe = U.chance(0.5) ? 1 : -1; ai.strafeT = U.rand(0.5, 1.5); }
-      const ideal = p.weapon === 'shotgun' ? 6 : p.weapon === 'rail' ? 30 : 15;
+      const ideal = p.weapon === 'shotgun' ? 6 : p.weapon === 'rail' ? 30 : p.weapon === 'smg' ? 9 : p.weapon === 'rocket' ? 18 : 15;
       const fw = d > ideal + 4 ? 1 : d < ideal - 4 ? -1 : 0;
       const yaw = Math.atan2(-dx, -dz), fx = -Math.sin(yaw), fz = -Math.cos(yaw);
       moveTo = { x: p.x + (fx * fw + fz * ai.strafe) * 3, z: p.z + (fz * fw - fx * ai.strafe) * 3, direct: true };
@@ -241,6 +322,8 @@ module.exports = function makeFps(cfg) {
       // objectif : zone (équipes) ou errance
       if (!ai.goal || Math.hypot(ai.goal.x - p.x, ai.goal.z - p.z) < 2 || U.chance(dt * 0.05)) {
         if (teams && s.map.zone) { const a = Math.random() * 6.28, r = Math.random() * s.map.zone.r; ai.goal = { x: s.map.zone.x + Math.cos(a) * r, z: s.map.zone.z + Math.sin(a) * r }; }
+        else if (s.amode === 'ctf' && s.flags) { const mine = s.flags[p.team], theirs = s.flags[1 - p.team]; const g = p.flag != null ? { x: mine.hx, z: mine.hz } : !mine.home && !mine.carrier ? mine : U.chance(0.6) ? theirs : (s.players.find(q => q.id === theirs.carrier) || theirs); ai.goal = { x: g.x, z: g.z }; }
+        else if (s.amode === 'koth' && s.hill && U.chance(0.7)) { const a = Math.random() * 6.28; ai.goal = { x: s.hill.x + Math.cos(a) * 3, z: s.hill.z + Math.sin(a) * 3 }; }
         else { const sp = U.pick(s.map.spawns); ai.goal = { x: sp.x, z: sp.z }; }
         ai.path = null;
       }
@@ -280,16 +363,22 @@ module.exports = function makeFps(cfg) {
         fragLimit: o.fragLimit || 25, matchTime: (o.time || 6) * 60000, endsAt: Date.now() + (o.time || 6) * 60000, winner: null, restartAt: 0,
         pickups: (map.pickups || []).map(pk => ({ ...pk, active: true, respawnAt: 0 })), dmgMul: o.dmg || 1, botSkill: { facile: 0.6, normal: 1, fort: 1.5 }[o.botLevel || 'normal'],
         score: [0, 0], round: 0, toWin: o.toWin || 5, buyTime: 8, roundTime: (o.roundTime || 100), capture: { team: null, k: 0 }, captureTime: 8, over: false };
-      players.forEach((p, i) => s.players.push(newPlayer(s, p, teams ? i % 2 : 0)));
+      s.amode = teams ? 'rounds' : (AMODES[o.amode] ? o.amode : 'ffa'); s.drones = []; s.orbitals = []; s.capLimit = o.capLimit || 3; s.hillLimit = o.hillLimit || 90;
+      const tp = teamPlay(s);
+      players.forEach((p, i) => s.players.push(newPlayer(s, p, teams || tp ? i % 2 : 0)));
+      if (s.amode === 'ctf') { const sp = s.map.spawns, pair = sp.flatMap(a => sp.map(b => [a, b])).sort((u, v) => Math.hypot(v[0].x - v[1].x, v[0].z - v[1].z) - Math.hypot(u[0].x - u[1].x, u[0].z - u[1].z))[0]; s.flags = pair.map((b, t) => ({ team: t, hx: b.x, hz: b.z, x: b.x, z: b.z, home: true, carrier: null })); }
+      if (s.amode === 'koth') s.hill = { x: 0, z: 0, r: 6, owner: null, moveT: 60 };
+      if (s.amode === 'instagib') s.dmgMul = 5;
       const size = teams ? Math.max(o.teamSize || 5, Math.ceil(players.length / 2)) : 0;
       let nb = 0;
       if (teams) { if (o.bots !== false) for (const t of [0, 1]) while (s.players.filter(p => p.team === t).length < size) s.players.push(newPlayer(s, { id: 'bot' + (nb), name: BOT_NAMES[nb++ % BOT_NAMES.length], color: '#94a3b8', bot: true }, t)); }
-      else for (let i = 0; i < (o.bots || 0); i++) s.players.push(newPlayer(s, { id: 'bot' + i, name: BOT_NAMES[i % BOT_NAMES.length], color: ['#94a3b8', '#a8a29e', '#9ca3af'][i % 3], bot: true }, 0));
+      else for (let i = 0; i < (o.bots || 0); i++) s.players.push(newPlayer(s, { id: 'bot' + i, name: BOT_NAMES[i % BOT_NAMES.length], color: ['#94a3b8', '#a8a29e', '#9ca3af'][i % 3], bot: true }, tp ? (players.length + i) % 2 : 0));
       if (teams) startRound(s, ctx); else for (const p of s.players) spawn(s, p, Date.now());
       return s;
     },
     onJoin(s, p, ctx) {
       let team = 0;
+      if (!teams && teamPlay(s)) team = s.players.filter(q => q.team === 0).length <= s.players.filter(q => q.team === 1).length ? 0 : 1;
       if (teams) { team = s.players.filter(q => q.team === 0).length <= s.players.filter(q => q.team === 1).length ? 0 : 1; const bot = s.players.find(q => q.bot && q.team === team); if (bot) s.players = s.players.filter(q => q !== bot); }
       const np = newPlayer(s, p, team); s.players.push(np);
       if (!teams || s.phase === 'buy') spawn(s, np, Date.now()); else { np.alive = false; np.respawnAt = Infinity; }
@@ -314,7 +403,12 @@ module.exports = function makeFps(cfg) {
           Object.assign(p, { x, y, z, yaw: +a.yaw, pitch: U.clamp(+a.pitch, -1.6, 1.6), lastMove: now });
           return;
         }
-        case 'weapon': if (WEAPONS[a.w] && a.w !== p.weapon) { p.weapon = a.w; p.reloadUntil = 0; } return;
+        case 'weapon': if (WEAPONS[a.w] && a.w !== p.weapon && !forcedWeapon(s, p)) { p.weapon = a.w; p.reloadUntil = 0; } return;
+        case 'nade': {
+          if (teams || !p.alive || !(p.nadesN > 0) || s.phase !== 'play') return;
+          p.nadesN--; const sp = 18, cp = Math.cos(p.pitch), fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+          s.nades.push({ id: s.nid++, x: p.x + fx, y: p.y + EYE, z: p.z + fz, vx: fx * cp * sp, vy: Math.sin(p.pitch) * sp + 4, vz: fz * cp * sp, t: 1.6, owner: p.id }); ctx.emit({ type: 'ability', id: p.id, agent: 'grenade', x: p.x, y: p.y, z: p.z }); return;
+        }
         case 'reload': { const w = WEAPONS[p.weapon]; if (p.alive && !p.reloadUntil && p.ammo[p.weapon] < w.mag) p.reloadUntil = now + w.reload - 80; return; }
         case 'ping': p.ping = U.clamp(+a.rtt || 80, 0, 400); ctx.emit({ type: 'pong', c: a.c }, id); return;
         case 'agent': if (teams && AGENTS[a.agent] && (s.phase === 'buy' || !p.agent)) p.agent = a.agent; return;
@@ -364,12 +458,15 @@ module.exports = function makeFps(cfg) {
           if (!pk.active || Math.hypot(p.x - pk.x, p.z - pk.z) > 1.4 || Math.abs(p.y - pk.y) > 2) continue;
           if (pk.type === 'health' && p.hp < 100) p.hp = Math.min(100, p.hp + 50);
           else if (pk.type === 'armor' && p.armor < 100) p.armor = Math.min(100, p.armor + 50);
+          else if (pk.type === 'quad') { p.quadUntil = now + 15000; ctx.emit({ type: 'info', text: `💥 ${p.name} a pris les DÉGÂTS ×3 !` }); }
+          else if (pk.type === 'mega') { p.hp = 150; p.armor = 100; }
           else continue;
-          pk.active = false; pk.respawnAt = now + 20000;
+          pk.active = false; pk.respawnAt = now + (pk.type === 'quad' || pk.type === 'mega' ? 45000 : 20000);
           ctx.emit({ type: 'pickup', id: pk.id, kind: pk.type }, p.id);
         }
       }
       for (const pk of s.pickups) if (!pk.active && now >= pk.respawnAt) pk.active = true;
+      if (!teams) modesTick(s, dt, ctx, now);
       // grenades
       for (const n of s.nades) {
         n.vy -= 22 * dt; n.x += n.vx * dt; n.y += n.vy * dt; n.z += n.vz * dt; n.t -= dt;
@@ -378,7 +475,7 @@ module.exports = function makeFps(cfg) {
         if (n.t <= 0) {
           n.done = true; ctx.emit({ type: 'boom', x: n.x, y: n.y, z: n.z });
           const owner = s.players.find(q => q.id === n.owner);
-          for (const q of s.players) { const d = Math.hypot(q.x - n.x, q.y + 1 - n.y, q.z - n.z); if (q.alive && d < 6 && los(s, [n.x, n.y + 0.3, n.z], [q.x, q.y + 1, q.z])) damage(s, q, owner, Math.round(95 * (1 - d / 6)), 'grenade', false, ctx); }
+          for (const q of s.players) { const d = Math.hypot(q.x - n.x, q.y + 1 - n.y, q.z - n.z); if (q.alive && d < 6 && !(teamPlay(s) && owner && q !== owner && q.team === owner.team) && los(s, [n.x, n.y + 0.3, n.z], [q.x, q.y + 1, q.z])) damage(s, q, owner, Math.round(95 * (1 - d / 6)), 'grenade', false, ctx); }
         }
       }
       s.nades = s.nades.filter(n => !n.done);
@@ -388,7 +485,7 @@ module.exports = function makeFps(cfg) {
     results(s) {
       const key = teams ? (s.over ? 'over' : null) : (s.phase === 'end' ? 'm' + s.matchNo : null);
       if (!key) return null;
-      const players = teams ? s.players.map(p => ({ id: p.id, place: p.team === s.winnerTeam ? 1 : 2, win: p.team === s.winnerTeam, score: `${p.kills}/${p.deaths}` }))
+      const players = teams || teamPlay(s) ? s.players.map(p => ({ id: p.id, place: p.team === s.winnerTeam ? 1 : 2, win: p.team === s.winnerTeam, score: `${p.kills}/${p.deaths}` }))
         : U.rank(s.players.map(p => ({ id: p.id, score: p.kills, win: p.id === s.winner })));
       return { key, players, records: s.players.map(p => ({ id: p.id, key: (cfg.id) + ':kills', value: p.kills })) };
     },
@@ -396,20 +493,23 @@ module.exports = function makeFps(cfg) {
       const me = s.players.find(p => p.id === id), now = Date.now();
       const left = teams ? Math.max(0, (s.phaseEnd || 0) - now) : Math.max(0, (s.phase === 'play' ? s.endsAt : s.restartAt) - now);
       return {
+        amode: s.amode, amodeName: AMODES[s.amode], flags: s.flags?.map(f => ({ team: f.team, x: U.r2(f.x), z: U.r2(f.z), hx: f.hx, hz: f.hz, home: f.home, carrier: f.carrier })), hill: s.hill && { x: s.hill.x, z: s.hill.z, r: s.hill.r, owner: s.hill.owner }, capLimit: s.capLimit, hillLimit: s.hillLimit, mvp: s.mvp, gungame: s.amode === 'gungame' ? GUNGAME : null,
+        drones: (s.drones || []).map(d => [d.id, U.r2(d.x), U.r2(d.y), U.r2(d.z)]), orbitals: (s.orbitals || []).map(o => [U.r2(o.x), U.r2(o.z), Math.max(0, o.at - now)]),
         mode: cfg.mode, phase: s.phase, left, fragLimit: s.fragLimit, winner: s.winner, score: s.score, round: s.round, toWin: s.toWin, over: s.over, winnerTeam: s.winnerTeam,
         capture: s.capture, lastRound: s.lastRound,
-        players: s.players.map(p => ({ id: p.id, name: p.name, color: p.color, team: p.team, bot: p.bot, alive: p.alive, kills: p.kills, deaths: p.deaths, ping: p.bot ? 0 : p.ping, weapon: p.weapon, agent: p.agent, hp: teams && me && p.team === me.team ? p.hp : undefined,
-          revealed: teams && me && p.team !== me.team && s.reveal[p.team] > now,
+        players: s.players.map(p => ({ id: p.id, name: p.name, color: p.color, team: p.team, bot: p.bot, alive: p.alive, kills: p.kills, deaths: p.deaths, ping: p.bot ? 0 : p.ping, weapon: p.weapon, agent: p.agent, quad: p.quadUntil > Date.now(), hp: teams && me && p.team === me.team ? p.hp : undefined,
+          revealed: (teams && me && p.team !== me.team && s.reveal[p.team] > now) || (!teams && me && p !== me && me.radarUntil > now && !(teamPlay(s) && p.team === me.team)),
+          gg: p.gg || 0, hill: p.hill || 0, caps: p.caps || 0, flag: p.flag ?? null, streak: p.streak, acc: p.shots ? Math.round((p.hits || 0) / p.shots * 100) : 0, heads: p.heads || 0, dmg: Math.round(p.dmgDone || 0),
           x: U.r2(p.x), y: U.r2(p.y), z: U.r2(p.z), yaw: U.r2(p.yaw), pitch: U.r2(p.pitch) })),
         pickups: s.pickups.filter(pk => pk.active).map(pk => pk.id),
         walls: s.walls.map(w => ({ id: w.id, x: w.x, z: w.z, w: w.w, h: w.h, d: w.d, team: w.team })),
         nades: s.nades.map(n => [n.id, U.r2(n.x), U.r2(n.y), U.r2(n.z)]),
-        me: me && { hp: me.hp, armor: me.armor, ammo: me.ammo, reloading: !!me.reloadUntil, spawnN: me.spawnN, corrN: me.corrN, team: me.team, agent: me.agent,
+        me: me && { nades: me.nadesN ?? 0, radar: me.radarUntil > now, weapon: me.weapon, hp: me.hp, armor: me.armor, ammo: me.ammo, reloading: !!me.reloadUntil, spawnN: me.spawnN, corrN: me.corrN, team: me.team, agent: me.agent,
           x: me.x, y: me.y, z: me.z, yaw: me.yaw, killer: me.killer, respawnIn: me.alive ? 0 : Math.max(0, Math.min(99999, me.respawnAt - now)), protected: now < me.protectUntil,
           abilityIn: Math.max(0, me.abilityAt - now), dash: me.dashUntil > now },
       };
     },
-    staticData(s) { return { map: s.map, weapons: WEAPONS, agents: AGENTS, eye: EYE, radius: RADIUS, height: HEIGHT, mode: cfg.mode, theme: cfg.theme || 'neon' }; },
+    staticData(s) { return { map: s.map, weapons: WEAPONS, agents: AGENTS, eye: EYE, radius: RADIUS, height: HEIGHT, mode: cfg.mode, theme: s.map.theme || cfg.theme || 'neon' }; },
   };
 };
 module.exports.WEAPONS = WEAPONS;

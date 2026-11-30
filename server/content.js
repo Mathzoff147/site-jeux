@@ -6,10 +6,10 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const hashStr = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
 const GAMES = { cards: 'Couleurs Express', empire: 'Empire Immobilier', impostor: 'Imposteur', chess: 'Échecs', fallrace: 'Fall Race', royale: 'Mini Battle Royale', tactical: 'Tactical Strike',
-  draw: 'Draw & Guess', blocks: 'Block World', quest: 'Fantasy Quest', carball: 'Car Football', zombie: 'Zombie Survival', poker: 'Poker Hold’em', blackjack: 'Blackjack', kart: 'Kart Racing', towers: 'Tower Defense', arena: 'Arène Néon' };
-const CATEGORY = { cards: 'cartes', empire: 'cartes', poker: 'cartes', blackjack: 'cartes', impostor: 'fete', draw: 'fete', chess: 'reflexion', towers: 'reflexion', fallrace: 'course', kart: 'course',
-  royale: 'action', tactical: 'action', zombie: 'action', arena: 'action', blocks: 'monde', quest: 'monde', carball: 'sport' };
-const RANKED = ['chess', 'cards', 'poker', 'blackjack', 'carball', 'tactical', 'royale', 'kart', 'fallrace', 'arena', 'impostor', 'draw', 'empire'];
+  draw: 'Draw & Guess', quest: 'Fantasy Quest', zombie: 'Zombie Survival', poker: 'Poker Hold’em', blackjack: 'Blackjack', towers: 'Tower Defense', arena: 'Arène Néon' };
+const CATEGORY = { cards: 'cartes', empire: 'cartes', poker: 'cartes', blackjack: 'cartes', impostor: 'fete', draw: 'fete', chess: 'reflexion', towers: 'reflexion', fallrace: 'course',
+  royale: 'action', tactical: 'action', zombie: 'action', arena: 'action', quest: 'monde' };
+const RANKED = ['chess', 'cards', 'poker', 'blackjack', 'tactical', 'royale', 'fallrace', 'arena', 'impostor', 'draw', 'empire'];
 
 const RANKS = [
   { id: 'bronze', name: 'Bronze', icon: '🥉', min: 0, color: '#b45309', reward: 100 },
@@ -36,7 +36,7 @@ const ITEMS = [
   ...[['gold', 'Pseudo doré', '#fbbf24', 600], ['cyan', 'Pseudo cyan', '#22d3ee', 400], ['pink', 'Pseudo rose', '#f472b6', 400], ['lime', 'Pseudo citron', '#a3e635', 400], ['red', 'Pseudo rubis', '#f87171', 400]]
     .map(([id, name, value, price]) => ({ id: 'name_' + id, slot: 'namecolor', name, value, price, icon: '✒️' })),
   // titres
-  ...[['rookie', 'Le Débutant', 50], ['strategist', 'Le Stratège', 300], ['sniper', 'L’Œil de lynx', 400], ['lucky', 'Main chanceuse', 400], ['pilot', 'As du volant', 400], ['legend', 'La Légende', 3000, 25], ['zombie', 'Chasseur de zombies', 500], ['artist', 'L’Artiste', 300], ['king', 'Roi de la salle', 5000, 40]]
+  ...[['rookie', 'Le Débutant', 50], ['strategist', 'Le Stratège', 300], ['sniper', 'L’Œil de lynx', 400], ['lucky', 'Main chanceuse', 400], ['pilot', 'Roi de la course', 400], ['legend', 'La Légende', 3000, 25], ['zombie', 'Chasseur de zombies', 500], ['artist', 'L’Artiste', 300], ['king', 'Roi de la salle', 5000, 40]]
     .map(([id, name, price, level]) => ({ id: 'title_' + id, slot: 'title', name, price, level, icon: '🏷️' })),
   // avatars premium
   ...[['dragon', '🐲', 300], ['unicorn', '🦄', 300], ['ninja', '🥷', 300], ['crown', '👑', 1000, 12], ['alien', '👽', 250], ['wizard', '🧙‍♂️', 300], ['vampire', '🧛', 300], ['robot', '🦾', 400], ['ghost', '👻', 200], ['phoenix', '🐦‍🔥', 1500, 18]]
@@ -54,9 +54,7 @@ const REC = {
   'tactical:kills': ['Tactical Strike', 'Éliminations en un match', 'max', v => `${v} élim.`],
   'blackjack:chips': ['Blackjack', 'Jetons en fin de partie', 'max', v => `🪙 ${v}`],
   'poker:chips': ['Poker Hold’em', 'Plus gros tapis', 'max', v => `🪙 ${v}`],
-  'carball:goals': ['Car Football', 'Buts en un match', 'max', v => `${v} ⚽`],
   'quest:level': ['Fantasy Quest', 'Niveau du héros', 'max', v => `Niveau ${v}`],
-  'blocks:placed': ['Block World', 'Blocs posés en une session', 'max', v => `${v} blocs`],
   'draw:score': ['Draw & Guess', 'Points en une partie', 'max', v => `${v} pts`],
   'impostor:score': ['Imposteur', 'Points en une partie', 'max', v => `${v} pts`],
   'empire:worth': ['Empire Immobilier', 'Patrimoine final', 'max', v => `${v} €`],
@@ -64,7 +62,6 @@ const REC = {
 };
 const fmtTime = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '0')}`;
 function recordInfo(key) {
-  if (key.startsWith('kart:time:')) { const t = key.split(':')[2]; return { game: 'Kart Racing', label: `Meilleur temps — ${{ prairie: 'Prairie verte', desert: 'Canyon du désert', neige: 'Sommet enneigé', volcan: 'Volcan' }[t] || t}`, dir: 'min', fmt: fmtTime }; }
   const r = REC[key] || [key, key, 'max', String];
   return { game: r[0], label: r[1], dir: r[2], fmt: r[3] };
 }
@@ -100,16 +97,18 @@ const ACHIEVEMENTS = [
   { id: 'royale_win', icon: '🪂', name: 'Dernier debout', desc: 'Gagner une Battle Royale', coins: 150, test: f => f.lastGame === 'royale' && f.lastWin },
   { id: 'crown', icon: '👑', name: 'Couronné', desc: 'Gagner une finale de Fall Race', coins: 150, test: f => f.lastGame === 'fallrace' && f.lastWin },
   { id: 'blackjack_5k', icon: '🎰', name: 'Fait sauter la banque', desc: 'Finir une partie de Blackjack avec 5 000 jetons', coins: 300, test: f => f.record?.key === 'blackjack:chips' && f.record.value >= 5000 },
-  { id: 'hattrick', icon: '⚽', name: 'Coup du chapeau', desc: 'Marquer 3 buts en un match de Car Football', coins: 150, test: f => f.record?.key === 'carball:goals' && f.record.value >= 3 },
   { id: 'dragon', icon: '🐉', name: 'Tueur de dragon', desc: 'Atteindre le niveau 12 dans Fantasy Quest', coins: 400, test: f => f.record?.key === 'quest:level' && f.record.value >= 12 },
-  { id: 'builder', icon: '🧱', name: 'Bâtisseur', desc: 'Poser 500 blocs en une session de Block World', coins: 200, test: f => f.record?.key === 'blocks:placed' && f.record.value >= 500 },
+  { id: 'quest_18', icon: '👑', name: 'Héros légendaire', desc: 'Atteindre le niveau 18 dans Fantasy Quest', coins: 800, test: f => f.record?.key === 'quest:level' && f.record.value >= 18 },
+  { id: 'empire_10k', icon: '🏙️', name: 'Magnat', desc: 'Finir une partie d’Empire Immobilier avec 10 000 € de patrimoine', coins: 300, test: f => f.record?.key === 'empire:worth' && f.record.value >= 10000 },
+  { id: 'poker_10k', icon: '🦈', name: 'Requin des tables', desc: 'Finir une partie de Poker avec 10 000 jetons', coins: 300, test: f => f.record?.key === 'poker:chips' && f.record.value >= 10000 },
+  { id: 'towers_50', icon: '🗿', name: 'Mur infranchissable', desc: 'Tenir 50 vagues au Tower Defense', coins: 900, test: f => f.record?.key === 'towers:wave' && f.record.value >= 50 },
   { id: 'podium', icon: '🎖️', name: 'Sur le podium', desc: 'Finir dans le top 3 d’un tournoi', coins: 0 },
   { id: 'champion', icon: '🏅', name: 'Champion de tournoi', desc: 'Gagner un tournoi', coins: 0 },
 ];
 
 // ---------------- Défis quotidiens ----------------
 function challengesFor(day) {
-  const h = hashStr(day), games = Object.keys(GAMES).filter(g => !['blocks', 'quest'].includes(g)), gameOfDay = games[h % games.length];
+  const h = hashStr(day), games = Object.keys(GAMES).filter(g => g !== 'quest'), gameOfDay = games[h % games.length];
   const pool = [
     { id: 'play3', name: 'Jouer 3 parties', goal: 3, coins: 80, xp: 60, test: () => 1 },
     { id: 'play5', name: 'Jouer 5 parties', goal: 5, coins: 120, xp: 100, test: () => 1 },
@@ -128,8 +127,8 @@ function challengesFor(day) {
 }
 
 // ---------------- Tournois (calendrier automatique) ----------------
-const WEEKLY = ['zombie:wave', 'kart:time:prairie', 'royale:kills', 'blackjack:chips', 'towers:wave', 'arena:kills', 'carball:goals', 'kart:time:volcan'];
-const DAILY = ['royale:kills', 'blackjack:chips', 'zombie:wave', 'kart:time:desert', 'carball:goals', 'tactical:kills', 'draw:score'];
+const WEEKLY = ['zombie:wave', 'royale:kills', 'blackjack:chips', 'towers:wave', 'arena:kills', 'quest:level', 'fallrace:crowns', 'tactical:kills'];
+const DAILY = ['royale:kills', 'blackjack:chips', 'zombie:wave', 'poker:chips', 'arena:kills', 'tactical:kills', 'draw:score', 'towers:wave', 'empire:worth', 'impostor:score'];
 function weekStart(d) { const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x; }
 function tourAt(kind, start) {
   const days = kind === 'week' ? 7 : 1, end = new Date(start.getTime() + days * 864e5), idx = Math.floor(start.getTime() / (days * 864e5));
@@ -146,10 +145,11 @@ function pastTournaments(k) {
 }
 
 const NEWS = [
+  { date: '2026-11-30', tag: 'Énorme mise à jour', title: 'Héros sauvegardés, donjon, classes de survivant et modes d’arène', text: 'Fantasy Quest sauvegarde votre héros dans votre compte (équipement à raretés, talents, cheval, téléporteurs, Donjon des Ombres, invasions et nuits dangereuses). Zombie Survival gagne 5 classes, un labo d’améliorations permanentes, des objectifs, des coffres, des voitures et le mode Horde. L’Arène propose 6 modes (équipes, capture du drapeau, roi de la colline, course aux armes, instagib), des grenades, le double saut et des séries d’éliminations. Et aussi : héros au Tower Defense, coffres et buggys en Battle Royale, puzzles d’échecs, historiques au Poker et au Blackjack.' },
+  { date: '2026-11-30', tag: 'Grande mise à jour', title: 'Nouveau site et 14 jeux améliorés', text: 'Le site fait peau neuve : vitrine animée, illustrations pour chaque jeu, nouveau thème. Tous les jeux ont été améliorés : nouvelles cartes, armes, boss, atouts et graphismes. Block World, Car Football et Kart Racing quittent la salle.' },
   { date: '2026-11-26', tag: 'Nouveauté', title: 'Comptes joueurs, progression et classements !', text: 'Créez un compte pour sauvegarder vos records, gagner de l’XP et des pièces, débloquer des succès, ajouter des amis et grimper dans les classements. Les parties classées et les tournois sont ouverts !' },
   { date: '2026-11-26', tag: 'Nouveau jeu', title: 'Blackjack débarque', text: 'Jusqu’à 7 joueurs contre le croupier, avec doubler, séparer, assurance et un conseil de stratégie intégré.' },
-  { date: '2026-11-25', tag: 'Mise à jour', title: '16 jeux disponibles', text: 'Fall Race, Battle Royale, Tactical Strike, Block World, Fantasy Quest, Car Football, Kart Racing, Tower Defense… et bien d’autres. L’hôte peut régler chaque partie avant de la lancer.' },
-  { date: '2026-11-25', tag: 'Boutique', title: 'Cosmétiques et cadres', text: 'Dépensez vos pièces en couleurs de personnage, cadres d’avatar, titres et avatars exclusifs. Certains objets demandent un niveau minimum !' },
+    { date: '2026-11-25', tag: 'Boutique', title: 'Cosmétiques et cadres', text: 'Dépensez vos pièces en couleurs de personnage, cadres d’avatar, titres et avatars exclusifs. Certains objets demandent un niveau minimum !' },
 ];
 const FAQ = [
   ['Faut-il un compte pour jouer ?', 'Non : vous pouvez jouer en invité. Mais sans compte, vos records, votre XP, vos pièces et vos succès ne sont pas sauvegardés.'],

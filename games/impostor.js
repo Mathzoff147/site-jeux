@@ -4,7 +4,7 @@
 //  Chacun donne un indice, on discute, on vote. Démasquez-le !
 // =====================================================================
 const U = require('./lib/util');
-const { CATS, PAIRS, ALL, norm, lev } = require('./lib/words');
+const { CATS, PAIRS, ALL, LABELS, norm, lev } = require('./lib/words');
 
 const log = (s, m) => { s.log.push(m); if (s.log.length > 80) s.log.shift(); };
 const alive = s => s.players.filter(p => !p.gone);
@@ -15,9 +15,11 @@ function newRound(s) {
   const nImp = Math.min(s.impostors, Math.max(1, Math.floor((ps.length - 1) / 2)));
   const imps = new Set(U.shuffle(ps.map(p => p.id)).slice(0, nImp));
   let word, fake = null;
-  if (s.mode === 'pair') { const pair = U.shuffle(U.pick(PAIRS).slice()); word = pair[0]; fake = pair[1]; }
+  if (s.mode === 'pair' || s.mode === 'mixte') { const pair = U.shuffle(U.pick(PAIRS).slice()); word = pair[0]; fake = pair[1]; }
   else word = U.pick(s.category === 'mix' ? ALL : CATS[s.category]);
   s.word = word; s.fake = fake;
+  s.white = null;
+  if (s.mode === 'mixte' && ps.length >= 5) { const w = U.pick(ps.filter(p => !imps.has(p.id))); s.white = w.id; imps.add(w.id); }
   for (const p of ps) { p.imp = imps.has(p.id); p.clues = []; p.vote = null; }
   s.order = U.shuffle(ps.map(p => p.id));
   s.clueRound = 1; s.clueTurn = 0;
@@ -44,7 +46,7 @@ function countVotes(s) {
   s.tally = tally;
   s.result = { accused, caught, imps: imps.map(p => p.id), word: s.word, fake: s.fake, tie: top.length > 1 };
   const accName = accused ? s.players.find(p => p.id === accused)?.name : null;
-  if (caught && s.mode === 'blank') { s.phase = 'guess'; s.until = Date.now() + 25000; log(s, `🎯 ${accName} était bien l'imposteur ! Dernière chance : il peut deviner le mot.`); return; }
+  if (caught && (s.mode === 'blank' || accused === s.white)) { s.phase = 'guess'; s.until = Date.now() + 25000; log(s, `🎯 ${accName} était bien l'imposteur ! Dernière chance : il peut deviner le mot.`); return; }
   scoreRound(s, caught, false);
   log(s, caught ? `🎯 ${accName} était l'imposteur !` : accused ? `😱 ${accName} était innocent… l'imposteur gagne !` : '🤷 Égalité : personne n’est éliminé, l’imposteur gagne !');
 }
@@ -66,10 +68,12 @@ module.exports = {
   rules: `<ul><li>Chaque joueur reçoit le <b>mot secret</b>, sauf l’<b>imposteur</b> qui ne le connaît pas (ou reçoit un mot voisin).</li>
     <li>Chacun son tour, donnez <b>un indice</b> : assez précis pour prouver que vous savez, assez vague pour ne pas aider l’imposteur.</li>
     <li>Débattez, puis <b>votez</b> contre le suspect.</li>
-    <li>Imposteur démasqué : +2 pour l’équipe. Il s’en sort (ou devine le mot) : +3 pour lui.</li></ul>`,
+    <li>Imposteur démasqué : +2 pour l’équipe. Il s’en sort (ou devine le mot) : +3 pour lui.</li>
+    <li><b>Mode mixte</b> : des imposteurs avec un mot voisin… et un <b>Mister White</b> sans aucun mot !</li>
+    <li>16 thèmes et plus de 450 mots.</li></ul>`,
   settings: [
-    { key: 'mode', label: 'Mode', type: 'select', default: 'blank', options: [{ v: 'blank', l: 'Imposteur sans mot' }, { v: 'pair', l: 'Mot voisin (il ne sait pas qu’il est imposteur)' }] },
-    { key: 'category', label: 'Thème des mots', type: 'select', default: 'mix', options: [{ v: 'mix', l: 'Tout' }, { v: 'animaux', l: 'Animaux' }, { v: 'nourriture', l: 'Nourriture' }, { v: 'objets', l: 'Objets' }, { v: 'lieux', l: 'Lieux' }, { v: 'metiers', l: 'Métiers' }], help: 'Ignoré en mode « mot voisin ».' },
+    { key: 'mode', label: 'Mode', type: 'select', default: 'blank', options: [{ v: 'blank', l: 'Imposteur sans mot' }, { v: 'pair', l: 'Mot voisin (il ne sait pas qu’il est imposteur)' }, { v: 'mixte', l: 'Mixte : mot voisin + Mister White (5 joueurs et +)' }] },
+    { key: 'category', label: 'Thème des mots', type: 'select', default: 'mix', options: Object.entries(LABELS).map(([v, l]) => ({ v, l })), help: 'Ignoré en mode « mot voisin ».' },
     { key: 'impostors', label: 'Imposteurs', type: 'select', default: 1, options: [{ v: 1, l: '1' }, { v: 2, l: '2' }] },
     { key: 'rounds', label: 'Manches', type: 'select', default: 5, options: [{ v: 3, l: '3' }, { v: 5, l: '5' }, { v: 8, l: '8' }] },
     { key: 'clueRounds', label: 'Tours d’indices', type: 'select', default: 2, options: [{ v: 1, l: '1' }, { v: 2, l: '2' }, { v: 3, l: '3' }] },
@@ -151,7 +155,7 @@ module.exports = {
     const showAll = s.phase === 'result' || s.phase === 'over' || s.phase === 'guess';
     let secret = null;
     if (me && !me.gone) {
-      if (s.mode === 'blank') secret = me.imp ? { imp: true } : { word: s.word };
+      if (s.mode === 'blank' || me.id === s.white) secret = me.imp ? { imp: true, white: me.id === s.white } : { word: s.word };
       else secret = { word: me.imp ? s.fake : s.word }; // en mode voisin, l'imposteur ne sait pas qu'il l'est
     }
     return {

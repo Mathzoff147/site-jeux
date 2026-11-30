@@ -35,7 +35,13 @@ function renderFloor() {
   g.font = '800 64px Space Grotesk'; g.textAlign = 'center'; g.fillStyle = '#be185d'; g.fillText('ARRIVÉE', WIDTH / 2, C.finish - 120);
   // trous (vide)
   for (const v of C.voids) { g.clearRect(v.x - 1, v.y, v.w + 2, v.h); }
-  for (const b of C.belts) { g.fillStyle = '#475569'; g.fillRect(b.x, b.y, b.w, b.h); g.strokeStyle = '#94a3b8'; g.lineWidth = 3; for (let x = b.x + 20; x < b.x + b.w; x += 60) for (let y = b.y + 20; y < b.y + b.h; y += 40) { g.beginPath(); g.moveTo(x - 10, y - 8); g.lineTo(x, y + 2); g.lineTo(x + 10, y - 8); g.stroke(); } }
+  for (const b of C.belts) {
+    const turbo = b.vy < 0;
+    if (turbo) { const gr = g.createLinearGradient(0, b.y + b.h, 0, b.y); gr.addColorStop(0, '#16a34a'); gr.addColorStop(1, '#facc15'); g.fillStyle = gr; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 18); g.fill(); }
+    else { g.fillStyle = '#475569'; g.fillRect(b.x, b.y, b.w, b.h); }
+    g.strokeStyle = turbo ? 'rgba(255,255,255,.85)' : '#94a3b8'; g.lineWidth = turbo ? 5 : 3;
+    for (let x = b.x + 30; x < b.x + b.w; x += 60) for (let y = b.y + 22; y < b.y + b.h; y += 40) { g.beginPath(); if (turbo) { g.moveTo(x - 12, y + 6); g.lineTo(x, y - 6); g.lineTo(x + 12, y + 6); } else { g.moveTo(x - 10, y - 8); g.lineTo(x, y + 2); g.lineTo(x + 10, y - 8); } g.stroke(); }
+  }
   for (const z of C.slime) { g.fillStyle = 'rgba(132,204,22,.75)'; g.beginPath(); g.roundRect(z.x, z.y, z.w, z.h, 30); g.fill(); }
   for (const w of C.walls) if (w.h < 1000) { D.rrect(g, w.x, w.y, w.w, w.h, 6, '#7c3aed', '#4c1d95', 2); }
   // points de passage
@@ -86,10 +92,14 @@ function frame(dt, now) {
   C.doors.forEach((d, i) => { if (dyn.doors[i]) { D.rrect(g, d.x, d.y + d.h - 6, d.w, 6, 3, '#a16207'); return; } D.rrect(g, d.x, d.y, d.w, d.h, 8, '#fde047', '#a16207', 3); D.text(g, '?', d.x + d.w / 2, d.y + d.h / 2, { size: 20, color: '#a16207', stroke: false }); });
   // pousseurs
   C.pushers.forEach((p, i) => { const x = dyn.pushers[i]; for (const [x0, w] of [[-10, x + 10], [x + p.gap, WIDTH - x - p.gap + 10]]) { D.rrect(g, x0 + 6, p.y + 10, w, p.h, 10, 'rgba(0,0,0,.2)'); D.rrect(g, x0, p.y, w, p.h, 10, '#ef4444', '#991b1b', 3); g.fillStyle = 'rgba(255,255,255,.3)'; for (let k = x0 + 10; k < x0 + w - 20; k += 40) g.fillRect(k, p.y + 8, 20, 8); } });
+  // dalles qui s'effondrent
+  (C.tiles || []).forEach((ti, i) => { const st = dyn.tiles?.[i] || 0; if (st === 2) return; const sh = st === 1 ? Math.sin(t * 60 + i) * 3 : 0; D.rrect(g, ti.x + 5, ti.y + 9, ti.w, ti.h, 12, 'rgba(0,0,0,.18)'); D.rrect(g, ti.x + sh, ti.y, ti.w, ti.h, 12, st === 1 ? '#fca5a5' : '#93c5fd', st === 1 ? '#dc2626' : '#2563eb', 3); D.rrect(g, ti.x + sh + 10, ti.y + 8, ti.w - 20, 10, 5, 'rgba(255,255,255,.45)'); if (st === 1) { g.strokeStyle = '#7f1d1d'; g.lineWidth = 2; g.beginPath(); g.moveTo(ti.x + sh + 20, ti.y + 20); g.lineTo(ti.x + sh + ti.w / 2, ti.y + ti.h / 2); g.lineTo(ti.x + sh + ti.w - 25, ti.y + ti.h - 15); g.stroke(); } });
   // bumpers
   C.bumpers.forEach((b, i) => { const k = dyn.bumps[i] ? 1.18 : 1; D.shadow(g, b.x + 4, b.y + 8, b.r, b.r * 0.5); D.circle(g, b.x, b.y, b.r * k, '#ec4899', '#9d174d', 4); D.circle(g, b.x, b.y, b.r * 0.55 * k, '#f9a8d4'); D.circle(g, b.x - b.r * 0.25, b.y - b.r * 0.25, b.r * 0.18, 'rgba(255,255,255,.7)'); });
   // personnages (triés par profondeur)
   for (const r of rs.filter(r => !r.out && !r.fall).sort((a, b) => a.y - b.y)) drawBean(g, r, t);
+  // boules géantes
+  (C.balls || []).forEach((b, i) => { const y = dyn.balls?.[i] ?? 0; D.shadow(g, b.x + 8, y + b.r * 0.7, b.r, b.r * 0.45, 0.3); g.save(); g.translate(b.x, y); g.rotate(y / b.r); D.circle(g, 0, 0, b.r, '#f97316', '#7c2d12', 4); for (let k = 0; k < 6; k++) { g.rotate(Math.PI / 3); D.circle(g, b.r * 0.55, 0, b.r * 0.16, '#fdba74'); } g.restore(); D.circle(g, b.x - b.r * 0.3, y - b.r * 0.35, b.r * 0.2, 'rgba(255,255,255,.5)'); });
   // barres tournantes (au-dessus : elles sont hautes)
   C.sweepers.forEach((sw, i) => { const a = dyn.sweepers[i]; g.save(); g.translate(sw.x, sw.y); g.rotate(a); D.rrect(g, -sw.len + 6, -6, sw.len * 2, 24, 12, 'rgba(0,0,0,.2)'); D.rrect(g, -sw.len, -12, sw.len * 2, 24, 12, '#8b5cf6', '#4c1d95', 3); for (let k = -sw.len + 20; k < sw.len - 20; k += 40) D.rrect(g, k, -12, 18, 24, 4, '#fde047'); g.restore(); D.circle(g, sw.x, sw.y, 22, '#4c1d95', '#fff', 3); });
   parts.draw(g);

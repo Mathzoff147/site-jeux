@@ -10,7 +10,7 @@ const makeFps = require('./lib/fps');
 // Boîte : x,z = centre ; y = bas ; w,h,d = tailles ; c = couleur des arêtes
 const B = (x, y, z, w, h, d, c = 'cyan') => ({ x, y, z, w, h, d, c });
 const SIZE = 80, H = SIZE / 2;
-function buildMap() {
+function buildNeon() {
   const MAP = { size: SIZE, boxes: [], pads: [], spawns: [], pickups: [] };
   const b = MAP.boxes;
   // murs
@@ -45,8 +45,55 @@ function buildMap() {
     MAP.spawns.push({ x, z });
   // soins
   for (const [x, z] of [[0, 0], [-16, -14], [16, 14], [-34, 34], [34, -34]]) MAP.pickups.push({ id: MAP.pickups.length, type: 'health', x, y: x === 0 && z === 0 ? 3.5 : 0, z });
+  MAP.pickups.push({ id: MAP.pickups.length, type: 'quad', x: -30, y: 5, z: -30 + 3 }, { id: MAP.pickups.length + 1, type: 'mega', x: 30, y: 5, z: 30 - 3 });
   return MAP;
 }
+
+// Carte 2 : Ruines du désert (style industriel, lumière chaude)
+function buildRuins() {
+  const S2 = 90, h = S2 / 2, MAP = { size: S2, boxes: [], pads: [], spawns: [], pickups: [], theme: 'industrial' };
+  const b = MAP.boxes, X = (x, y, z, w, hh, d, c = 'steel') => b.push({ x, y, z, w, h: hh, d, c });
+  X(0, 0, -h - 1, S2 + 4, 10, 2); X(0, 0, h + 1, S2 + 4, 10, 2); X(-h - 1, 0, 0, 2, 10, S2); X(h + 1, 0, 0, 2, 10, S2);
+  // pyramide centrale à gradins
+  for (let k = 0; k < 4; k++) X(0, k * 1.2, 0, 18 - k * 4, 1.2, 18 - k * 4, 'orange');
+  // colonnes et arches
+  for (const [x, z] of [[-20, -20], [20, -20], [-20, 20], [20, 20], [-20, 0], [20, 0], [0, -20], [0, 20]]) { X(x, 0, z, 2, 7, 2, 'steel'); }
+  X(-20, 7, -10, 2, 1, 22, 'orange'); X(20, 7, 10, 2, 1, 22, 'orange'); X(-10, 7, 20, 22, 1, 2, 'orange'); X(10, 7, -20, 22, 1, 2, 'orange');
+  // maisons en ruines
+  for (const [x, z, w, d] of [[-34, -32, 12, 9], [34, 32, 12, 9], [-34, 30, 9, 12], [34, -30, 9, 12]]) { X(x - w / 2 + 0.5, 0, z, 1, 4, d); X(x + w / 2 - 0.5, 0, z, 1, 4, d); X(x, 0, z - d / 2 + 0.5, w * 0.4, 4, 1); X(x, 4, z, w, 0.6, d, 'orange'); }
+  // caisses
+  for (const [x, z, sz] of [[-8, -30, 2], [8, 30, 2], [-30, -8, 2.5], [30, 8, 2.5], [-12, 12, 1.6], [12, -12, 1.6], [-26, 18, 2], [26, -18, 2], [0, -36, 3], [0, 36, 3], [-40, 0, 2], [40, 0, 2]]) X(x, 0, z, sz, sz, sz, 'crate');
+  // tremplins vers les toits
+  MAP.pads.push({ x: -26, z: -32, r: 1.4, power: 15, push: [-6, 0] }, { x: 26, z: 32, r: 1.4, power: 15, push: [6, 0] }, { x: -10, z: 0, r: 1.4, power: 13, push: [6, 0] }, { x: 10, z: 0, r: 1.4, power: 13, push: [-6, 0] });
+  for (const [x, z] of [[-40, -40], [40, 40], [-40, 40], [40, -40], [0, -42], [0, 42], [-42, 0], [42, 0], [-14, -26], [14, 26], [-28, 10], [28, -10]]) MAP.spawns.push({ x, z });
+  let id = 0; const P = (type, x, y, z) => MAP.pickups.push({ id: id++, type, x, y, z });
+  P('quad', 0, 4.8, 0); P('mega', -34, 4.6, -32); P('armor', 34, 4.6, 32); P('armor', -34, 4.6, 30); P('health', 34, 4.6, -30);
+  P('health', -20, 0, -26); P('health', 20, 0, 26); P('health', -38, 0, 10); P('health', 38, 0, -10);
+  return MAP;
+}
+
+// Carte 3 : Station orbitale (néon, étages et passerelles)
+function buildStation() {
+  const S3 = 76, h = S3 / 2, MAP = { size: S3, boxes: [], pads: [], spawns: [], pickups: [] };
+  const b = MAP.boxes, X = (x, y, z, w, hh, d, c = 'cyan') => b.push({ x, y, z, w, h: hh, d, c });
+  X(0, 0, -h - 1, S3 + 4, 12, 2, 'magenta'); X(0, 0, h + 1, S3 + 4, 12, 2, 'magenta'); X(-h - 1, 0, 0, 2, 12, S3, 'magenta'); X(h + 1, 0, 0, 2, 12, S3, 'magenta');
+  // anneau surélevé
+  for (const [x, z, w, d] of [[0, -24, 40, 6], [0, 24, 40, 6], [-24, 0, 6, 36], [24, 0, 6, 36]]) X(x, 0, z, w, 4, d, 'yellow');
+  for (const [x, z] of [[0, -16], [0, 16], [-16, 0], [16, 0]]) MAP.pads.push({ x, z, r: 1.4, power: 13, push: [x ? -Math.sign(x) * 7 : 0, z ? -Math.sign(z) * 7 : 0].map(v => -v) });
+  // noyau central
+  X(0, 0, 0, 6, 9, 6, 'magenta'); X(0, 9, 0, 14, 0.6, 14, 'magenta');
+  MAP.pads.push({ x: 0, z: -6, r: 1.2, power: 20, push: [0, 3] });
+  // modules et couvertures
+  for (const [x, z] of [[-30, -30], [30, 30], [-30, 30], [30, -30]]) { X(x, 0, z, 8, 3, 8, 'lime'); X(x, 3, z, 3, 3, 3, 'lime'); }
+  for (const [x, z] of [[-12, -8], [12, 8], [-8, 12], [8, -12], [-34, 0], [34, 0], [0, -34], [0, 34]]) X(x, 0, z, 2, 2, 2, 'cyan');
+  for (const [x, z] of [[-34, -16], [34, 16], [-16, 34], [16, -34], [-34, 16], [34, -16], [16, 34], [-16, -34], [-6, -6], [6, 6]]) MAP.spawns.push({ x, z });
+  let id = 0; const P = (type, x, y, z) => MAP.pickups.push({ id: id++, type, x, y, z });
+  P('quad', 0, 9.6, 0); P('mega', -30, 6, -30); P('armor', 30, 6, 30); P('armor', 0, 4, -24); P('armor', 0, 4, 24);
+  P('health', -24, 4, 0); P('health', 24, 4, 0); P('health', -30, 6, 30); P('health', 30, 6, -30);
+  return MAP;
+}
+const MAPS = { neon: buildNeon, ruines: buildRuins, station: buildStation };
+function buildMap(o) { return (MAPS[o.map] || buildNeon)(); }
 
 module.exports = makeFps({
   id: 'arena', name: 'Arène Néon', mode: 'ffa', theme: 'neon',
@@ -54,10 +101,14 @@ module.exports = makeFps({
   category: 'Action', icon: '⚡', color: '#06b6d4', order: 16,
   tags: ['🎯 FPS 3D', '🤖 Bots'],
   rules: `<ul><li><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> bouger · <kbd>Espace</kbd> sauter · <b>clic</b> tirer · <b>clic droit</b> viser</li>
-    <li><kbd>R</kbd> recharger · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> ou molette : armes · <kbd>Tab</kbd> scores</li>
-    <li>Tirs à la tête ×2 · Tremplins pour atteindre les plateformes · Soins 💚 et armures 💙 à ramasser.</li>
+    <li><kbd>R</kbd> recharger · <kbd>1</kbd>–<kbd>5</kbd> ou molette : 5 armes (fusil, fragmenteur, rail, mitraillette, lance-plasma) · <kbd>Tab</kbd> scores</li>
+    <li>Tirs à la tête ×2 · Tremplins · Soins 💚, armures 💙, <b>méga-vie</b> 💗 et <b>dégâts ×3</b> 💥 à ramasser.</li>
+    <li>3 cartes et 6 modes : chacun pour soi, équipes, <b>capture du drapeau</b>, <b>roi de la colline</b>, <b>course aux armes</b>, instagib.</li>
+    <li><kbd>G</kbd> grenade · <kbd>Espace</kbd> ×2 double saut · <kbd>Ctrl</kbd> glissade · Séries : 3 = radar, 5 = drone, 7 = frappe orbitale !</li>
     <li>Ordinateur avec souris conseillé.</li></ul>`,
   settings: [
+    { key: 'amode', label: 'Mode de jeu', type: 'select', default: 'ffa', options: [{ v: 'ffa', l: '⚔️ Chacun pour soi' }, { v: 'tdm', l: '👥 Match à mort en équipe' }, { v: 'ctf', l: '🚩 Capture du drapeau' }, { v: 'koth', l: '⛰️ Roi de la colline' }, { v: 'gungame', l: '🔫 Course aux armes' }, { v: 'instagib', l: '⚡ Instagib' }] },
+    { key: 'map', label: 'Carte', type: 'select', default: 'neon', options: [{ v: 'neon', l: '⚡ Arène Néon' }, { v: 'ruines', l: '🏜️ Ruines du désert' }, { v: 'station', l: '🛰️ Station orbitale' }] },
     { key: 'fragLimit', label: 'Éliminations pour gagner', type: 'number', default: 25, min: 5, max: 60, step: 5 },
     { key: 'time', label: 'Durée du match', type: 'number', default: 6, min: 2, max: 20, step: 1, unit: ' min' },
     { key: 'bots', label: 'Bots', type: 'select', default: 3, options: [{ v: 0, l: 'Aucun' }, { v: 3, l: '3' }, { v: 6, l: '6' }, { v: 10, l: '10' }] },

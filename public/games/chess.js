@@ -21,6 +21,8 @@ css('chess-css', `
 .ch-sq.l { background:#ecd9b6; } .ch-sq.d { background:#a9794e; }
 .ch-sq.last.l { background:#f3e28a; } .ch-sq.last.d { background:#c9a53f; }
 .ch-sq.sel { box-shadow: inset 0 0 0 4px #22d3ee; }
+.ch-sq.hint { box-shadow: inset 0 0 0 4px #a855f7; animation: chhint 1s infinite; } @keyframes chhint { 50% { box-shadow: inset 0 0 0 8px #a855f7aa; } }
+.ch-sq.hill::after { content:'⛰'; position:absolute; right:3px; top:1px; font-size:.8em; opacity:.6; pointer-events:none; }
 .ch-sq.check { background: radial-gradient(circle, #ff3b30 0%, #ff3b3088 45%, transparent 75%) !important; }
 .ch-sq .dot { position:absolute; width:30%; height:30%; border-radius:50%; background:rgba(20,20,20,.28); pointer-events:none; }
 .ch-sq .ring { position:absolute; inset:4%; border-radius:50%; border:5px solid rgba(20,20,20,.28); pointer-events:none; }
@@ -49,15 +51,17 @@ let api, S, sh, ui = {}, sel = null, flip = false, endShown = false, drag = null
 const fmt = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const colorOf = p => p === '.' ? null : (p === p.toUpperCase() ? 'w' : 'b');
 
+let replay = null;
 function render() {
   flip = S.me === 'b';
-  const b = S.board;
+  if (S.phase !== 'over') replay = null;
+  const b = replay != null && S.hist ? S.hist[replay] : S.board;
   const targets = sel != null ? S.legal.filter(m => m[0] === sel).map(m => m[1]) : [];
   let html = '';
   for (let k = 0; k < 64; k++) {
     const i = flip ? 63 - k : k, r = Math.floor(i / 8), c = i % 8, p = b[i];
     const light = (r + c) % 2 === 0;
-    const cls = ['ch-sq', light ? 'l' : 'd', S.last && (S.last.from === i || S.last.to === i) ? 'last' : '', sel === i ? 'sel' : '', S.check === i ? 'check' : ''].join(' ');
+    const cls = ['ch-sq', light ? 'l' : 'd', S.last && (S.last.from === i || S.last.to === i) ? 'last' : '', sel === i ? 'sel' : '', S.check === i ? 'check' : '', S.hint && (S.hint.from === i || S.hint.to === i) ? 'hint' : '', S.variant === 'hill' && [27, 28, 35, 36].includes(i) ? 'hill' : ''].join(' ');
     const showR = flip ? c === 7 : c === 0, showF = flip ? r === 0 : r === 7;
     html += `<div class="${cls}" data-i="${i}">
       ${showR ? `<span class="crd r">${8 - r}</span>` : ''}${showF ? `<span class="crd f">${'abcdefgh'[c]}</span>` : ''}
@@ -82,19 +86,34 @@ function render() {
   // statut & actions
   const turnName = S.turn === 'w' ? S.white.name : S.black.name;
   ui.status.innerHTML = S.phase === 'over' ? `${esc(S.reason)} · ${S.result}` : S.me === S.turn ? '<span style="color:#fde68a">À vous de jouer</span>' : `Trait aux ${S.turn === 'w' ? 'Blancs' : 'Noirs'} (${esc(turnName)})`;
-  sh.bar.innerHTML = S.me ? `Vous jouez les <b>${S.me === 'w' ? 'Blancs' : 'Noirs'}</b>` : `👁 Spectateur · ${esc(S.white.name)} contre ${esc(S.black.name)}`;
+  sh.bar.innerHTML = (S.me ? `Vous jouez les <b>${S.me === 'w' ? 'Blancs' : 'Noirs'}</b>` : `👁 Spectateur · ${esc(S.white.name)} contre ${esc(S.black.name)}`) + (S.variant !== 'classique' ? ` · <b style="color:#f9a8d4">${esc(S.variantName)}</b>` : '') + (S.variant === '3check' ? ` · échecs donnés : ♔ ${S.checks.w}/3 · ♚ ${S.checks.b}/3` : '');
   let acts = '';
+  if (S.puz) {
+    const P = S.puz;
+    sh.bar.innerHTML = `🧩 Puzzle ${Math.min(P.i, P.total)} / ${P.total} · <b style="color:#fde68a">Mat en ${P.n}</b> · ✅ ${P.solved} · ❌ ${P.failed}${P.streak > 1 ? ` · 🔥 série de ${P.streak}` : ''}`;
+    if (P.state) ui.status.innerHTML = P.state === 'ok' ? '<span style="color:#4ade80;font-size:20px">✅ Bravo, mat trouvé !</span>' : '<span style="color:#f87171;font-size:20px">❌ Raté… puzzle suivant</span>';
+    else if (S.me === S.turn) ui.status.innerHTML = `<span style="color:#fde68a">Trouvez le mat en ${P.left} coup${P.left > 1 ? 's' : ''} !</span>`;
+  }
+  if (S.puz && S.phase === 'play') acts += `<button class="gk-btn" data-a="skipPuzzle">⏭ Passer</button>`;
+  if (S.phase === 'over' && S.hist?.length > 1) {
+    const i = replay ?? S.hist.length - 1;
+    acts += `<div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">🎬 Revoir : <button class="gk-btn" data-r="0">⏮</button><button class="gk-btn" data-r="${Math.max(0, i - 1)}">◀</button><span style="min-width:60px;text-align:center">${i} / ${S.hist.length - 1}</span><button class="gk-btn" data-r="${Math.min(S.hist.length - 1, i + 1)}">▶</button><button class="gk-btn" data-r="${S.hist.length - 1}">⏭</button></div>`;
+  }
   if (S.me && S.phase === 'play') {
-    if (S.drawOffer && S.drawOffer !== S.me) acts += `<button class="gk-btn ok" data-a="acceptDraw">✔ Accepter la nulle</button><button class="gk-btn" data-a="declineDraw">Refuser</button>`;
+    if (S.hints && S.turn === S.me) acts += `<button class="gk-btn primary" data-a="hint">💡 Indice</button>`;
+    if (S.ai) { /* pas de nulle contre l'IA */ }
+    else if (S.drawOffer && S.drawOffer !== S.me) acts += `<button class="gk-btn ok" data-a="acceptDraw">✔ Accepter la nulle</button><button class="gk-btn" data-a="declineDraw">Refuser</button>`;
     else acts += `<button class="gk-btn" data-a="offerDraw" ${S.drawOffer === S.me ? 'disabled' : ''}>${S.drawOffer === S.me ? 'Nulle proposée…' : '½ Proposer nulle'}</button>`;
     acts += `<button class="gk-btn danger" data-a="resign">🏳 Abandonner</button>`;
   }
   ui.acts.innerHTML = acts;
+  ui.acts.querySelectorAll('[data-r]').forEach(bt => { bt.onclick = () => { replay = +bt.dataset.r; sfx.play('place'); render(); }; });
   ui.acts.querySelectorAll('[data-a]').forEach(bt => { bt.onclick = () => { if (bt.dataset.a === 'resign' && !confirm('Abandonner la partie ?')) return; api.send({ type: bt.dataset.a }); }; });
   ui.spec.textContent = S.spectators.length ? `👁 Spectateurs : ${S.spectators.join(', ')}` : '';
   if (S.phase === 'over' && !endShown) {
     endShown = true;
     const winner = S.result === '1-0' ? S.white : S.result === '0-1' ? S.black : null;
+    if (!S.puz && S.hist?.length > 1) { /* l'écran de fin peut être fermé pour revoir la partie */ }
     setTimeout(() => endScreen(sh.main, api, { title: winner ? `🏆 ${esc(winner.name)} gagne !` : '🤝 Partie nulle', sub: `${esc(S.reason)} · ${S.result} · ${Math.ceil(S.moves.length / 2)} coups` }), 900);
   }
 }
@@ -164,7 +183,7 @@ export default {
     }, 200);
   },
   update(s) {
-    const changed = !S || S.board !== s.board || S.phase !== s.phase || S.drawOffer !== s.drawOffer || S.spectators.length !== s.spectators.length;
+    const changed = !S || S.board !== s.board || S.phase !== s.phase || S.drawOffer !== s.drawOffer || S.spectators.length !== s.spectators.length || JSON.stringify(S.hint) !== JSON.stringify(s.hint) || JSON.stringify(S.puz) !== JSON.stringify(s.puz);
     S = s;
     if (changed && !drag) render();
   },

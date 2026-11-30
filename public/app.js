@@ -236,7 +236,8 @@ const gameById = id => hub.games.find(g => g.id === id) || { name: id, icon: 'ðŸ
 function renderLobby(full) {
   const r = hub.room, g = gameById(r.game);
   show('lobby');
-  $('#lobbyBanner').style.background = `linear-gradient(135deg, ${g.color}, #1b1f4a)`;
+  if (full) scrollTo(0, 0);
+  if (full || $('#lobbyBanner').dataset.g !== r.game) { $('#lobbyBanner').dataset.g = r.game; $('#lobbyBanner').style.setProperty('--c', g.color); $('#lobbyArt').innerHTML = ART(r.game, g.color); }
   $('#lobbyGame').textContent = `${g.icon} ${r.gameName}`;
   $('#lobbyCode').textContent = r.code;
   $('#rules').innerHTML = g.rules || '<p class="muted">Amusez-vous bien !</p>';
