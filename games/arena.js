@@ -92,8 +92,30 @@ function buildStation() {
   P('health', -24, 4, 0); P('health', 24, 4, 0); P('health', -30, 6, 30); P('health', 30, 6, -30);
   return MAP;
 }
+// Cartes créées avec l'éditeur du site (#/editeur), retrouvées par leur code
+const COLORS = ['cyan', 'magenta', 'yellow', 'lime'];
+function buildCustom(data) {
+  const S0 = Math.max(40, Math.min(120, +data.size || 80)), h = S0 / 2, MAP = { size: S0, boxes: [], pads: [], spawns: [], pickups: [], custom: true };
+  const b = MAP.boxes;
+  b.push(B(0, 0, -h - 1, S0 + 4, 9, 2, 'magenta'), B(0, 0, h + 1, S0 + 4, 9, 2, 'magenta'), B(-h - 1, 0, 0, 2, 9, S0, 'magenta'), B(h + 1, 0, 0, 2, 9, S0, 'magenta'));
+  const cl = (v, m) => Math.max(-m, Math.min(m, +v || 0));
+  for (const x of (data.boxes || []).slice(0, 300)) {
+    const w = Math.max(0.5, Math.min(S0, +x.w || 1)), d = Math.max(0.5, Math.min(S0, +x.d || 1)), hh = Math.max(0.3, Math.min(14, +x.h || 2)), y = Math.max(0, Math.min(14, +x.y || 0));
+    b.push(B(cl(x.x, h), y, cl(x.z, h), w, hh, d, COLORS.includes(x.c) ? x.c : 'cyan'));
+  }
+  const top = (x, z) => { let t = 0; for (const o of b) if (Math.abs(x - o.x) < o.w / 2 && Math.abs(z - o.z) < o.d / 2) t = Math.max(t, o.y + o.h); return t; };
+  for (const p of (data.spawns || []).slice(0, 24)) MAP.spawns.push({ x: cl(p.x, h - 1), z: cl(p.z, h - 1) });
+  if (MAP.spawns.length < 2) for (const [x, z] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) MAP.spawns.push({ x: x * (h - 4), z: z * (h - 4) });
+  for (const p of (data.pads || []).slice(0, 12)) MAP.pads.push({ x: cl(p.x, h), z: cl(p.z, h), r: 1.4, power: 15, push: [0, 0] });
+  let id = 0;
+  for (const p of (data.pickups || []).slice(0, 20)) if (['health', 'armor', 'quad', 'mega'].includes(p.type)) { const x = cl(p.x, h - 1), z = cl(p.z, h - 1); MAP.pickups.push({ id: id++, type: p.type, x, y: top(x, z), z }); }
+  return MAP;
+}
 const MAPS = { neon: buildNeon, ruines: buildRuins, station: buildStation };
-function buildMap(o) { return (MAPS[o.map] || buildNeon)(); }
+function buildMap(o, ctx) {
+  if (o.map === 'custom') { const code = String(o.customMap || '').trim().toUpperCase(); const e = code && ctx?.shared?.('maps')?.[code]; if (e?.map) return buildCustom(e.map); }
+  return (MAPS[o.map] || buildNeon)();
+}
 
 module.exports = makeFps({
   id: 'arena', name: 'Arène Néon', mode: 'ffa', theme: 'neon',
@@ -105,10 +127,13 @@ module.exports = makeFps({
     <li>Tirs à la tête ×2 · Tremplins · Soins 💚, armures 💙, <b>méga-vie</b> 💗 et <b>dégâts ×3</b> 💥 à ramasser.</li>
     <li>3 cartes et 6 modes : chacun pour soi, équipes, <b>capture du drapeau</b>, <b>roi de la colline</b>, <b>course aux armes</b>, instagib.</li>
     <li><kbd>G</kbd> grenade · <kbd>Espace</kbd> ×2 double saut · <kbd>Ctrl</kbd> glissade · Séries : 3 = radar, 5 = drone, 7 = frappe orbitale !</li>
+    <li><b>Infection</b> : un joueur commence infecté (griffes, 160 PV). Chaque survivant tué rejoint les infectés. Les survivants gagnent s’il en reste un à la fin du chrono !</li>
+    <li>Créez vos propres arènes avec l’<a href="#/editeur">éditeur de cartes</a> et équipez des <b>skins d’armes</b> dans la boutique.</li>
     <li>Ordinateur avec souris conseillé.</li></ul>`,
   settings: [
-    { key: 'amode', label: 'Mode de jeu', type: 'select', default: 'ffa', options: [{ v: 'ffa', l: '⚔️ Chacun pour soi' }, { v: 'tdm', l: '👥 Match à mort en équipe' }, { v: 'ctf', l: '🚩 Capture du drapeau' }, { v: 'koth', l: '⛰️ Roi de la colline' }, { v: 'gungame', l: '🔫 Course aux armes' }, { v: 'instagib', l: '⚡ Instagib' }] },
-    { key: 'map', label: 'Carte', type: 'select', default: 'neon', options: [{ v: 'neon', l: '⚡ Arène Néon' }, { v: 'ruines', l: '🏜️ Ruines du désert' }, { v: 'station', l: '🛰️ Station orbitale' }] },
+    { key: 'amode', label: 'Mode de jeu', type: 'select', default: 'ffa', options: [{ v: 'infect', l: '🧟 Infection' }, { v: 'ffa', l: '⚔️ Chacun pour soi' }, { v: 'tdm', l: '👥 Match à mort en équipe' }, { v: 'ctf', l: '🚩 Capture du drapeau' }, { v: 'koth', l: '⛰️ Roi de la colline' }, { v: 'gungame', l: '🔫 Course aux armes' }, { v: 'instagib', l: '⚡ Instagib' }] },
+    { key: 'map', label: 'Carte', type: 'select', default: 'neon', options: [{ v: 'neon', l: '⚡ Arène Néon' }, { v: 'ruines', l: '🏜️ Ruines du désert' }, { v: 'station', l: '🛰️ Station orbitale' }, { v: 'custom', l: '🛠️ Carte perso (code)' }] },
+    { key: 'customMap', label: 'Code de la carte perso', type: 'text', default: '', maxLength: 8, placeholder: 'ex. K7Q2X', help: 'Créez votre carte dans l’éditeur du site (menu Jeux → Éditeur de cartes), puis choisissez « Carte perso ».' },
     { key: 'fragLimit', label: 'Éliminations pour gagner', type: 'number', default: 25, min: 5, max: 60, step: 5 },
     { key: 'time', label: 'Durée du match', type: 'number', default: 6, min: 2, max: 20, step: 1, unit: ' min' },
     { key: 'bots', label: 'Bots', type: 'select', default: 3, options: [{ v: 0, l: 'Aucun' }, { v: 3, l: '3' }, { v: 6, l: '6' }, { v: 10, l: '10' }] },

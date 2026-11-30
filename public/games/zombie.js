@@ -54,6 +54,7 @@ css('zs-css', `
 @keyframes zsin { from { transform:scale(1.6); opacity:0; } }
 .zs-boss { position:absolute; left:50%; top:62px; transform:translateX(-50%); width:min(560px,60vw); text-align:center; font-weight:800; color:#fecaca; text-shadow:0 2px 4px #000; letter-spacing:.05em; }
 .zs-boss .bar { height:16px; border-radius:8px; background:rgba(0,0,0,.6); overflow:hidden; border:1px solid #7f1d1d; margin-top:4px; position:relative; } .zs-boss .bar b { display:block; height:100%; transition:width .2s; }
+.zs-build { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; } .zs-build .gk-btn { padding:4px 8px; font-size:12px; }
 .zs-boss .bar i { position:absolute; left:50%; top:0; bottom:0; width:2px; background:#fff8; } .zs-boss.sh .bar { box-shadow:0 0 14px #a78bfa; border-color:#a78bfa; }
 .zs-shop { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(980px,96vw); max-height:86vh; overflow:auto; background:rgba(12,14,20,.97); border:1px solid #3f3f46; border-radius:20px; padding:18px; pointer-events:auto; box-shadow:0 30px 80px #000c; }
 .zs-shop h2 { margin:0; display:flex; justify-content:space-between; align-items:center; }
@@ -126,6 +127,7 @@ function drawObstacle(g, o, theme) {
   const cx = o.x + o.w / 2, cy = o.y + o.h / 2;
   if (o.kind !== 'tree') { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(o.x + 10, o.y + 12, o.w, o.h); }
   switch (o.kind) {
+    case 'iwall': noiseFill(g, o.x, o.y, o.w, o.h, theme === 'fire' ? '#3a2f2a' : '#57534e', 0.15, o.w * o.h / 30); g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 2; g.strokeRect(o.x + 1, o.y + 1, o.w - 2, o.h - 2); break;
     case 'building': {
       const c = theme === 'fire' ? ['#3f3a36', '#33302e', '#4a3f38'][o.hue % 3] : BCOL[o.hue];
       noiseFill(g, o.x, o.y, o.w, o.h, c, 0.15, o.w * o.h / 60);
@@ -182,6 +184,7 @@ function renderGround() {
   groundBase(g, theme, W, H);
   for (const d of map.decor) {
     switch (d.kind) {
+      case 'floor': { const c = ['#6b4a2e', '#5b5f66', '#7a5a3a'][d.hue || 0]; noiseFill(g, d.x, d.y, d.w, d.h, c, 0.12, d.w * d.h / 80); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1; for (let y = d.y + 16; y < d.y + d.h; y += 16) { g.beginPath(); g.moveTo(d.x, y); g.lineTo(d.x + d.w, y); g.stroke(); } for (let k = 0; k < 3; k++) blob(g, d.x + rnd(30, d.w - 30), d.y + rnd(30, d.h - 30), rnd(10, 22), 'rgba(90,10,10,.35)'); break; }
       case 'park': noiseFill(g, d.x, d.y, d.w, d.h, theme === 'fire' ? '#2a2a1c' : '#2f4a24', 0.15, 3000); g.strokeStyle = '#6b5b3e'; g.lineWidth = 10; g.beginPath(); g.moveTo(d.x, d.y + d.h / 2); g.quadraticCurveTo(d.x + d.w / 2, d.y, d.x + d.w, d.y + d.h / 2); g.stroke(); break;
       case 'lot': g.fillStyle = '#26282c'; g.fillRect(d.x, d.y, d.w, d.h); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 2; for (let x = d.x + 10; x < d.x + d.w; x += 44) { g.beginPath(); g.moveTo(x, d.y); g.lineTo(x, d.y + 60); g.moveTo(x, d.y + d.h); g.lineTo(x, d.y + d.h - 60); g.stroke(); } break;
       case 'crack': g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 2; g.beginPath(); { let x = d.x, y = d.y; g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += Math.cos(d.a + k) * d.r * 0.5; y += Math.sin(d.a + k * 0.7) * d.r * 0.5; g.lineTo(x, y); } } g.stroke(); break;
@@ -277,6 +280,7 @@ function drawZombie(g, z, t) {
   if (leap) D.shadow(g, x + 10, y + 16, r, r * 0.5, 0.2); else D.shadow(g, x + 4, y + 6, r * 1.1, r * 0.7);
   if (elite) { const gr = g.createRadialGradient(x, y, r * 0.6, x, y, r * 1.9); gr.addColorStop(0, 'rgba(250,204,21,0)'); gr.addColorStop(1, `rgba(250,204,21,${0.25 + Math.sin(t * 6 + id) * 0.12})`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * 1.9, 0, 7); g.fill(); }
   if (buff) D.circle(g, x, y, r + 5, null, `rgba(244,63,94,${0.5 + Math.sin(t * 20) * 0.4})`, 2);
+  if (boss) { const wx = x - Math.cos(a) * r * 0.95, wy = y - Math.sin(a) * r * 0.95; D.circle(g, wx, wy, 9 + Math.sin(t * 8) * 2, `rgba(250,204,21,${0.6 + Math.sin(t * 8) * 0.3})`, '#fff', 2); }
   if (boss) { const gr = g.createRadialGradient(x, y, r * 0.5, x, y, r * 2); gr.addColorStop(0, c1 + '00'); gr.addColorStop(1, c1 + '55'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * 2, 0, 7); g.fill(); }
   g.save(); g.translate(x, y - (leap ? 10 : 0)); g.rotate(a + wob * 0.4);
   if (type === 'spectre') g.globalAlpha = 0.45 + Math.sin(t * 3 + id) * 0.15;
@@ -419,6 +423,10 @@ function frame(dt, now) {
   for (const f of ST.fires) if (visible(f.x, f.y) && Math.random() < 0.6) parts.burst(f.x + rnd(-f.r, f.r) * 0.6, f.y + rnd(-f.r, f.r) * 0.6, { n: 1, color: ['#fde047', '#f97316', '#ef4444', '#44403c'], speed: 40, life: 0.8, size: 10, grav: -100, glow: true });
   // mines
   for (const [, x, y, armed] of S.mines) { D.circle(g, x, y, 10, '#3f3f46', '#18181b', 2); D.circle(g, x, y, 3, armed ? (Math.sin(t * 8) > 0 ? '#ef4444' : '#7f1d1d') : '#facc15'); }
+  // mode Défense : générateur, pièges, projecteurs
+  for (const [, x, y] of S.traps || []) { if (!visible(x, y)) continue; D.circle(g, x, y, 22, 'rgba(41,37,36,.8)', '#78716c', 2); for (let k = 0; k < 7; k++) { const a = k / 7 * 6.28; g.fillStyle = '#d6d3d1'; g.beginPath(); g.moveTo(x + Math.cos(a) * 14 - 3, y + Math.sin(a) * 14); g.lineTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14 - 8); g.lineTo(x + Math.cos(a) * 14 + 3, y + Math.sin(a) * 14); g.fill(); } }
+  for (const [, x, y, hp] of S.lights || []) { const gr = g.createRadialGradient(x, y, 0, x, y, 260); gr.addColorStop(0, 'rgba(254,249,195,.22)'); gr.addColorStop(1, 'rgba(254,249,195,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 260, 0, 7); g.fill(); D.rrect(g, x - 12, y - 12, 24, 24, 5, '#374151', '#fde047', 2); D.circle(g, x, y, 7, '#fef9c3'); if (hp < 100) D.bar(g, x - 16, y - 22, 32, 4, hp / 100, '#fde047'); }
+  if (S.core) { const c = S.core, k = c.hp / c.max; D.shadow(g, c.x + 6, c.y + 10, 52, 22); D.circle(g, c.x, c.y, 70 + Math.sin(t * 3) * 4, null, `rgba(56,189,248,${0.25 + 0.2 * k})`, 3); D.rrect(g, c.x - 40, c.y - 32, 80, 64, 10, '#1f2937', k > 0.3 ? '#38bdf8' : '#ef4444', 4); D.text(g, '⚡', c.x, c.y - 2, { size: 30, stroke: false }); D.bar(g, c.x - 50, c.y - 50, 100, 8, k, k > 0.5 ? '#22c55e' : k > 0.25 ? '#facc15' : '#ef4444'); if (Math.random() < 0.15) parts.burst(c.x + rnd(-30, 30), c.y + rnd(-20, 20), { n: 1, color: ['#7dd3fc', '#fff'], speed: 60, life: 0.3, size: 3, glow: true }); }
   // barricades
   for (const b of S.barricades) { g.save(); g.translate(b.x, b.y); g.rotate(b.a); D.shadow(g, 4, 6, 36, 12); for (let k = -2; k <= 2; k++) D.rrect(g, -38, k * 5 - 2, 76, 6, 2, k % 2 ? '#a16207' : '#854d0e', '#451a03', 1); g.fillStyle = '#525252'; g.fillRect(-30, -12, 5, 24); g.fillRect(25, -12, 5, 24); g.restore(); D.bar(g, b.x - 24, b.y - 22, 48, 4, b.k, '#eab308'); }
   // largage
@@ -510,6 +518,8 @@ function frame(dt, now) {
     for (const h of S.hazards) L(h[1], h[2], h[3] * 1.4, h[4] === 'fire' || h[4] === 'napalm' ? 0.8 : 0.35);
     for (const p of parts.list) if (p.glow && p.size > 4 && Math.random() < 0.3) L(p.x, p.y, 60, 0.5);
     for (const tu of S.turrets) L(tu.x, tu.y, 70, 0.6);
+    for (const l of S.lights || []) L(l[1], l[2], 280, 1);
+    if (S.core) L(S.core.x, S.core.y, 170, 0.8);
     for (const b of S.bullets) if (b[3] === 'plasma' || b[3] === 'rocket') L(b[1], b[2], 70, 0.6);
     for (const z of zs) if (z[3] === 'electrique' || z[3] === 'brasier' || z[3] === 'glacial' || z[3] === 'spectre' || (z[6] & 64)) L(z[1], z[2], z[3] === 'brasier' ? 160 : 50, 0.5);
     if (S.crate) L(S.crate.x, S.crate.y, 90, 0.7);
@@ -533,9 +543,12 @@ function renderHud() {
   const phase = S.phase === 'pause' ? (S.wave ? `Prochaine vague dans <b>${Math.ceil(S.timer)}</b> s` : `Préparez-vous… <b>${Math.ceil(S.timer)}</b> s`) : `🧟 ${S.left} zombies restants`;
   const camp = S.mode === 'campagne', chW = camp ? S.wave - (S.chapter - 1) * S.perChapter : 0;
   const head = camp ? `<div class="zs-chap">Chapitre ${S.chapter} / ${S.chapters} — ${esc(S.chapterName)}</div><div class="zs-wave">Vague ${Math.max(0, Math.min(chW, S.perChapter))} / ${S.perChapter}${chW >= S.perChapter ? ' ☠️' : ''}</div>`
-    : `<div class="zs-chap">${S.mode === 'horde' ? '🔥 Horde sans pause' : 'Survie'} — ${esc(S.chapterName)}</div><div class="zs-wave">Vague ${S.wave}</div>`;
+    : `<div class="zs-chap">${{ horde: '🔥 Horde sans pause', defense: '🏰 Défense de la base', hebdo: '📅 Défi de la semaine' }[S.mode] || 'Survie'} — ${esc(S.chapterName)}</div><div class="zs-wave">Vague ${S.wave}</div>`;
   const prog = S.phase === 'wave' && S.waveTotal ? `<div class="zs-prog"><b style="width:${clamp(1 - S.left / S.waveTotal, 0, 1) * 100}%"></b></div>` : '';
   set('tl', `<div class="gk-panel">${head}${prog}<div class="zs-sub">${phase}</div><div class="zs-sub">☠️ ${S.totalKills} tués · ${S.night > 0.6 ? '🌙 Nuit' : S.night > 0.3 ? '🌆 Crépuscule' : '☀️ Jour'}</div>
+    ${S.core ? `<div class="zs-sub">⚡ Générateur : <b style="color:${S.core.hp / S.core.max > 0.3 ? '#4ade80' : '#f87171'}">${S.core.hp} / ${S.core.max}</b></div><div class="zs-build pe">${Object.entries(ST.build).map(([k, b], i) => `<button class="gk-btn" data-build="${k}" title="${esc(b.desc)}">${b.icon} ${b.price}$ <kbd>${'NKLU'[i]}</kbd></button>`).join('')}</div>` : ''}
+    ${S.weekly && (S.wave === 0 || S.over) ? `<div class="zs-sub">🏆 Classement de la semaine :<br>${S.weekly.board.slice(0, 5).map((b, i) => `${i + 1}. <b>${esc(b.name)}</b> — vague ${b.wave} (${b.kills} ☠️)`).join('<br>') || 'Personne encore : soyez le premier !'}</div>` : ''}
+    ${S.forced ? `<div class="zs-mod">📅 Imposé cette semaine : ${S.forced.map(m => `${m.icon} ${esc(m.name)}`).join(' + ')} · difficulté Difficile</div>` : ''}
     ${S.modifier ? `<div class="zs-mod">${S.modifier.icon} ${esc(S.modifier.name)} — ${esc(S.modifier.desc)} <span style="color:#fde047">(+30 % $)</span></div>` : ''}
     ${S.phase === 'pause' && S.wave ? `<button class="gk-btn primary zs-ready pe" data-ready ${me.ready ? 'disabled' : ''}>${me.ready ? 'Prêt ✔' : '⏭ Je suis prêt (Entrée)'}</button>` : ''}</div>`);
   set('tr', S.players.filter(p => p.id !== api.myId).map(p => `<div class="zs-team"><span class="dot" style="background:${p.color}"></span><span>${esc(p.name)}</span>${!p.alive ? '💀' : p.down ? '🆘' : `<span class="hp"><b style="width:${p.hp / p.maxHp * 100}%"></b></span>`}<small>${p.kills}☠️</small></div>`).join(''));
@@ -550,11 +563,12 @@ function renderHud() {
     ${w.melee ? '<div class="zs-ammo">⚔️</div>' : `<div class="zs-ammo" style="color:${am && am.mag <= am.max * 0.2 ? '#f87171' : '#fff'}">${m.reloadT > 0 ? '<span style="font-size:22px">Recharge…</span>' : am?.mag ?? 0}<small> / ${res}</small></div>`}
     <div class="zs-slots">${m.owned.map((k, i) => `<span class="${k === me.weapon ? 'on' : ''}">${i < 9 ? i + 1 : ''} ${W[k].icon}</span>`).join('')}</div>`);
   ui.hud.querySelector('[data-ready]')?.addEventListener('click', () => api.send({ type: 'skip' }));
+  ui.hud.querySelectorAll('[data-build]').forEach(b => { b.onclick = () => api.send({ type: 'build', k: b.dataset.build }); });
   ui.boss.style.display = S.boss ? '' : 'none';
   if (S.boss) {
     const b = S.boss, col = { abomination: '#991b1b,#ef4444', reine: '#3f6212,#a3e635', necro: '#4c1d95,#a855f7', mastodonte: '#374151,#9ca3af', brasier: '#9a3412,#fbbf24', patient: b.phase === 2 ? '#7f1d1d,#fde047' : '#57534e,#e7e5e4' }[b.type] || '#991b1b,#ef4444';
     ui.boss.className = 'zs-boss' + (b.shield ? ' sh' : '');
-    const html = `☠️ ${esc(b.name.toUpperCase())}${b.type === 'patient' ? ` — PHASE ${b.phase}` : ''}${b.shield ? ' 🛡️' : ''}<div class="bar"><b style="width:${b.hp / b.max * 100}%;background:linear-gradient(90deg,${col})"></b>${b.type === 'patient' ? '<i></i>' : ''}</div>`;
+    const html = `☠️ ${esc(b.name.toUpperCase())} — PHASE ${b.bph || 1}/3${b.shield ? ' 🛡️' : ''}<div class="bar"><b style="width:${b.hp / b.max * 100}%;background:linear-gradient(90deg,${col})"></b><i style="left:33%"></i><i style="left:66%"></i></div><div style="font-size:11px;font-weight:600;color:#fde68a">🎯 Point faible lumineux dans son dos : dégâts ×2,2</div>`;
     if (ui.boss._h !== html) { ui.boss._h = html; ui.boss.innerHTML = html; }
   }
   if (msgT > 0) { msgT -= 1 / 60; if (ui.center.innerHTML !== msgHTML) ui.center.innerHTML = msgHTML; } else if (ui.center.innerHTML && me.alive && !me.down) ui.center.innerHTML = '';
@@ -665,6 +679,7 @@ export default {
         if (code === 'Enter') api.send({ type: 'skip' });
         if (code === 'KeyE') api.send({ type: 'ability', ...w() });
         if (code === 'KeyC') api.send({ type: 'car' });
+        const bk = { KeyN: 'mur', KeyK: 'piege', KeyL: 'projecteur', KeyU: 'reparer' }[code]; if (bk && S?.core) api.send({ type: 'build', k: bk });
         const m = code.match(/^Digit([1-9])$/);
         if (m) { const k = S?.me?.owned[+m[1] - 1]; if (k) api.send({ type: 'weapon', w: k }); }
       },
@@ -718,7 +733,11 @@ export default {
         break;
       }
       case 'bossDown': bigMsg(`☠️ ${esc(e.name)} vaincu !`, 3.5, '+300 $ pour chaque survivant'); sfx.play('win'); stage.shake(20); break;
-      case 'phase': bigMsg(`🔥 ${esc(e.name)} — PHASE 2 !`, 3, 'Il devient enragé…'); sfx.play('bad'); break;
+      case 'phase': bigMsg(`🔥 ${esc(e.name)} — PHASE ${e.n || 2} !`, 3, e.n ? 'Bouclier, renforts et attaques plus rapides… visez son point faible !' : 'Il devient enragé…'); sfx.play('bad'); break;
+      case 'weak': floats.add(e.x, e.y - 20, 'POINT FAIBLE !', '#facc15', 15); parts.burst(e.x, e.y, { n: 8, color: ['#fde047', '#fff'], speed: 160, life: 0.3, size: 3, glow: true }); break;
+      case 'coreHit': parts.burst(e.x, e.y, { n: 6, color: ['#7dd3fc', '#fff'], speed: 120, life: 0.3, size: 3, glow: true }); if (Math.random() < 0.3) sfx.play('hit', 0.4); break;
+      case 'coreDown': bigMsg('💥 Le générateur est détruit !', 4); sfx.play('lose'); stage.shake(20); break;
+      case 'weekly': api.toast(`📅 Classement de la semaine : ${e.board.slice(0, 5).map((b, i) => `${i + 1}. ${b.name} (vague ${b.wave})`).join(' · ')}`); break;
       case 'boom': {
         sfx.play('boom', near(e.x, e.y));
         parts.burst(e.x, e.y, { n: Math.round(e.r / 3), color: ['#fde047', '#f97316', '#ef4444', '#fff7ae'], speed: e.r * 4, life: 0.55, size: 9, glow: true, drag: 4 });

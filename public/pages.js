@@ -7,6 +7,7 @@ import { gameArt } from './art.js';
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const ART = gameArt;
 const NEW = [
+  ['loupgarou', '2026-11-30', 'Nouveau ! Le village s’endort… 9 rôles, narrateur vocal, chats de la meute et des morts, bots.'],
   ['quest', '2026-11-30', 'Héros sauvegardé dans votre compte, butin à raretés, talents, Donjon des Ombres, invasions, cheval et téléporteurs.'],
   ['zombie', '2026-11-30', '5 classes de survivant, labo permanent, objectifs, coffres, voitures, mode Horde.'],
   ['arena', '2026-11-30', '6 modes (équipes, drapeau, colline, course aux armes, instagib), grenades, double saut, séries d’éliminations.'],
@@ -47,6 +48,8 @@ function wire(el, hub) {
   el.querySelectorAll('[data-create]').forEach(b => { b.onclick = e => { e.stopPropagation(); hub.create(b.dataset.create); }; });
   el.querySelectorAll('[data-quick]').forEach(b => { b.onclick = e => { e.stopPropagation(); hub.quick(b.dataset.quick); }; });
   el.querySelectorAll('[data-joincode]').forEach(b => { b.onclick = () => hub.join(b.dataset.joincode); });
+  el.querySelectorAll('[data-playnow]').forEach(b => { b.onclick = () => hub.playNow(); });
+  el.querySelectorAll('[data-install]').forEach(b => { b.onclick = () => hub.install(); });
   el.querySelectorAll('[data-fav]').forEach(b => { b.onclick = async e => { e.stopPropagation(); if (!hub.me) return hub.openAuth('register'); hub.me.favorites = await hub.api('favorite', { game: b.dataset.fav }); b.classList.toggle('on', hub.me.favorites.includes(b.dataset.fav)); b.textContent = hub.me.favorites.includes(b.dataset.fav) ? '★' : '☆'; }; });
 }
 // effet 3D au survol des cartes
@@ -138,6 +141,8 @@ const PAGES = {
       <section class="hero2">
         ${showcase(pop.slice(0, 6))}
         <div class="hero-side">
+          <button class="btn primary big playnow" data-playnow>🎲 Jouer maintenant<small>Rejoint une partie ouverte ou en lance une</small></button>
+          <button class="btn ghost small" data-install ${hub.canInstall || /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '' : 'style="display:none"'}>📲 Installer l’application</button>
           <form class="panel join-card" id="joinForm" autocomplete="off"><label for="code">🔑 Rejoindre un ami</label>
             <div class="code-input"><input id="code" maxlength="4" placeholder="ABCD" spellcheck="false"><button class="btn primary">Go</button></div>
             <small>Le code à 4 lettres de son salon.</small></form>
@@ -176,7 +181,7 @@ const PAGES = {
   // -------------------- TOUS LES JEUX --------------------
   async jeux(el, param, hub, alive) {
     let cat = param ? decodeURIComponent(param) : 'Tous', search = '';
-    el.innerHTML = `<section class="page-hero"><div><span class="kicker">Catalogue</span><h1 class="ptitle">🎮 Tous les jeux <span class="count">${hub.games.length}</span></h1><p class="muted">Créez un salon privé ou rejoignez une partie rapide. L’hôte règle la partie avant de la lancer.</p></div>
+    el.innerHTML = `<section class="page-hero"><div><span class="kicker">Catalogue</span><h1 class="ptitle">🎮 Tous les jeux <span class="count">${hub.games.length}</span></h1><p class="muted">Créez un salon privé ou rejoignez une partie rapide. L’hôte règle la partie avant de la lancer. <a href="#/editeur">🛠️ Éditeur de cartes de l’Arène</a></p></div>
       <div class="search"><span>🔎</span><input id="search" placeholder="Rechercher un jeu…" autocomplete="off"></div></section>
       <div class="chips" id="cats"></div><div id="gameList" class="games"></div>
       <section class="section" style="margin-top:44px"><div class="section-head"><h2>🟢 Salons ouverts <span class="count" id="roomCount">0</span></h2><span class="muted live"><i></i> en direct</span></div><div id="roomList" class="rooms"></div></section>`;
@@ -236,12 +241,13 @@ const PAGES = {
   async boutique(el, param, hub, alive) {
     const S = await hub.api('shop'); if (!alive()) return;
     let slot = param || 'color';
-    const SLOTS = [['color', '🎨 Couleurs en jeu'], ['frame', '🖼️ Cadres'], ['emoji', '😺 Avatars'], ['title', '🏷️ Titres'], ['namecolor', '✒️ Pseudo']];
+    const SLOTS = [['color', '🎨 Couleurs en jeu'], ['frame', '🖼️ Cadres'], ['emoji', '😺 Avatars'], ['title', '🏷️ Titres'], ['namecolor', '✒️ Pseudo'], ['skin', '🔫 Skins d’armes']];
     const draw = () => {
       const me = hub.me, owned = new Set(me?.owned || []), eq = me?.equipped || {};
       const preview = it => it.slot === 'color' ? `<span class="swatch" style="background:${it.value || 'conic-gradient(#ef4444,#3b82f6,#22c55e,#eab308,#ef4444)'}"></span>`
         : it.slot === 'frame' ? avatarHTML({ ...me, avatar: me?.avatar || { emoji: '😎' }, frame: it.value }, 64)
         : it.slot === 'emoji' ? avatarHTML({ avatar: { emoji: it.value, bg: me?.avatar?.bg || '#6366f1' } }, 64)
+        : it.slot === 'skin' ? `<span class="swatch" style="background:${it.value.startsWith('rainbow') ? 'conic-gradient(#ef4444,#f59e0b,#22c55e,#3b82f6,#a855f7,#ef4444)' : `linear-gradient(135deg,${it.value.split('|')[0]} 45%,${it.value.split('|')[1]} 55%)`}"></span>`
         : it.slot === 'namecolor' ? `<b style="color:${it.value};font-size:20px">${esc(me?.name || 'Pseudo')}</b>` : `<span class="titleprev">${esc(it.name)}</span>`;
       el.innerHTML = `<div class="shop-head"><h1 class="ptitle">🛍️ Boutique</h1>${me ? `<span class="coinbig">🪙 ${me.coins}</span>${me.dailyReady ? '<button class="btn gold" data-daily>🎁 Récompense du jour</button>' : ''}` : ''}</div>
         <p class="muted">Gagnez des pièces en jouant, avec les défis du jour, les succès et les tournois. Les couleurs s’appliquent à votre personnage dans tous les jeux !</p>
@@ -250,7 +256,7 @@ const PAGES = {
         <div class="shopgrid">${S.items.filter(i => i.slot === slot).map(it => { const own = owned.has(it.id), on = eq[it.slot] === it.id, lock = it.level && (me?.level || 0) < it.level;
           return `<div class="item ${own ? 'own' : ''} ${on ? 'on' : ''}"><div class="prev">${preview(it)}</div><b>${esc(it.name)}</b>
             ${it.level ? `<small class="${lock ? 'lock' : 'muted'}">${lock ? '🔒' : '✔'} Niveau ${it.level}</small>` : '<small class="muted">&nbsp;</small>'}
-            ${!me ? `<span class="price">🪙 ${it.price}</span>` : own ? (on ? `<button class="btn small" data-unequip="${it.slot}">✔ Équipé</button>` : `<button class="btn primary small" data-equip="${it.id}">Équiper</button>`)
+            ${it.pass && !own ? `<a class="btn small" href="#/passe">🎟️ Passe de saison</a>` : !me ? `<span class="price">🪙 ${it.price}</span>` : own ? (on ? `<button class="btn small" data-unequip="${it.slot}">✔ Équipé</button>` : `<button class="btn primary small" data-equip="${it.id}">Équiper</button>`)
               : `<button class="btn gold small" data-buy="${it.id}" ${lock || me.coins < it.price ? 'disabled' : ''}>🪙 ${it.price}</button>`}</div>`; }).join('')}</div>`;
       el.querySelectorAll('[data-slot]').forEach(b => { b.onclick = () => { slot = b.dataset.slot; draw(); }; });
       el.querySelectorAll('[data-buy]').forEach(b => { b.onclick = async () => { try { hub.me = await hub.api('buy', { id: b.dataset.buy }); hub.toast('🛍️ Acheté !', 'gold'); draw(); } catch (e) { hub.toast(e.message, 'err'); } }; });
@@ -270,7 +276,7 @@ const PAGES = {
     let tab = param === 'clan' ? 'clan' : 'amis';
     const draw = async () => {
       if (tab === 'clan') return drawClan();
-      el.innerHTML = `<h1 class="ptitle">👥 Amis et social</h1><div class="chips"><button class="chip on">👥 Amis</button><button class="chip" data-tab="clan">🛡️ Clan</button></div>
+      el.innerHTML = `<h1 class="ptitle">👥 Amis et social</h1><div class="chips"><button class="chip on">👥 Amis</button><button class="chip" data-tab="clan">🛡️ Clan</button>${'Notification' in window && Notification.permission !== 'granted' ? '<button class="chip" data-notifs>🔔 Activer les notifications</button>' : ''}</div>
         <div class="social">
           <div class="panel">
             <form class="row" id="addF"><input id="addName" placeholder="Pseudo d’un joueur…" maxlength="16" autocomplete="off"><button class="btn primary">Ajouter</button></form>
@@ -278,8 +284,8 @@ const PAGES = {
             ${F.incoming.length ? `<h4>Demandes reçues</h4>${F.incoming.map(u => `<div class="mini-row">${avatarHTML(u, 30)}<span>${nameHTML(u)}</span><button class="btn ok small" data-acc="${u.id}">Accepter</button><button class="btn ghost small" data-ref="${u.id}">Refuser</button></div>`).join('')}` : ''}
             ${F.outgoing.length ? `<h4>Demandes envoyées</h4>${F.outgoing.map(u => `<div class="mini-row">${avatarHTML(u, 30)}<span>${esc(u.name)}</span><small class="muted">en attente…</small></div>`).join('')}` : ''}
             <h4>Mes amis (${F.friends.length})</h4>
-            ${F.friends.map(u => `<div class="mini-row friend ${hub.openChat === u.id ? 'sel' : ''}" data-chat="${u.id}">${avatarHTML(u, 34)}<span><a href="#/profil/${encodeURIComponent(u.name)}">${nameHTML(u)}</a><small class="${u.online ? 'on' : 'muted'}">${u.online ? '● En ligne' : `Vu ${ago(u.lastSeen)}`}</small></span>
-              ${u.unread ? `<b class="badge">${u.unread}</b>` : ''}${u.online && hub.room ? `<button class="btn primary small" data-inv="${u.id}">Inviter</button>` : ''}<button class="btn ghost small" data-chatbtn="${u.id}">💬</button></div>`).join('') || '<p class="muted">Ajoutez vos amis avec leur pseudo !</p>'}
+            ${F.friends.map(u => `<div class="mini-row friend ${hub.openChat === u.id ? 'sel' : ''}" data-chat="${u.id}">${avatarHTML(u, 34)}<span><a href="#/profil/${encodeURIComponent(u.name)}">${nameHTML(u)}</a><small class="${u.online ? 'on' : 'muted'}">${u.online ? '● En ligne' : `Vu ${ago(u.lastSeen)}`}</small>${u.room ? `<small class="friend-room">${u.room.icon} ${esc(u.room.gameName)} ${u.room.started ? '· en partie' : '· au salon'}</small>` : ''}</span>
+              ${u.unread ? `<b class="badge">${u.unread}</b>` : ''}${u.room && u.room.joinable && hub.room?.code !== u.room.code ? `<button class="btn gold small" data-joinf="${u.room.code}">${u.room.started ? '👁 Rejoindre' : 'Rejoindre'}</button>` : ''}${u.online && hub.room ? `<button class="btn primary small" data-inv="${u.id}">Inviter</button>` : ''}<button class="btn ghost small" data-chatbtn="${u.id}">💬</button></div>`).join('') || '<p class="muted">Ajoutez vos amis avec leur pseudo !</p>'}
           </div>
           <div class="panel dm" id="dm">${hub.openChat ? '' : '<div class="empty-rooms" style="border:0"><b>💬 Messages privés</b>Choisissez un ami pour discuter.</div>'}</div>
         </div>`;
@@ -290,6 +296,8 @@ const PAGES = {
       el.querySelector('#addF').onsubmit = e => { e.preventDefault(); if (inp.value.trim()) add(inp.value.trim()); };
       el.querySelectorAll('[data-acc]').forEach(b => { b.onclick = async () => { F = await hub.api('answerFriend', { id: +b.dataset.acc, accept: true }); hub.friends = F; draw(); }; });
       el.querySelectorAll('[data-ref]').forEach(b => { b.onclick = async () => { F = await hub.api('answerFriend', { id: +b.dataset.ref, accept: false }); hub.friends = F; draw(); }; });
+      el.querySelectorAll('[data-joinf]').forEach(b => { b.onclick = e => { e.stopPropagation(); hub.join(b.dataset.joinf); }; });
+      el.querySelectorAll('[data-notifs]').forEach(b => { b.onclick = () => hub.notifyAsk(); });
       el.querySelectorAll('[data-inv]').forEach(b => { b.onclick = async e => { e.stopPropagation(); try { await hub.api('invite', { to: +b.dataset.inv }); hub.toast('Invitation envoyée ✔', 'ok'); } catch (er) { hub.toast(er.message, 'err'); } }; });
       el.querySelectorAll('[data-chat], [data-chatbtn]').forEach(b => { b.onclick = e => { if (e.target.closest('a,[data-inv]')) return; openChat(+(b.dataset.chat || b.dataset.chatbtn)); }; });
       if (hub.openChat) openChat(hub.openChat);
@@ -356,31 +364,156 @@ const PAGES = {
     const u = P.user, mine = hub.me?.id === u.id, gname = id => P.games[id] || id;
     const unlocked = new Map(P.achievements.map(a => [a.ach, a.at]));
     const ch = mine ? await hub.api('challenges').catch(() => []) : [];
-    let tab = 'stats';
+    let tab = 'stats', cmp = null, pick = new Set(u.avatar.showcase || []);
+    const showcase = (u.avatar.showcase || []).map(id => P.allAch.find(a => a.id === id)).filter(Boolean);
     const winrate = u.games ? Math.round(u.wins / u.games * 100) : 0;
     const draw = () => {
       let body = '';
       if (tab === 'stats') body = `<div class="statgrid"><div class="stat"><b>${u.games}</b>parties</div><div class="stat"><b>${u.wins}</b>victoires</div><div class="stat"><b>${winrate} %</b>de victoires</div><div class="stat"><b>${Math.round(u.playtime / 3600 * 10) / 10} h</b>de jeu</div><div class="stat"><b>${unlocked.size}</b>succès</div><div class="stat"><b>${u.rank.icon} ${u.rating}</b>cote (max ${u.peak})</div></div>
+        ${P.stats.length ? `<h3>📊 Répartition des parties</h3><div class="gchart">${P.stats.slice(0, 12).map(s => { const mx = P.stats[0].played; return `<div class="gc-row"><span>${esc(gname(s.game))}</span><div class="gc-bar"><i style="width:${s.played / mx * 100}%"></i><b style="width:${s.wins / mx * 100}%"></b></div><small>${s.played} · ${s.wins}🏆</small></div>`; }).join('')}</div><small class="muted">Barre claire : parties jouées · barre dorée : victoires</small>` : ''}
         <h3>Par jeu</h3><div class="lb">${P.stats.map(s => `<div class="lb-row"><span class="nm"><b>${esc(gname(s.game))}</b><small>${s.played} partie(s)</small></span><span class="val">${s.wins} victoire(s) · ${Math.round(s.wins / s.played * 100)} %</span></div>`).join('') || '<p class="muted">Aucune partie terminée.</p>'}</div>
         ${u.favorites.length ? `<h3>⭐ Jeux favoris</h3><div class="chips">${u.favorites.map(f => `<a class="chip" href="#/jeux">${esc(gname(f))}</a>`).join('')}</div>` : ''}`;
       if (tab === 'records') body = `<div class="lb">${P.records.map(r => `<div class="lb-row"><span class="nm"><b>${esc(r.game)}</b><small>${esc(r.label)}</small></span><span class="val">${esc(fmtRec(r))}</span><small class="muted">${ago(r.at)}</small></div>`).join('') || '<p class="muted">Aucun record enregistré. Jouez connecté pour en établir !</p>'}</div>`;
       if (tab === 'history') body = `<div class="lb">${P.history.map(h => `<div class="lb-row"><b class="pos">${h.win ? '🏆' : h.place === 1 ? '🥇' : '🎮'}</b><span class="nm"><b>${esc(gname(h.game))}</b><small>${ago(h.at)} · ${h.place}e / ${h.total}${h.ranked ? ` · ⚔️ classée ${h.delta >= 0 ? '+' : ''}${h.delta}` : ''}</small></span><span class="val">${esc(h.score)}<small>+${h.xp} XP · +${h.coins} 🪙</small></span></div>`).join('') || '<p class="muted">Aucune partie pour le moment.</p>'}</div>`;
-      if (tab === 'ach') body = `<p class="muted">${unlocked.size} / ${P.allAch.length} succès débloqués</p><div class="achgrid">${P.allAch.map(a => `<div class="ach ${unlocked.has(a.id) ? 'got' : ''}"><span>${a.icon}</span><b>${esc(a.name)}</b><small>${esc(a.desc)}</small>${unlocked.has(a.id) ? `<small class="on">✔ ${ago(unlocked.get(a.id))}</small>` : a.coins ? `<small class="muted">🪙 ${a.coins}</small>` : ''}</div>`).join('')}</div>`;
+      if (tab === 'ach') body = `<p class="muted">${unlocked.size} / ${P.allAch.length} succès débloqués${mine ? ' · cliquez sur jusqu’à 3 succès débloqués pour les exposer sur votre profil' : ''}</p>${mine ? `<button class="btn small gold" data-savesc>💾 Exposer la sélection (${pick.size}/3)</button>` : ''}<div class="achgrid">${P.allAch.map(a => `<div class="ach ${unlocked.has(a.id) ? 'got' : ''} ${pick.has(a.id) ? 'picked' : ''}" ${mine && unlocked.has(a.id) ? `data-pick="${a.id}"` : ''}><span>${a.icon}</span><b>${esc(a.name)}</b><small>${esc(a.desc)}</small>${unlocked.has(a.id) ? `<small class="on">✔ ${ago(unlocked.get(a.id))}</small>` : a.coins ? `<small class="muted">🪙 ${a.coins}</small>` : ''}</div>`).join('')}</div>`;
+      if (tab === 'cmp' && cmp) {
+        const me = cmp.user, row = (l, a, b, fmt = v => v) => `<div class="cmp-row"><b class="${a > b ? 'win' : ''}">${fmt(a)}</b><span>${l}</span><b class="${b > a ? 'win' : ''}">${fmt(b)}</b></div>`;
+        const wr = x => x.games ? Math.round(x.wins / x.games * 100) : 0;
+        const games = [...new Set([...P.stats.map(s => s.game), ...cmp.stats.map(s => s.game)])];
+        body = `<div class="cmp-head"><div>${avatarHTML(u, 54)}${nameHTML(u)}</div><b>VS</b><div>${avatarHTML(me, 54)}${nameHTML(me)}</div></div>
+          ${row('Niveau', u.level, me.level)}${row('Parties', u.games, me.games)}${row('Victoires', u.wins, me.wins)}${row('% victoires', wr(u), wr(me), v => v + ' %')}${row('Cote', u.rating, me.rating)}${row('Succès', unlocked.size, cmp.achievements.length)}${row('Heures de jeu', Math.round(u.playtime / 360) / 10, Math.round(me.playtime / 360) / 10)}
+          <h3>Jeu par jeu (victoires)</h3>${games.map(g => row(esc(gname(g)), P.stats.find(s => s.game === g)?.wins || 0, cmp.stats.find(s => s.game === g)?.wins || 0)).join('')}`;
+      }
       if (tab === 'defis') body = `${hub.me.dailyReady ? `<button class="btn gold" data-daily>🎁 Récompense du jour (série : ${hub.me.streak})</button>` : `<p class="muted">✔ Récompense du jour récupérée · série de ${hub.me.streak} jour(s)</p>`}${challengesHTML(ch)}<p class="muted">Nouveaux défis chaque jour à minuit (heure UTC).</p>`;
       el.innerHTML = `<div class="prof-head panel">${avatarHTML(u, 110)}
         <div class="prof-main"><h1>${nameHTML(u)} ${P.online ? '<span class="onl">● en ligne</span>' : ''}</h1>${u.title ? `<span class="titleprev">${esc(u.title)}</span>` : ''}
           <p class="muted">${u.clan ? `🛡️ <b>[${esc(u.clan.tag)}] ${esc(u.clan.name)}</b> · ` : ''}Inscrit le ${dateFr(u.created)}</p><p class="bio">${esc(u.bio || (mine ? 'Ajoutez une description…' : ''))}</p>
+          ${showcase.length ? `<div class="showcase">${showcase.map(a => `<span class="sc-ach" title="${esc(a.desc)}">${a.icon}<b>${esc(a.name)}</b></span>`).join('')}</div>` : mine && unlocked.size ? '<p class="muted"><small>Astuce : choisissez 3 succès à exposer dans l’onglet 🏆 Succès.</small></p>' : ''}
           <div class="lvl"><span class="lvlb">${u.level}</span><div style="flex:1"><div class="xpbar"><b style="width:${u.xpCur / u.xpNext * 100}%"></b></div><small class="muted">Niveau ${u.level} · ${u.xpCur} / ${u.xpNext} XP</small></div><span class="rankb" style="border-color:${u.rank.color}">${u.rank.icon} ${u.rank.name}</span></div>
           <div class="row">${mine ? '<button class="btn ghost small" data-edit>✏️ Modifier le profil</button><button class="btn ghost small" data-logout>Se déconnecter</button>' : hub.me ? `<button class="btn primary small" data-addf="${esc(u.name)}">+ Ajouter en ami</button>` : ''}</div></div></div>
-        <div class="chips">${[['stats', '📊 Statistiques'], ['records', '📈 Records'], ['history', '🕘 Historique'], ['ach', '🏆 Succès'], ...(mine ? [['defis', '🎯 Défis du jour']] : [])].map(([k, l]) => `<button class="chip ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>
+        <div class="chips">${[['stats', '📊 Statistiques'], ['records', '📈 Records'], ['history', '🕘 Historique'], ['ach', '🏆 Succès'], ...(mine ? [['defis', '🎯 Défis du jour']] : hub.me ? [['cmp', '⚖️ Me comparer']] : [])].map(([k, l]) => `<button class="chip ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>
         <div class="panel">${body}</div>`;
-      el.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { tab = b.dataset.tab; draw(); }; });
+      el.querySelectorAll('[data-tab]').forEach(b => { b.onclick = async () => { tab = b.dataset.tab; if (tab === 'cmp' && !cmp) cmp = await hub.api('profile', { name: hub.me.name }); draw(); }; });
+      el.querySelectorAll('[data-pick]').forEach(b => { b.onclick = () => { const id = b.dataset.pick; pick.has(id) ? pick.delete(id) : pick.size < 3 ? pick.add(id) : hub.toast('3 succès maximum', 'err'); draw(); }; });
+      el.querySelector('[data-savesc]')?.addEventListener('click', async () => { try { await hub.api('updateProfile', { showcase: [...pick] }); hub.toast('Vitrine mise à jour ✔', 'ok'); hub.refresh(); } catch (er) { hub.toast(er.message, 'err'); } });
       el.querySelector('[data-logout]')?.addEventListener('click', () => hub.logout());
       el.querySelector('[data-addf]')?.addEventListener('click', async e => { try { await hub.api('addFriend', { name: e.target.dataset.addf }); hub.toast('Demande d’ami envoyée ✔', 'ok'); } catch (er) { hub.toast(er.message, 'err'); } });
       el.querySelector('[data-edit]')?.addEventListener('click', () => editProfile(el, u, hub));
       wireDaily(el, hub);
     };
     draw();
+  },
+
+  // -------------------- ÉDITEUR DE CARTES (Arène Néon) --------------------
+  async editeur(el, param, hub, alive) {
+    const TOOLS = [['mur', '🧱', 'Mur', { h: 4 }], ['caisse', '📦', 'Caisse', { h: 2 }], ['bloc', '🟪', 'Plateforme', { h: 3 }], ['colonne', '🏛️', 'Colonne', { h: 8 }],
+      ['spawn', '🧍', 'Apparition'], ['health', '💚', 'Soin'], ['armor', '💙', 'Armure'], ['quad', '💥', 'Dégâts ×3'], ['mega', '💗', 'Méga-vie'], ['pad', '🦘', 'Tremplin'], ['gomme', '🧽', 'Gomme']];
+    const COL = { cyan: '#22d3ee', magenta: '#e879f9', yellow: '#facc15', lime: '#a3e635' };
+    let M = { size: 80, boxes: [], spawns: [], pads: [], pickups: [] }, name = 'Ma carte', code = '', tool = 'mur', color = 'cyan', H = 4, Y = 0, hist = [], drag = null, hover = null;
+    const load = async c => { try { const r = await hub.api('mapGet', { code: c }); M = r.map; name = r.name; code = r.mine ? c.toUpperCase() : ''; hist = []; draw(); hub.toast(`Carte « ${r.name} » chargée`, 'ok'); } catch (e) { hub.toast(e.message, 'err'); } };
+    el.innerHTML = `<section class="page-hero"><div><span class="kicker">Arène Néon</span><h1 class="ptitle">🛠️ Éditeur de cartes</h1><p class="muted">Dessinez votre arène vue du dessus : cliquez-glissez pour poser murs et plateformes, cliquez pour placer apparitions, bonus et tremplins. Enregistrez pour obtenir un <b>code</b>, puis jouez-la avec vos amis (Arène → Carte perso).</p></div></section>
+      <div class="editor">
+        <div class="panel ed-tools">
+          <div class="ed-grid">${TOOLS.map(([k, ic, l]) => `<button class="ed-tool" data-tool="${k}" title="${l}"><span>${ic}</span>${l}</button>`).join('')}</div>
+          <label>Couleur</label><div class="ed-cols">${Object.entries(COL).map(([k, c]) => `<button data-col="${k}" style="background:${c}"></button>`).join('')}</div>
+          <label>Hauteur : <b id="edH"></b> m</label><input type="range" id="edHr" min="0.5" max="12" step="0.5">
+          <label>Altitude (pont, étage) : <b id="edY"></b> m</label><input type="range" id="edYr" min="0" max="10" step="0.5" value="0">
+          <label>Taille de l’arène</label><div class="seg" id="edSize">${[60, 80, 100].map(n => `<button type="button" data-size="${n}">${n} m</button>`).join('')}</div>
+          <p class="muted" style="font-size:12px">Clic droit : effacer · Ctrl+Z : annuler · ${'<span id="edCount"></span>'}</p>
+          <button class="btn ghost small" data-clear>🗑️ Tout effacer</button>
+        </div>
+        <div class="panel ed-canvas"><canvas id="edCv" width="720" height="720"></canvas></div>
+        <div class="panel ed-side">
+          <label>Nom de la carte</label><input id="edName" maxlength="40">
+          <div class="row"><button class="btn primary" data-save>💾 Enregistrer</button><button class="btn gold" data-play>▶ Jouer</button></div>
+          <div id="edCode" class="ed-code"></div>
+          <label>Charger par code</label><form class="row" id="edLoad"><input id="edLc" maxlength="6" placeholder="ABCDE" style="text-transform:uppercase"><button class="btn small">Charger</button></form>
+          <h4>📁 Mes cartes</h4><div id="edMine" class="ed-list"></div>
+          <h4>🌍 Cartes de la communauté</h4><div id="edRecent" class="ed-list"></div>
+        </div>
+      </div>`;
+    const cv = el.querySelector('#edCv'), g = cv.getContext('2d');
+    const k = () => cv.width / M.size, toW = (px, py) => { const r = cv.getBoundingClientRect(); return { x: Math.round(((px - r.left) / r.width * cv.width / k() - M.size / 2) * 2) / 2, z: Math.round(((py - r.top) / r.height * cv.height / k() - M.size / 2) * 2) / 2 }; };
+    const toC = (x, z) => [(x + M.size / 2) * k(), (z + M.size / 2) * k()];
+    function draw() {
+      if (!alive()) return;
+      g.fillStyle = '#0b0a24'; g.fillRect(0, 0, cv.width, cv.height);
+      g.strokeStyle = 'rgba(99,102,241,.18)'; g.lineWidth = 1; for (let i = 0; i <= M.size; i += 2) { const p = i * k(); g.beginPath(); g.moveTo(p, 0); g.lineTo(p, cv.height); g.moveTo(0, p); g.lineTo(cv.width, p); g.stroke(); }
+      g.strokeStyle = 'rgba(232,121,249,.8)'; g.lineWidth = 4; g.strokeRect(2, 2, cv.width - 4, cv.height - 4);
+      for (const b of M.boxes.slice().sort((a, c) => (a.y + a.h) - (c.y + c.h))) { const [x, y] = toC(b.x - b.w / 2, b.z - b.d / 2), c = COL[b.c] || COL.cyan; g.fillStyle = c + Math.round(40 + Math.min(1, (b.y + b.h) / 12) * 150).toString(16).padStart(2, '0'); g.fillRect(x, y, b.w * k(), b.d * k()); g.strokeStyle = c; g.lineWidth = 2; g.strokeRect(x, y, b.w * k(), b.d * k()); if (b.w * k() > 26 && b.d * k() > 16) { g.fillStyle = '#fff'; g.font = '600 11px Inter'; g.textAlign = 'center'; g.fillText(b.y ? `${b.y}→${b.y + b.h} m` : `${b.h} m`, x + b.w * k() / 2, y + b.d * k() / 2 + 4); } }
+      const icon = (x, z, t) => { const [cx, cy] = toC(x, z); g.font = '20px serif'; g.textAlign = 'center'; g.fillText(t, cx, cy + 7); };
+      for (const p of M.spawns) icon(p.x, p.z, '🧍'); for (const p of M.pads) icon(p.x, p.z, '🦘');
+      for (const p of M.pickups) icon(p.x, p.z, { health: '💚', armor: '💙', quad: '💥', mega: '💗' }[p.type]);
+      if (drag) { const a = drag.a, b = drag.b, [x, y] = toC(Math.min(a.x, b.x), Math.min(a.z, b.z)); g.strokeStyle = '#fff'; g.setLineDash([6, 4]); g.strokeRect(x, y, Math.max(0.5, Math.abs(b.x - a.x)) * k(), Math.max(0.5, Math.abs(b.z - a.z)) * k()); g.setLineDash([]); }
+      if (hover) { const [x, y] = toC(hover.x, hover.z); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
+      el.querySelector('#edH').textContent = H; el.querySelector('#edY').textContent = Y; el.querySelector('#edHr').value = H;
+      el.querySelector('#edCount').textContent = `${M.boxes.length} blocs · ${M.spawns.length} apparitions`;
+      el.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
+      el.querySelectorAll('[data-col]').forEach(b => b.classList.toggle('on', b.dataset.col === color));
+      el.querySelectorAll('[data-size]').forEach(b => b.classList.toggle('on', +b.dataset.size === M.size));
+      el.querySelector('#edName').value = name;
+      el.querySelector('#edCode').innerHTML = code ? `Code : <b>${code}</b> <button class="btn ghost small" data-copy>Copier</button>` : '<span class="muted">Pas encore enregistrée</span>';
+      el.querySelector('[data-copy]')?.addEventListener('click', () => { navigator.clipboard?.writeText(code); hub.toast('Code copié ✔', 'ok'); });
+    }
+    const snap = () => { hist.push(JSON.stringify(M)); if (hist.length > 60) hist.shift(); };
+    const erase = p => { snap(); const d = (a) => Math.hypot(a.x - p.x, a.z - p.z) < 1.5; const n0 = M.spawns.length + M.pads.length + M.pickups.length; M.spawns = M.spawns.filter(q => !d(q)); M.pads = M.pads.filter(q => !d(q)); M.pickups = M.pickups.filter(q => !d(q)); if (n0 === M.spawns.length + M.pads.length + M.pickups.length) { const i = M.boxes.map((b, i) => [b, i]).filter(([b]) => Math.abs(p.x - b.x) <= b.w / 2 && Math.abs(p.z - b.z) <= b.d / 2).sort((a, c) => (c[0].y + c[0].h) - (a[0].y + a[0].h))[0]?.[1]; if (i != null) M.boxes.splice(i, 1); } };
+    const isBox = t => ['mur', 'caisse', 'bloc', 'colonne'].includes(t);
+    cv.oncontextmenu = e => { e.preventDefault(); erase(toW(e.clientX, e.clientY)); draw(); };
+    cv.onpointerdown = e => { if (e.button === 2) return; const p = toW(e.clientX, e.clientY); cv.setPointerCapture(e.pointerId);
+      if (tool === 'gomme') { erase(p); draw(); return; }
+      if (isBox(tool)) { drag = { a: p, b: p }; draw(); return; }
+      snap();
+      if (tool === 'spawn') { if (M.spawns.length >= 24) return hub.toast('24 apparitions maximum', 'err'); M.spawns.push(p); }
+      else if (tool === 'pad') { if (M.pads.length >= 12) return hub.toast('12 tremplins maximum', 'err'); M.pads.push(p); }
+      else { if (M.pickups.length >= 20) return hub.toast('20 bonus maximum', 'err'); M.pickups.push({ type: tool, ...p }); }
+      draw(); };
+    cv.onpointermove = e => { hover = toW(e.clientX, e.clientY); if (drag) drag.b = hover; draw(); };
+    cv.onpointerup = () => { if (!drag) return; const a = drag.a, b = drag.b; drag = null;
+      let w = Math.abs(b.x - a.x), d = Math.abs(b.z - a.z);
+      if (tool === 'colonne') { w = d = Math.max(1.5, Math.min(w, d) || 1.5); }
+      else if (tool === 'mur') { if (w < d) w = Math.max(w, 1); else d = Math.max(d, 1); }
+      else { w = Math.max(w, 1.5); d = Math.max(d, 1.5); }
+      if (M.boxes.length >= 300) { hub.toast('300 blocs maximum', 'err'); draw(); return; }
+      snap(); M.boxes.push({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, w, d, h: H, y: Y, c: color }); draw(); };
+    el.querySelectorAll('[data-tool]').forEach(b => { b.onclick = () => { tool = b.dataset.tool; const T = TOOLS.find(t => t[0] === tool); if (T[3]) H = T[3].h; draw(); }; });
+    el.querySelectorAll('[data-col]').forEach(b => { b.onclick = () => { color = b.dataset.col; draw(); }; });
+    el.querySelectorAll('[data-size]').forEach(b => { b.onclick = () => { M.size = +b.dataset.size; draw(); }; });
+    el.querySelector('#edHr').oninput = e => { H = +e.target.value; draw(); };
+    el.querySelector('#edYr').oninput = e => { Y = +e.target.value; draw(); };
+    el.querySelector('#edName').oninput = e => { name = e.target.value; };
+    el.querySelector('[data-clear]').onclick = () => { if (confirm('Effacer toute la carte ?')) { snap(); M = { size: M.size, boxes: [], spawns: [], pads: [], pickups: [] }; draw(); } };
+    const keyU = e => { if ((e.ctrlKey || e.metaKey) && e.key === 'z' && hist.length && document.activeElement?.tagName !== 'INPUT') { M = JSON.parse(hist.pop()); draw(); } };
+    addEventListener('keydown', keyU); const t0 = setInterval(() => { if (!alive()) { removeEventListener('keydown', keyU); clearInterval(t0); } }, 1000);
+    const save = async () => { if (!hub.me) { hub.openAuth('register'); return null; } try { const r = await hub.api('mapSave', { map: M, name, code }); code = r.code; draw(); hub.toast(`💾 Carte enregistrée : code ${code}`, 'ok'); list(); return code; } catch (e) { hub.toast(e.message, 'err'); return null; } };
+    el.querySelector('[data-save]').onclick = save;
+    el.querySelector('[data-play]').onclick = async () => { if (M.spawns.length < 2) return hub.toast('Placez au moins 2 points d’apparition 🧍', 'err'); const c = await save(); if (c) hub.create('arena', { map: 'custom', customMap: c, bots: 3 }); };
+    el.querySelector('#edLoad').onsubmit = e => { e.preventDefault(); const c = el.querySelector('#edLc').value.trim(); if (c) load(c); };
+    async function list() {
+      const L = await hub.api('mapList').catch(() => ({ mine: [], recent: [] })); if (!alive()) return;
+      const row = m => `<div class="mini-row"><span><b>${esc(m.name)}</b><small class="muted"> ${m.code} · ${esc(m.author)} · ${m.boxes} blocs</small></span><button class="btn small" data-ld="${m.code}">Ouvrir</button>${m.mine ? `<button class="btn ghost small" data-del="${m.code}">✕</button>` : ''}</div>`;
+      el.querySelector('#edMine').innerHTML = hub.me ? (L.mine.map(row).join('') || '<p class="muted">Aucune carte enregistrée.</p>') : '<p class="muted">Connectez-vous pour enregistrer vos cartes.</p>';
+      el.querySelector('#edRecent').innerHTML = L.recent.map(row).join('') || '<p class="muted">Soyez le premier à publier une carte !</p>';
+      el.querySelectorAll('[data-ld]').forEach(b => { b.onclick = () => load(b.dataset.ld); });
+      el.querySelectorAll('[data-del]').forEach(b => { b.onclick = async () => { if (!confirm('Supprimer cette carte ?')) return; await hub.api('mapDelete', { code: b.dataset.del }); if (code === b.dataset.del) code = ''; list(); draw(); }; });
+    }
+    if (param) await load(param);
+    draw(); list();
+  },
+
+  // -------------------- PASSE DE SAISON --------------------
+  async passe(el, _, hub, alive) {
+    if (!hub.me) { el.innerHTML = `<section class="page-hero"><div><span class="kicker">Saison</span><h1 class="ptitle">🎟️ Passe de saison</h1></div></section>${needLogin(hub, 'progresser dans le passe de saison')}`; return; }
+    const draw = P => {
+      const pct = Math.min(1, (P.pxp % P.per) / P.per) * 100;
+      el.innerHTML = `<section class="page-hero"><div><span class="kicker">Saison ${esc(P.season)} · se termine dans ${left(P.ends - Date.now())}</span><h1 class="ptitle">🎟️ Passe de saison</h1>
+        <p class="muted">Chaque partie terminée fait avancer le passe (+30, +30 en cas de victoire, +15 en classé). 30 paliers : pièces et objets exclusifs aux paliers 5, 10, 15, 20, 25 et 30.</p></div>
+        <div class="panel" style="min-width:260px"><b style="font-size:28px;font-family:var(--font-title)">Palier ${P.tier} / 30</b><div class="xpbar" style="height:12px"><b style="width:${P.tier >= 30 ? 100 : pct}%"></b></div><small class="muted">${P.tier >= 30 ? 'Passe terminé, bravo !' : `${P.pxp % P.per} / ${P.per} XP vers le palier ${P.tier + 1}`}</small></div></section>
+        <div class="pass-track">${P.tiers.map(t => `<div class="pass-t ${t.unlocked ? 'on' : ''} ${t.item ? 'big' : ''} ${t.claimed ? 'done' : ''}"><span class="n">${t.n}</span><span class="ic">${t.item ? t.itemIcon : '🪙'}</span><b>${t.item ? esc(t.itemName) : `${t.coins} pièces`}</b>${t.item ? `<small>+ ${t.coins} 🪙</small>` : ''}
+          ${t.claimed ? '<span class="muted">✔ Récupéré</span>' : t.unlocked ? `<button class="btn gold small" data-claim-tier="${t.n}">Récupérer</button>` : '<span class="muted">🔒</span>'}</div>`).join('')}</div>`;
+      el.querySelectorAll('[data-claim-tier]').forEach(b => { b.onclick = async () => { try { const r = await hub.api('passClaim', { n: +b.dataset.claimTier }); hub.toast('🎁 Récompense récupérée !', 'gold'); hub.refreshMe?.(); draw(r); } catch (e) { hub.toast(e.message, 'err'); } }; });
+      el.querySelector('.pass-t.on:not(.done)')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    };
+    const P = await hub.api('pass'); if (!alive()) return; draw(P);
   },
 
   // -------------------- ACTUALITÉS --------------------

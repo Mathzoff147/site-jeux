@@ -62,6 +62,7 @@ function cleanSettings(g, input, current) {
     let v = input[o.key];
     if (o.type === 'toggle') v = !!v;
     else if (o.type === 'number') { v = Number(v); if (!Number.isFinite(v)) continue; v = Math.min(o.max ?? Infinity, Math.max(o.min ?? -Infinity, v)); if (o.step) v = Math.round(v / o.step) * o.step; }
+    else if (o.type === 'text') { v = String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f]/g, '').slice(0, o.maxLength || 600); }
     else if (o.type === 'select') { if (!o.options.some(x => String(x.v) === String(v))) continue; v = o.options.find(x => String(x.v) === String(v)).v; }
     out[o.key] = v;
   }
@@ -73,7 +74,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.wav': 'audio/wav',
+  '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg', '.wav': 'audio/wav',
 };
 const server = http.createServer((req, res) => {
   let url = decodeURIComponent(req.url.split('?')[0]);
@@ -125,8 +126,15 @@ function makeCtx(room) {
     load: id => { const uid = room.players.get(id)?.uid; return uid ? P.loadSave(uid, room.gameId) : null; },
     save: (id, data) => { const uid = room.players.get(id)?.uid; return uid ? P.writeSave(uid, room.gameId, data) : false; },
     isGuest: id => !room.players.get(id)?.uid,
+    uid: id => room.players.get(id)?.uid || null,
+    // données partagées entre toutes les parties d'un même jeu (hôtel des ventes, classements hebdo…)
+    shared: key => sharedGet(room.gameId + ':' + key),
+    saveShared: key => sharedSave(room.gameId + ':' + key),
   };
 }
+const SHARED = new Map();
+function sharedGet(k) { if (!SHARED.has(k)) SHARED.set(k, P.loadSave(-1, k) || {}); return SHARED.get(k); }
+function sharedSave(k) { if (SHARED.has(k)) P.writeSave(-1, k, SHARED.get(k)); }
 
 function broadcastState(room) {
   if (!room.state) return;
@@ -163,12 +171,12 @@ function checkResults(room) {
   } catch (e) { console.error('résultats', e); }
 }
 function refreshProfile(uid) { const u = P.me(uid); for (const c of online.get(uid) || []) { c.profile = profileBits(u); send(c.ws, { t: 'me', user: u }); } }
-function profileBits(u) { return u ? { role: u.role, avatar: u.avatar, level: u.level, rank: u.rank?.icon, title: u.title, nameColor: u.nameColor, frame: u.frame, clanTag: u.clan?.tag || null } : {}; }
+function profileBits(u) { return u ? { role: u.role, avatar: u.avatar, level: u.level, rank: u.rank?.icon, title: u.title, nameColor: u.nameColor, frame: u.frame, clanTag: u.clan?.tag || null, skin: C.ITEM[u.equipped?.skin]?.value || null } : {}; }
 
 function startGame(room) {
   const g = GAMES[room.gameId];
   room.ctx = makeCtx(room);
-  const players = [...room.players.values()].map(p => ({ id: p.id, name: p.name, color: p.color }));
+  const players = [...room.players.values()].map(p => ({ id: p.id, name: p.name, color: p.color, skin: p.profile?.skin || null }));
   room.state = g.create(players, room.ctx, { ...room.settings });
   room.startedAt = Date.now(); room.lastResult = null;
   const stat = g.staticData ? g.staticData(room.state) : null;
@@ -261,7 +269,7 @@ wss.on('connection', ws => {
         if (!GAMES[m.game]) return err('Jeu inconnu');
         if (A.disabledGames().includes(m.game) && !A.can(client.uid, 'admin')) return err('Ce jeu est temporairement désactivé');
         leaveRoom(client);
-        const room = { code: makeCode(), gameId: m.game, hostId: client.id, players: new Map(), state: null, settings: defaultSettings(GAMES[m.game]) };
+        const room = { code: makeCode(), gameId: m.game, hostId: client.id, players: new Map(), state: null, settings: cleanSettings(GAMES[m.game], m.settings && typeof m.settings === 'object' ? m.settings : null, defaultSettings(GAMES[m.game])) };
         rooms.set(room.code, room);
         joinRoom(client, room);
         break;
@@ -337,7 +345,7 @@ function joinRoom(client, room) {
   broadcastRoom(room);
   if (room.state) { // arrivée en cours de partie
     const g = GAMES[room.gameId];
-    g.onJoin(room.state, { id: client.id, name: client.name, color: client.color }, room.ctx);
+    g.onJoin(room.state, { id: client.id, name: client.name, color: client.color, skin: client.profile?.skin || null }, room.ctx);
     send(client.ws, { t: 'start', game: room.gameId, static: g.staticData ? g.staticData(room.state) : null });
     broadcastState(room);
   }
@@ -389,7 +397,30 @@ function api(client, m, a) {
     case 'equip': { const u = P.equip(need(), a.id || null, a.slot); refreshProfile(uid); if (client.room) broadcastRoom(client.room); return u; }
     case 'leaderboards': return { ...P.leaderboards(), games: C.GAMES };
     case 'tournaments': return { list: P.tournaments(), games: C.GAMES };
-    case 'friends': return P.friendList(need(), isOnline);
+    case 'friends': { const fl = P.friendList(need(), isOnline); for (const f of fl.friends || []) { const c = [...(online.get(f.id) || [])].find(c => c.room); if (c) { const g = GAMES[c.room.gameId]; f.room = { code: c.room.code, game: c.room.gameId, gameName: g.name, icon: g.icon, started: !!c.room.state, joinable: c.room.players.size < g.maxPlayers && (!c.room.state || !!g.joinInProgress) }; } } return fl; }
+    case 'pass': return P.passInfo(need());
+    // éditeur de cartes de l'Arène Néon
+    case 'mapSave': {
+      const u = need(), M = sharedGet('arena:maps'), m = a.map || {}, num = v => Math.round((+v || 0) * 2) / 2;
+      const clean = { size: [60, 80, 100].includes(+m.size) ? +m.size : 80,
+        boxes: (Array.isArray(m.boxes) ? m.boxes : []).slice(0, 300).map(b => ({ x: num(b.x), z: num(b.z), w: Math.max(0.5, num(b.w)), d: Math.max(0.5, num(b.d)), h: Math.max(0.5, Math.min(14, num(b.h))), y: Math.max(0, Math.min(14, num(b.y))), c: ['cyan', 'magenta', 'yellow', 'lime'].includes(b.c) ? b.c : 'cyan' })),
+        spawns: (Array.isArray(m.spawns) ? m.spawns : []).slice(0, 24).map(p => ({ x: num(p.x), z: num(p.z) })),
+        pads: (Array.isArray(m.pads) ? m.pads : []).slice(0, 12).map(p => ({ x: num(p.x), z: num(p.z) })),
+        pickups: (Array.isArray(m.pickups) ? m.pickups : []).slice(0, 20).filter(p => ['health', 'armor', 'quad', 'mega'].includes(p.type)).map(p => ({ type: p.type, x: num(p.x), z: num(p.z) })) };
+      const name = String(a.name || 'Ma carte').trim().slice(0, 40) || 'Ma carte';
+      let code = String(a.code || '').toUpperCase();
+      if (!(code && M[code]?.uid === u)) {
+        if (Object.values(M).filter(e => e.uid === u).length >= 20) throw new Error('20 cartes maximum par joueur');
+        const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; do { code = Array.from({ length: 5 }, () => L[Math.floor(Math.random() * L.length)]).join(''); } while (M[code]);
+      }
+      M[code] = { uid: u, author: P.userRow(u).name, name, at: Date.now(), map: clean, plays: M[code]?.plays || 0 };
+      sharedSave('arena:maps');
+      return { code };
+    }
+    case 'mapList': { const M = sharedGet('arena:maps'), all = Object.entries(M).map(([code, e]) => ({ code, name: e.name, author: e.author, at: e.at, boxes: e.map.boxes.length, size: e.map.size, mine: uid && e.uid === uid })); return { mine: all.filter(e => e.mine).sort((a, b) => b.at - a.at), recent: all.sort((a, b) => b.at - a.at).slice(0, 30) }; }
+    case 'mapGet': { const e = sharedGet('arena:maps')[String(a.code || '').toUpperCase()]; if (!e) throw new Error('Carte introuvable'); return { name: e.name, author: e.author, map: e.map, mine: uid && e.uid === uid }; }
+    case 'mapDelete': { const u = need(), M = sharedGet('arena:maps'), c = String(a.code || '').toUpperCase(); if (M[c]?.uid !== u) throw new Error('Carte introuvable'); delete M[c]; sharedSave('arena:maps'); return true; }
+    case 'passClaim': { const r = P.passClaim(need(), a.n); refreshProfile(need()); return r; }
     case 'addFriend': { const r = P.addFriend(need(), a.name); notify(r.other, [{ type: r.accepted ? 'friendOk' : 'friend', name: client.name }]); return P.friendList(uid, isOnline); }
     case 'answerFriend': { P.answerFriend(need(), +a.id, !!a.accept); if (a.accept) notify(+a.id, [{ type: 'friendOk', name: client.name }]); return P.friendList(uid, isOnline); }
     case 'removeFriend': P.removeFriend(need(), +a.id); return P.friendList(uid, isOnline);

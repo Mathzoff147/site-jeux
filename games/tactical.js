@@ -75,6 +75,7 @@ module.exports = makeFps({
   rules: `<ul><li>Deux équipes, <b style="color:#f87171">Rouges</b> contre <b style="color:#60a5fa">Bleus</b>. Pas de réapparition pendant une manche !</li>
     <li>Gagnez la manche en <b>éliminant</b> toute l’équipe adverse ou en <b>capturant la zone</b> centrale (restez-y seuls 8 s).</li>
     <li><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> bouger · <b>clic</b> tirer · <b>clic droit</b> viser · <kbd>R</kbd> recharger · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> armes · <kbd>E</kbd> capacité de l’agent</li>
+    <li><b>Économie</b> : pendant la préparation, touche <kbd>B</kbd> pour acheter armes et gilet. Les survivants gardent leur équipement à la manche suivante.</li>
     <li>Agents : ⚡ Éclair (ruée) · 🛡️ Rempart (mur) · 💉 Infirmière (soin de groupe) · 📡 Éclaireur (radar) · 💣 Grenadier (grenade).</li></ul>`,
   settings: [
     { key: 'map', label: 'Carte', type: 'select', default: 'docks', options: [{ v: 'docks', l: '🏗️ Docks (jour)' }, { v: 'base', l: '🌃 Base néon (nuit)' }] },
@@ -82,6 +83,7 @@ module.exports = makeFps({
     { key: 'toWin', label: 'Manches pour gagner', type: 'select', default: 5, options: [{ v: 3, l: '3' }, { v: 5, l: '5' }, { v: 7, l: '7' }, { v: 9, l: '9' }] },
     { key: 'roundTime', label: 'Durée d’une manche', type: 'select', default: 100, options: [{ v: 60, l: '1 min' }, { v: 100, l: '1 min 40' }, { v: 150, l: '2 min 30' }] },
     { key: 'zone', label: 'Zone de capture', type: 'toggle', default: true },
+    { key: 'eco', label: 'Économie (achat d’armes)', type: 'toggle', default: true, help: 'Chaque manche commence au pistolet : achetez vos armes et votre gilet avec les crédits gagnés (victoire, défaite, éliminations).' },
     { key: 'bots', label: 'Compléter avec des bots', type: 'toggle', default: true },
     { key: 'botLevel', label: 'Niveau des bots', type: 'select', default: 'normal', options: [{ v: 'facile', l: 'Facile' }, { v: 'normal', l: 'Normal' }, { v: 'fort', l: 'Fort' }] },
   ],

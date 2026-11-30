@@ -38,11 +38,19 @@ css('draw-css', `
 .dg-msgs { flex:1; overflow:auto; display:flex; flex-direction:column; gap:4px; font-size:14px; }
 .dg-msgs .sys { color:#a5b4fc; font-style:italic; } .dg-msgs .ok { color:#4ade80; font-weight:700; } .dg-msgs .reveal { color:#facc15; font-weight:700; }
 .dg-msgs .round { text-align:center; color:#f9a8d4; font-weight:700; margin:6px 0; } .dg-msgs .secret { color:#86efac; }
+.dg-tel { display:flex; gap:8px; justify-content:center; align-items:center; background:rgba(10,8,20,.7); border-radius:14px; padding:10px; flex-wrap:wrap; }
+.dg-tel input { flex:1; min-width:200px; max-width:520px; padding:12px 14px; font-size:16px; }
+.dg-album { width:min(640px,94%); max-height:96%; overflow:auto; display:flex; flex-direction:column; gap:10px; padding:10px; text-align:left; }
+.dg-album .e { display:flex; gap:10px; align-items:flex-start; animation: dgin .4s; } @keyframes dgin { from { opacity:0; transform:translateY(12px); } }
+.dg-album .e .who { font-size:12px; color:#f9a8d4; font-weight:700; min-width:80px; padding-top:6px; }
+.dg-album .bub { background:#fff; color:#111; border-radius:16px; padding:10px 14px; font-size:20px; font-weight:700; }
+.dg-album img { width:100%; max-width:420px; border-radius:12px; background:#fff; }
 .dg-guess { display:flex; gap:6px; } .dg-guess input { padding:10px 12px; }
 @media (max-width:1000px) { .dg { grid-template-columns:1fr; grid-template-rows:auto 1fr auto; overflow:auto; } .dg-col.players { display:none; } .dg-col.chat { min-height:260px; } .dg-center { min-height:70vh; } }
 `);
 
 const SHAPES = ['line', 'rect', 'rectf', 'circle', 'circlef'];
+let telP = null, telAlbum = null, telStepSeen = -1;
 let api, S, sh, ui = {}, g, endShown = false, tool = 'pen', color = '#111827', size = 7, drawing = null, last = new Map(), lastMsg = 0, sendTimer, synced = false;
 
 // --- dessin sur le canvas ---
@@ -88,7 +96,39 @@ function flood(x, y, hex) {
   g.putImageData(img, 0, 0);
 }
 
-const isDrawer = () => S?.drawer === api.myId && S?.phase === 'draw';
+const isTel = () => S?.mode === 'telephone';
+const isDrawer = () => isTel() ? (S.phase === 'tel' && S.tel?.kind === 'draw' && S.tel.me && !S.tel.done.includes(api.myId)) : S?.drawer === api.myId && S?.phase === 'draw';
+function strokesImg(strokes) { const c = document.createElement('canvas'); c.width = W; c.height = H; const old = g; g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); last.clear(); for (const st of strokes || []) seg(st, null); const url = c.toDataURL('image/jpeg', 0.7); g = old; last.clear(); return url; }
+function renderTel() {
+  const T = S.tel; if (!T) { ui.word.innerHTML = '<span>Préparation du téléphone…</span>'; return; }
+  sh.bar.textContent = S.phase === 'album' ? '📞 Les albums' : `📞 Étape ${T.step + 1} / ${T.steps}`;
+  ui.players.innerHTML = S.players.map(p => `<div class="dg-pl ${T.done.includes(p.id) ? 'found' : ''}">${avatar(p.name, p.color, 28)}<span class="nm">${esc(p.name)}${p.id === api.myId ? ' (vous)' : ''}</span>${S.phase === 'tel' ? (T.done.includes(p.id) ? '✅' : T.ids.includes(p.id) ? '⏳' : '👁') : ''}</div>`).join('');
+  const t = Math.ceil(S.left / 1000), done = T.done.includes(api.myId);
+  let word = '';
+  if (S.phase === 'tel') {
+    if (!T.me) word = '<span>👁 Vous regardez : vous jouerez à la prochaine partie</span>';
+    else if (T.kind === 'draw') word = done ? '<span>✅ Dessin envoyé ! On attend les autres…</span>' : `<span>✏️ Dessinez : <b style="color:#facc15">${esc(telP?.prev?.text || '…')}</b></span>`;
+    else word = done ? '<span>✅ Envoyé ! On attend les autres…</span>' : T.step === 0 ? '<span>✍️ Écrivez une phrase ou une expression amusante</span>' : '<span>🔍 Décrivez ce dessin en une phrase</span>';
+  } else word = '<span>📖 Découvrons comment les messages ont été déformés…</span>';
+  ui.word.innerHTML = `${word}${S.phase !== 'over' ? `<span class="t ${t <= 10 ? 'low' : ''}">${t}</span>` : ''}`;
+  ui.tools.style.display = isDrawer() ? '' : 'none';
+  ui.canvas.style.cursor = isDrawer() ? (tool === 'fill' ? 'cell' : 'crosshair') : 'default';
+  const telKey = `${S.phase}|${T.step}|${T.kind}|${done}|${T.me}`;
+  if (ui.tel.dataset.k !== telKey) {
+    ui.tel.dataset.k = telKey;
+    if (S.phase === 'tel' && T.me && !done && T.kind === 'text') { ui.tel.style.display = ''; ui.tel.innerHTML = `<input maxlength="120" placeholder="${T.step === 0 ? 'Ex. : un pingouin qui fait du ski' : 'Ce dessin représente…'}" autocomplete="off"><button class="gk-btn primary">Envoyer ➤</button>`; const i = ui.tel.querySelector('input'); const go = () => { api.send({ type: 'telText', text: i.value }); sfx.play('pickup'); }; ui.tel.querySelector('button').onclick = go; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); }; setTimeout(() => i.focus(), 50); }
+    else if (S.phase === 'tel' && T.me && !done && T.kind === 'draw') { ui.tel.style.display = ''; ui.tel.innerHTML = '<button class="gk-btn primary">✅ J’ai fini mon dessin</button>'; ui.tel.querySelector('button').onclick = () => { api.send({ type: 'telDone' }); sfx.play('pickup'); }; }
+    else { ui.tel.style.display = 'none'; ui.tel.innerHTML = ''; }
+  }
+  let ov = '';
+  if (S.phase === 'tel' && T.step === 0 && !done && T.me) ov = '';
+  if ((S.phase === 'album' || S.phase === 'over') && telAlbum) ov = `<div class="dg-album"><h2 style="margin:0">📖 Album de ${esc(telAlbum.owner || '')} (${telAlbum.c + 1}/${telAlbum.n})</h2>${telAlbum.entries.map(e => `<div class="e"><span class="who">${esc(e.name)}</span>${e.kind === 'text' ? `<span class="bub">${esc(e.text)}</span>` : `<img src="${e.img}">`}</div>`).join('')}${S.phase === 'album' ? '<button class="gk-btn primary" data-next style="align-self:center">Suivant ▶</button>' : ''}</div>`;
+  if (ui.ov.dataset.k !== ov) { ui.ov.dataset.k = ov; ui.ov.innerHTML = ov; ui.ov.style.display = ov ? '' : 'none'; ui.ov.querySelector('[data-next]')?.addEventListener('click', () => api.send({ type: 'telNext' })); const al = ui.ov.querySelector('.dg-album'); if (al) al.scrollTop = al.scrollHeight; }
+  const lastN = S.msgs.length ? S.msgs[S.msgs.length - 1].n : 0;
+  if (lastN !== lastMsg) { lastMsg = lastN; ui.msgs.innerHTML = S.msgs.map(m => m.kind === 'chat' ? `<div class="chat"><b style="color:${m.color}">${esc(m.name)}</b> ${esc(m.text)}</div>` : `<div class="${m.kind}">${esc(m.text)}</div>`).join(''); ui.msgs.scrollTop = ui.msgs.scrollHeight; }
+  ui.input.placeholder = 'Discussion…';
+  if (S.phase === 'over' && !endShown) { endShown = true; setTimeout(() => endScreen(sh.main, api, { title: '📞 Fin du téléphone arabe !', sub: 'Que de déformations…', rows: S.players.map(p => ({ name: p.name, color: p.color, value: '🎨', me: p.id === api.myId })), valueLabel: '' }), 4000); }
+}
 function canvasPt(e) { const r = ui.canvas.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * W), Math.round((e.clientY - r.top) / r.height * H)]; }
 function flush() {
   if (!drawing || drawing.buf.length === 0) return;
@@ -139,6 +179,7 @@ function renderTools() {
 }
 
 function render() {
+  if (isTel()) return renderTel();
   const drawer = S.players.find(p => p.id === S.drawer);
   sh.bar.textContent = `Manche ${S.round} / ${S.rounds}`;
   ui.players.innerHTML = S.players.slice().sort((a, b) => b.score - a.score).map((p, i) => `
@@ -177,15 +218,16 @@ function render() {
 
 export default {
   mount(r, a) {
-    api = a; endShown = false; lastMsg = 0; synced = false; last.clear();
+    api = a; endShown = false; lastMsg = 0; synced = false; last.clear(); telP = null; telAlbum = null; telStepSeen = -1;
     sh = shell(r, api, { title: 'Draw & Guess', icon: '🎨' });
     const el = document.createElement('div'); el.className = 'dg';
     el.innerHTML = `<div class="dg-col players"><h4>Joueurs</h4><div class="dg-players" style="display:flex;flex-direction:column;gap:6px;overflow:auto"></div></div>
       <div class="dg-center"><div class="dg-word"></div><div class="dg-canvaswrap"><canvas class="dg-canvas" width="${W}" height="${H}"></canvas><canvas class="dg-preview" width="${W}" height="${H}"></canvas><div class="dg-overlay" style="display:none"></div></div><div class="dg-tools"></div></div>
       <div class="dg-col chat"><h4>Propositions</h4><div class="dg-msgs"></div><form class="dg-guess"><input maxlength="80" autocomplete="off"><button class="gk-btn primary">➤</button></form></div>`;
     sh.main.appendChild(el);
+    const telEl = document.createElement('div'); telEl.className = 'dg-tel'; telEl.style.display = 'none'; el.querySelector('.dg-center').appendChild(telEl);
     const q = s => el.querySelector(s);
-    ui = { players: q('.dg-players'), word: q('.dg-word'), canvas: q('.dg-canvas'), preview: q('.dg-preview'), ov: q('.dg-overlay'), tools: q('.dg-tools'), msgs: q('.dg-msgs'), input: q('.dg-guess input') };
+    ui = { tel: telEl, players: q('.dg-players'), word: q('.dg-word'), canvas: q('.dg-canvas'), preview: q('.dg-preview'), ov: q('.dg-overlay'), tools: q('.dg-tools'), msgs: q('.dg-msgs'), input: q('.dg-guess input') };
     // la zone de dessin garde ses proportions dans l'espace disponible
     const wrap = q('.dg-canvaswrap');
     ui.ro = new ResizeObserver(() => { const r2 = wrap.getBoundingClientRect(); const k = Math.min(r2.width / W, r2.height / H); ui.canvas.style.width = `${W * k}px`; ui.canvas.style.height = `${H * k}px`; });
@@ -197,12 +239,16 @@ export default {
   },
   update(s) {
     const prev = S; S = s;
+    if (s.mode === 'telephone') { if (s.phase === 'tel' && s.tel && telStepSeen !== s.tel.step && !telP) api.send({ type: 'sync' }); render(); return; }
     if (s.strokes) { redraw(s.strokes); synced = true; }
     if (prev && prev.drawer !== s.drawer) { redraw([]); sfx.play('tick'); }
     if (prev && prev.phase !== s.phase && s.phase === 'reveal') sfx.play('good');
     render();
   },
   event(e) {
+    if (e.type === 'telPrompt') { telP = e; telStepSeen = e.step; if (e.kind === 'draw') redraw(e.mine || []); else redraw(e.prev?.kind === 'draw' ? e.prev.strokes : []); sfx.play('tick'); if (S) render(); return; }
+    if (e.type === 'telAlbum') { telAlbum = { ...e, entries: e.entries.map(x => x.kind === 'draw' ? { ...x, img: x.img || strokesImg(x.strokes) } : x) }; sfx.play(e.entries.length === 1 ? 'tick' : 'pickup'); if (S) render(); return; }
+    if (e.type === 'telDone') { if (e.id === api.myId) sfx.play('good'); return; }
     if (e.type === 'stroke' && !(isDrawer())) addStroke(e.s);
     if (e.type === 'clear') redraw([]);
     if (e.type === 'redraw') redraw(e.strokes);

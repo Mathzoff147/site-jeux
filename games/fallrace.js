@@ -69,21 +69,36 @@ function genCourse(nSec) {
   return C;
 }
 
+// Manche « survie » : une plateforme de dalles au-dessus du vide, des barres qui accélèrent. Le dernier debout gagne.
+function genSurvival() {
+  const C = { walls: [], voids: [], plats: [], sweepers: [], bumpers: [], pushers: [], belts: [], doors: [], checkpoints: [], slime: [], balls: [], tiles: [], survival: true };
+  const top = 200, rows = 11, cols = 10, tw = WIDTH / cols, th = 110, L = top + rows * th + 200;
+  C.voids.push({ x: 0, y: top, w: WIDTH, h: rows * th });
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) C.tiles.push({ x: i * tw + 4, y: top + j * th + 4, w: tw - 8, h: th - 8, st: 0, t: 0 });
+  C.sweepers.push({ x: WIDTH / 2, y: top + rows * th / 2, len: 330, w: 0.55, a: 0 }, { x: WIDTH / 2, y: top + rows * th / 2, len: 170, w: -0.9, a: 1.5 });
+  for (const [x, y] of [[200, top + 250], [800, top + 250], [200, top + rows * th - 250], [800, top + rows * th - 250]]) C.bumpers.push({ x, y, r: 30 });
+  C.walls.push({ x: -40, y: -400, w: 40, h: L + 800 }, { x: WIDTH, y: -400, w: 40, h: L + 800 }, { x: 0, y: top - 60, w: WIDTH, h: 40 }, { x: 0, y: top + rows * th + 10, w: WIDTH, h: 40 });
+  C.start = top + rows * th / 2; C.finish = -100000; C.length = L; C.checkpoints.push(C.start); C.types = ['survie'];
+  return C;
+}
 function ballY(b, t) { return b.y0 + (((t * b.sp + b.ph) % 1 + 1) % 1) * (b.y1 - b.y0); }
 function plat(p, t) { return U.clamp(p.x0 + Math.sin(t * p.sp + p.ph) * p.amp * 0.5, 0, WIDTH - p.w); }
 function pusherX(pu, t) { return (Math.sin(t * pu.sp + pu.ph) * 0.5 + 0.5) * (WIDTH - pu.gap); }
 
 function startRace(s) {
-  s.course = genCourse(s.sections);
   s.round++;
+  s.kind = s.round < s.rounds && (s.mode === 'survie' || (s.mode === 'mix' && s.round === s.survRound)) ? 'survie' : 'course';
+  s.course = s.kind === 'survie' ? genSurvival() : genCourse(s.sections);
   const alive = s.racers.filter(r => !r.out);
-  U.shuffle(alive).forEach((r, i) => Object.assign(r, { x: 60 + (i % 12) * 75, y: s.course.start + Math.floor(i / 12) * 60, vx: 0, vy: 0, air: 0, fall: 0, cp: 0, done: false, place: 0, dive: 0, stun: 0, input: r.bot ? {} : r.input, botT: 0, tx: null }));
+  const surv = s.kind === 'survie', tiles = surv ? U.shuffle(s.course.tiles.filter(t => Math.hypot(t.x + 50 - WIDTH / 2, t.y + 60 - s.course.start) > 200)) : null;
+  U.shuffle(alive).forEach((r, i) => Object.assign(r, { elim: false, x: surv ? tiles[i % tiles.length].x + 46 : 60 + (i % 12) * 75, y: surv ? tiles[i % tiles.length].y + 55 : s.course.start + Math.floor(i / 12) * 60, vx: 0, vy: 0, air: 0, fall: 0, cp: 0, done: false, place: 0, dive: 0, stun: 0, input: r.bot ? {} : r.input, botT: 0, tx: null }));
   s.phase = 'countdown'; s.timer = 4; s.t = 0; s.qualified = 0;
   const n = alive.length;
   s.quota = s.round >= s.rounds ? 1 : Math.max(1, Math.round(n * (s.rounds - s.round === 1 ? 0.5 : 0.65)));
   s.raceTime = 0;
 }
 
+const COSTUMES = { aucun: '', haut: '🎩', paille: '👒', casquette: '🧢', diplome: '🎓', casque: '⛑️', militaire: '🪖', noeud: '🎀', fleur: '🌸', licorne: '🦄', grenouille: '🐸', banane: '🍌', citrouille: '🎃', etoile: '🌟', poulpe: '🐙', couronne: '👑' };
 module.exports = {
   id: 'fallrace',
   name: 'Fall Race',
@@ -99,21 +114,25 @@ module.exports = {
     { key: 'rounds', label: 'Manches', type: 'select', default: 3, options: [{ v: 1, l: '1 (course simple)' }, { v: 2, l: '2' }, { v: 3, l: '3' }] },
     { key: 'sections', label: 'Longueur du parcours', type: 'select', default: 5, options: [{ v: 3, l: 'Courte' }, { v: 5, l: 'Moyenne' }, { v: 7, l: 'Longue' }, { v: 10, l: 'Marathon' }] },
     { key: 'bots', label: 'Bots', type: 'select', default: 12, options: [{ v: 0, l: 'Aucun' }, { v: 6, l: '6' }, { v: 12, l: '12' }, { v: 20, l: '20' }] },
+    { key: 'mode', label: 'Type de manches', type: 'select', default: 'mix', options: [{ v: 'course', l: '🏁 Courses uniquement' }, { v: 'mix', l: '🎲 Course + une manche survie' }, { v: 'survie', l: '🧊 Survie (sauf la finale)' }], help: 'Survie : restez sur les dalles qui s’effondrent et esquivez les barres. Les derniers debout se qualifient.' },
     { key: 'chaos', label: 'Obstacles', type: 'select', default: 1, options: [{ v: 0.7, l: 'Calmes' }, { v: 1, l: 'Normaux' }, { v: 1.5, l: 'Chaos' }] },
   ],
   minPlayers: 1, maxPlayers: 16, tickRate: TICK,
 
   create(players, ctx, o) {
-    const s = { rounds: o.rounds || 3, sections: o.sections || 5, chaos: o.chaos || 1, round: 0, racers: [], over: false, winner: null, log: [] };
-    players.forEach(p => s.racers.push({ id: p.id, name: p.name, color: p.color, bot: false, out: false, r: 16, input: {}, wins: 0 }));
-    for (let i = 0; i < (o.bots ?? 12); i++) s.racers.push({ id: 'bot' + i, name: BOT_NAMES[i % BOT_NAMES.length], color: PASTEL[i % PASTEL.length], bot: true, out: false, r: 16, input: {}, skill: U.rand(0.6, 1) });
+    const s = { rounds: o.rounds || 3, sections: o.sections || 5, chaos: o.chaos || 1, round: 0, racers: [], over: false, winner: null, log: [], mode: o.mode || 'mix' };
+    s.survRound = (o.rounds || 3) >= 2 ? U.randInt(1, Math.max(1, (o.rounds || 3) - 1)) : 0;
+    players.forEach(p => { const sv = ctx.load?.(p.id) || {}; s.racers.push({ id: p.id, name: p.name, color: p.color, bot: false, out: false, r: 16, input: {}, wins: 0, prog: { crowns: 0, races: 0, ...sv }, costume: COSTUMES[sv.costume] && (sv.costume !== 'couronne' || sv.crowns) ? sv.costume : 'aucun' }); });
+    for (let i = 0; i < (o.bots ?? 12); i++) s.racers.push({ id: 'bot' + i, name: BOT_NAMES[i % BOT_NAMES.length], color: PASTEL[i % PASTEL.length], bot: true, out: false, r: 16, input: {}, skill: U.rand(0.6, 1), costume: U.pick(Object.keys(COSTUMES).filter(k => k !== 'couronne')) });
     startRace(s);
     return s;
   },
   onJoin() {},
+  persist(s, id) { const r = s.racers.find(x => x.id === id); return r?.prog ? { ...r.prog, costume: r.costume } : null; },
   onLeave(s, id) { const r = s.racers.find(x => x.id === id); if (r) { r.out = true; r.left = true; } },
 
   onAction(s, id, a) {
+    if (a.type === 'costume') { const r = s.racers.find(x => x.id === id); if (!r || !COSTUMES[a.k]) return; if (a.k === 'couronne' && !r.prog?.crowns) return { error: 'Gagnez une finale pour débloquer la couronne 👑' }; r.costume = a.k; return; }
     if (a.type === 'sync') { if (s._sentRound) delete s._sentRound[id]; return; }
     const r = s.racers.find(x => x.id === id); if (!r) return;
     if (a.type === 'in') { const prev = r.input || {}; r.input = { ...U.readInput(a), jump: !!a.jump, dive: !!a.dive }; r.jumpPress = r.jumpPress || (a.jump && !prev.jump); r.divePress = r.divePress || (a.dive && !prev.dive); }
@@ -123,20 +142,22 @@ module.exports = {
     if (s.over) return;
     const C = s.course;
     if (s.phase === 'countdown') { const b = Math.ceil(s.timer); s.timer -= dt; if (Math.ceil(s.timer) !== b && s.timer > 0 && s.timer < 3.5) ctx.emit({ type: 'count', n: Math.ceil(s.timer) }); if (s.timer <= 0) { s.phase = 'race'; ctx.emit({ type: 'go' }); } }
-    if (s.phase === 'results') { s.timer -= dt; if (s.timer <= 0) { if (s.round >= s.rounds || s.racers.filter(r => !r.out).length <= 1) { s.over = true; s.winner = s.racers.find(r => !r.out)?.id || null; ctx.emit({ type: 'crown', id: s.winner }); } else startRace(s); } return; }
+    if (s.phase === 'results') { s.timer -= dt; if (s.timer <= 0) { if (s.round >= s.rounds || s.racers.filter(r => !r.out).length <= 1) { s.over = true; s.winner = s.racers.find(r => !r.out)?.id || null; ctx.emit({ type: 'crown', id: s.winner }); for (const r of s.racers) if (r.prog) { r.prog.races++; if (r.id === s.winner) { r.prog.crowns++; ctx.emit({ type: 'info', text: '👑 Couronne débloquée : équipez-la dans les costumes !' }, r.id); } ctx.save?.(r.id, { ...r.prog, costume: r.costume }); } } else startRace(s); } return; }
     s.t += dt * s.chaos;
     const T = s.t;
     for (const p of C.plats) p.x = plat(p, T);
     for (const pu of C.pushers) pu.x = pusherX(pu, T);
     for (const sw of C.sweepers) sw.a += sw.w * dt * s.chaos;
     for (const b of C.balls) b.y = ballY(b, T);
-    for (const ti of C.tiles) { if (ti.st === 1 && (ti.t -= dt) <= 0) { ti.st = 2; ti.t = 4; } else if (ti.st === 2 && (ti.t -= dt) <= 0) ti.st = 0; }
+    for (const ti of C.tiles) { if (ti.st === 1 && (ti.t -= dt) <= 0) { ti.st = 2; ti.t = 4; } else if (ti.st === 2 && !C.survival && (ti.t -= dt) <= 0) ti.st = 0; }
+    if (C.survival && s.phase === 'race') for (const sw of C.sweepers) sw.w *= 1 + dt * 0.03;
     const racing = s.phase === 'race';
     if (racing) s.raceTime += dt;
     for (const r of s.racers) {
       if (r.out || r.done) continue;
       if (r.bot) botRun(s, r, dt);
       const inp = r.input || {};
+      if (r.elim) continue;
       if (r.fall > 0) { r.fall -= dt; if (r.fall <= 0) { const cy = C.checkpoints[r.cp]; Object.assign(r, { x: U.rand(100, WIDTH - 100), y: cy, vx: 0, vy: 0, air: 0, stun: 0.4 }); } continue; }
       const mv = U.moveVec(inp);
       const slimy = C.slime.some(z => U.circleRect({ x: r.x, y: r.y, r: 1 }, z));
@@ -157,7 +178,7 @@ module.exports = {
       // plateformes mobiles (on est transporté)
       let onPlat = null;
       for (const p of C.plats) if (r.x > p.x && r.x < p.x + p.w && r.y > p.y && r.y < p.y + p.h) { onPlat = p; break; }
-      if (!onPlat) for (const ti of C.tiles) if (ti.st < 2 && r.x > ti.x - 4 && r.x < ti.x + ti.w + 4 && r.y > ti.y - 4 && r.y < ti.y + ti.h + 4) { onPlat = ti; if (ti.st === 0 && r.air <= 0) { ti.st = 1; ti.t = 0.75; } break; }
+      if (!onPlat) for (const ti of C.tiles) if (ti.st < 2 && r.x > ti.x - 4 && r.x < ti.x + ti.w + 4 && r.y > ti.y - 4 && r.y < ti.y + ti.h + 4) { onPlat = ti; if (ti.st === 0 && r.air <= 0 && racing && !(C.survival && s.raceTime < 3)) { ti.st = 1; ti.t = C.survival ? 2.4 : 0.75; } break; }
       if (onPlat && onPlat.x0 != null && r.air <= 0) { const nx = plat(onPlat, T + dt * s.chaos); r.x += nx - onPlat.x; }
       r.x += r.vx * dt; r.y += r.vy * dt;
       // murs, portes, pousseurs
@@ -174,7 +195,7 @@ module.exports = {
       for (const b of C.bumpers) { const d = Math.hypot(r.x - b.x, r.y - b.y); if (d < b.r + r.r) { const nx = (r.x - b.x) / (d || 1), ny = (r.y - b.y) / (d || 1); r.x = b.x + nx * (b.r + r.r); r.y = b.y + ny * (b.r + r.r); r.vx = nx * 560; r.vy = ny * 560; r.stun = 0.25; b.hit = 0.2; ctx.emit({ type: 'boing', x: b.x, y: b.y }); } }
       // collisions entre coureurs
       // chute dans le vide
-      if (r.air <= 0 && !onPlat && C.voids.some(v => r.x > v.x && r.x < v.x + v.w && r.y > v.y + 6 && r.y < v.y + v.h - 6)) { r.fall = 1.2; ctx.emit({ type: 'fall', id: r.id, x: r.x, y: r.y }); continue; }
+      if (r.air <= 0 && !onPlat && C.voids.some(v => r.x > v.x && r.x < v.x + v.w && r.y > v.y + 6 && r.y < v.y + v.h - 6)) { r.fall = 1.2; if (C.survival && racing) { r.elim = true; r.elimAt = s.raceTime; ctx.emit({ type: 'info', text: `💥 ${r.name} est tombé ! (${s.racers.filter(q => !q.out && !q.elim).length} encore debout)` }); } ctx.emit({ type: 'fall', id: r.id, x: r.x, y: r.y }); continue; }
       // points de passage
       while (r.cp + 1 < C.checkpoints.length && r.y < C.checkpoints[r.cp + 1]) r.cp++;
       // arrivée
@@ -185,6 +206,18 @@ module.exports = {
     for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) if (Math.abs(live[i].y - live[j].y) < 40) U.separate(live[i], live[j]);
     // fin de manche
     const alive = s.racers.filter(r => !r.out);
+    if (racing && C.survival) {
+      const standing = alive.filter(r => !r.elim);
+      if (standing.length <= Math.max(1, Math.ceil(s.quota / 2)) || s.raceTime > 60) {
+        // les survivants se qualifient, puis les derniers tombés si besoin
+        const order = [...standing, ...alive.filter(r => r.elim).sort((a, b) => b.elimAt - a.elimAt)];
+        order.forEach((r, i) => { r.done = true; r.place = i + 1; }); s.qualified = Math.min(s.quota, order.length);
+        for (const r of alive) if (r.place > s.quota) r.out = true; else r.wins++;
+        for (const r of alive) r.fall = 0;
+        s.phase = 'results'; s.timer = 6; ctx.emit({ type: 'roundEnd', round: s.round, quota: s.quota });
+      }
+      return;
+    }
     if (racing && (s.qualified >= s.quota || alive.every(r => r.done) || s.raceTime > 150)) {
       // temps écoulé : on complète le quota avec ceux qui sont allés le plus loin
       if (s.qualified < s.quota) for (const r of alive.filter(r => !r.done).sort((a, b) => a.y - b.y)) { if (s.qualified >= s.quota) break; r.done = true; r.place = ++s.qualified; }
@@ -202,10 +235,11 @@ module.exports = {
   view(s, id) {
     const C = s.course;
     return {
+      kind: s.kind, survival: s.kind === 'survie', standing: s.kind === 'survie' ? s.racers.filter(r => !r.out && !r.elim).length : null, costumes: COSTUMES, myCrowns: s.racers.find(r => r.id === id)?.prog?.crowns || 0,
       phase: s.phase, timer: Math.ceil(s.timer), round: s.round, rounds: s.rounds, quota: s.quota, qualified: s.qualified, over: s.over, winner: s.winner, raceTime: Math.round(s.raceTime),
-      racers: s.racers.filter(r => !r.left).map(r => ({ id: r.id, name: r.name, color: r.color, bot: r.bot, out: r.out, done: r.done, place: r.place, x: U.r1(r.x ?? 0), y: U.r1(r.y ?? 0), air: r.air > 0 ? U.r2(r.air) : 0, fall: r.fall > 0 ? 1 : 0, dive: r.dive > 0 ? 1 : 0, stun: r.stun > 0 ? 1 : 0, vx: Math.round(r.vx || 0), vy: Math.round(r.vy || 0) })),
+      racers: s.racers.filter(r => !r.left).map(r => ({ id: r.id, name: r.name, color: r.color, bot: r.bot, cos: COSTUMES[r.costume] || '', elim: !!r.elim, out: r.out, done: r.done, place: r.place, x: U.r1(r.x ?? 0), y: U.r1(r.y ?? 0), air: r.air > 0 ? U.r2(r.air) : 0, fall: r.fall > 0 ? 1 : 0, dive: r.dive > 0 ? 1 : 0, stun: r.stun > 0 ? 1 : 0, vx: Math.round(r.vx || 0), vy: Math.round(r.vy || 0) })),
       dyn: { plats: C.plats.map(p => Math.round(p.x)), pushers: C.pushers.map(p => Math.round(p.x)), sweepers: C.sweepers.map(w => U.r2(w.a)), doors: C.doors.map(d => (d.open ? 1 : 0)), bumps: C.bumpers.map(b => (b.hit > 0 ? 1 : 0)), balls: C.balls.map(b => Math.round(b.y)), tiles: C.tiles.map(t => t.st) },
-      course: s.round !== s._sentRound?.[id] ? (((s._sentRound ||= {})[id] = s.round), { walls: C.walls, voids: C.voids, plats: C.plats.map(p => ({ y: p.y, w: p.w, h: p.h })), sweepers: C.sweepers.map(w => ({ x: w.x, y: w.y, len: w.len })), bumpers: C.bumpers.map(b => ({ x: b.x, y: b.y, r: b.r })), pushers: C.pushers.map(p => ({ y: p.y, h: p.h, gap: p.gap })), belts: C.belts, doors: C.doors.map(d => ({ x: d.x, y: d.y, w: d.w, h: d.h })), slime: C.slime, balls: C.balls.map(b => ({ x: b.x, r: b.r })), tiles: C.tiles.map(t => ({ x: t.x, y: t.y, w: t.w, h: t.h })), start: C.start, finish: C.finish, length: C.length, checkpoints: C.checkpoints, types: C.types }) : undefined,
+      course: s.round !== s._sentRound?.[id] ? (((s._sentRound ||= {})[id] = s.round), { walls: C.walls, voids: C.voids, plats: C.plats.map(p => ({ y: p.y, w: p.w, h: p.h })), sweepers: C.sweepers.map(w => ({ x: w.x, y: w.y, len: w.len })), bumpers: C.bumpers.map(b => ({ x: b.x, y: b.y, r: b.r })), pushers: C.pushers.map(p => ({ y: p.y, h: p.h, gap: p.gap })), belts: C.belts, doors: C.doors.map(d => ({ x: d.x, y: d.y, w: d.w, h: d.h })), slime: C.slime, balls: C.balls.map(b => ({ x: b.x, r: b.r })), tiles: C.tiles.map(t => ({ x: t.x, y: t.y, w: t.w, h: t.h })), start: C.start, finish: C.finish, survival: !!C.survival, length: C.length, checkpoints: C.checkpoints, types: C.types }) : undefined,
     };
   },
 };
@@ -213,6 +247,14 @@ module.exports = {
 // ---------- IA des bots ----------
 function botRun(s, r, dt) {
   const C = s.course, inp = { u: true, d: false, l: false, r: false };
+  if (C.survival) {
+    r.botT -= dt;
+    if (r.botT <= 0 || !r.goal || r.goal.st > 0) { r.botT = U.rand(0.4, 1); const ok = C.tiles.filter(t => t.st === 0); r.goal = ok.sort((a, b) => Math.hypot(a.x - r.x, a.y - r.y) - Math.hypot(b.x - r.x, b.y - r.y))[U.randInt(0, Math.min(3, ok.length - 1))] || null; }
+    if (r.goal) { const gx = r.goal.x + r.goal.w / 2, gy = r.goal.y + r.goal.h / 2; inp.u = gy < r.y - 15; inp.d = gy > r.y + 15; inp.l = gx < r.x - 15; inp.r = gx > r.x + 15; }
+    { const mv = U.moveVec(inp), ax = r.x + mv.x * 45, ay = r.y + mv.y * 45; if ((mv.x || mv.y) && r.air <= 0 && !C.tiles.some(t => t.st < 2 && ax > t.x - 4 && ax < t.x + t.w + 4 && ay > t.y - 4 && ay < t.y + t.h + 4) && Math.random() < r.skill + 0.2) r.jumpPress = true; }
+    for (const sw of C.sweepers) { const dx = Math.cos(sw.a), dy = Math.sin(sw.a), rx = r.x - sw.x, ry = r.y - sw.y, t = U.clamp(rx * dx + ry * dy, -sw.len, sw.len); if (Math.hypot(r.x - sw.x - dx * t, r.y - sw.y - dy * t) < 60 && Math.random() < r.skill * 0.5) r.jumpPress = true; }
+    r.input = inp; return;
+  }
   r.botT -= dt;
   // cible horizontale selon l'obstacle devant
   const ahead = r.y - 160;

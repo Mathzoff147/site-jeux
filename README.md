@@ -1,4 +1,4 @@
-# 🎮 Salle de Jeux — 14 jeux multijoueur dans le navigateur
+# 🎮 Salle de Jeux — 15 jeux multijoueur dans le navigateur
 
 ## Lancer
 ```bash
@@ -15,7 +15,12 @@ Pour mettre en ligne : tout hébergeur Node.js acceptant les WebSocket (Render, 
 - **Social** : amis, messages privés, clans (discussion de clan), invitations en partie, salon vocal (WebRTC) dans chaque salon.
 - **Économie** : pièces, boutique (couleurs du personnage en jeu, cadres, avatars, titres, couleur du pseudo).
 - **Compétition** : parties classées (cote Elo, rangs Bronze → Maître), saisons mensuelles avec récompenses, tournois quotidiens et hebdomadaires.
-- **Pages** : Accueil, Jeux, Nouveautés, Classement, Tournois, Boutique, Amis, Profil, Actualités, Aide.
+- **Passe de saison** (`#/passe`) : 30 paliers par mois, l'XP de passe vient de chaque partie terminée ; pièces et objets exclusifs.
+- **Jouer maintenant** : rejoint la partie publique la plus remplie, sinon lance un jeu au hasard.
+- **Application installable** (PWA : `public/manifest.json`, `public/sw.js`) et **notifications du navigateur** (invitations, amis en ligne, messages).
+- **Profils** : vitrine de 3 succès, graphique des parties par jeu, comparaison avec un autre joueur. Bouton « Rejoindre » sur la partie d'un ami.
+- **Éditeur de cartes** (`#/editeur`) pour l'Arène Néon : chaque carte enregistrée reçoit un code à saisir dans le salon (« Carte perso »).
+- **Pages** : Accueil, Jeux, Nouveautés, Classement, Tournois, Passe, Boutique, Amis, Profil, Actualités, Aide, Éditeur.
 
 ⚠️ Hébergement : le fichier `data/salle.db` doit survivre aux redémarrages. Deux solutions :
 - **Gratuit — sauvegarde GitHub** : créez un dépôt GitHub **privé** séparé (ex. `salle-de-jeux-sauvegarde`), un jeton GitHub « fine-grained » limité à ce dépôt avec la permission *Contents : Read and write*, puis définissez `BACKUP_GITHUB_REPO=votrepseudo/salle-de-jeux-sauvegarde` et `BACKUP_GITHUB_TOKEN=le_jeton`. La base est restaurée au démarrage, sauvegardée chaque minute et juste avant l'arrêt.
@@ -35,23 +40,25 @@ Variante au démarrage : `ADMINS="Pseudo1,Pseudo2" npm start`.
 ## Les jeux
 | Jeu | Genre | Joueurs | Fichiers |
 |---|---|---|---|
-| Couleurs Express | cartes (UNO-like), bots, règle 7-0, interception, cartes Bombe/Tornade | 1–10 | `cards.js` |
-| Empire Immobilier | plateau, 3 plateaux (classique/espace/médiéval), bots, événements | 1–8 | `empire.js` |
-| Imposteur | déduction, 16 thèmes, mode mixte avec Mister White | 3–12 | `impostor.js` |
-| Échecs | règles complètes, IA 4 niveaux, 5 variantes, indices | 1–2 (+ spectateurs) | `chess.js` |
-| Fall Race | course d'obstacles éliminatoire, 11 obstacles (+ bots) | 1–16 | `fallrace.js` |
+| Couleurs Express | cartes (UNO-like), bots, règle 7-0, interception, cartes Bombe/Tornade/Cadeau/Bouclier, tournoi à élimination | 1–10 | `cards.js` |
+| Empire Immobilier | plateau, 3 plateaux (classique/espace/médiéval), bots, événements, cartes Chance personnalisées | 1–8 | `empire.js` |
+| Imposteur | déduction, 16 thèmes, mode mixte avec Mister White, mots personnalisés | 3–12 | `impostor.js` |
+| Échecs | règles complètes, IA 4 niveaux, 5 variantes, puzzles, puzzle du jour, Elo échecs, analyse des erreurs | 1–2 (+ spectateurs) | `chess.js` |
+| Fall Race | course d'obstacles éliminatoire, 11 obstacles, manches survie, costumes (+ bots) | 1–16 | `fallrace.js` |
 | Mini Battle Royale | survie, 8 armes, largages, île géante (+ bots) | 1–16 | `royale.js` |
-| Tactical Strike | FPS 3D 5 contre 5, agents, 2 cartes (+ bots) | 1–10 | `tactical.js` |
-| Draw & Guess | dessin (formes, remplissage) et devinettes, 470 mots | 2–12 | `draw.js` |
-| Fantasy Quest | mini-MMORPG, 8 régions, 3 boss, 11 quêtes | 1–12 | `quest.js` |
-| Zombie Survival | coopération, campagne 6 chapitres, 18 armes, 6 boss | 1–8 | `zombie.js` |
-| Poker Hold'em | Texas Hold'em, bots, probabilité de gagner | 1–9 | `poker.js` |
+| Tactical Strike | FPS 3D 5 contre 5, agents, économie d'achat, 2 cartes (+ bots) | 1–10 | `tactical.js` |
+| Draw & Guess | dessin et devinettes, 470 mots + mots perso, mode Téléphone arabe | 2–12 | `draw.js` |
+| Fantasy Quest | mini-MMORPG, 8 régions, donjon, métiers, artisanat, ensembles, familiers, maison, hôtel des ventes, raid | 1–12 | `quest.js` |
+| Zombie Survival | coopération, campagne, survie, horde, défense de base, défi de la semaine, boss à 3 phases | 1–8 | `zombie.js` |
+| Poker Hold'em | Texas Hold'em, bots, probabilité de gagner, Sit & Go | 1–9 | `poker.js` |
 | Blackjack | casino, paris annexes, comptage Hi-Lo, conseils | 1–7 | `blackjack.js` |
 | Tower Defense | coopération, 7 cartes, 11 tours, 4 boss | 1–6 | `towers.js` |
-| Arène Néon | FPS 3D match à mort, 3 cartes, 5 armes, bonus (+ bots) | 1–16 | `arena.js` |
+| Arène Néon | FPS 3D, 7 modes dont Infection, 3 cartes + cartes perso, skins d'armes (+ bots) | 1–16 |  `arena.js` |
+| Loup-Garou | rôles cachés, 9 rôles, narrateur vocal, nuit/jour (+ bots) | 1–16 | `loupgarou.js` |
 
 Chaque jeu = `games/<id>.js` (règles, serveur) + `public/games/<id>.js` (affichage, navigateur).
-Avant de lancer, l'hôte règle les **paramètres** de la partie dans le salon (déclarés dans `settings` de chaque jeu).
+Avant de lancer, l'hôte règle les **paramètres** de la partie dans le salon (déclarés dans `settings` de chaque jeu : `select`, `number`, `toggle` ou `text`).
+Les jeux peuvent sauvegarder une progression par joueur (`ctx.load` / `ctx.save` / `persist`) et partager des données entre toutes les parties (`ctx.shared` / `ctx.saveShared` : hôtel des ventes, défi de la semaine, puzzle du jour, cartes perso).
 
 ## Structure
 - `server.js` : site, salons, paramètres, WebSocket, comptes, relais vocal.

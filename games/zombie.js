@@ -115,6 +115,23 @@ const CHAPTERS = [
   { map: 'fire', name: 'La ville en flammes', boss: 'brasier' },
   { map: 'zero', name: 'La zone zéro', boss: 'patient' },
 ];
+const hasMod = (s, k) => s.modifier === k || !!s.forced?.includes(k);
+// Défi de la semaine : carte, modificateurs et difficulté identiques pour tout le monde pendant 7 jours
+const weekOf = now => Math.floor((now / 86400000 + 3) / 7);
+function weekly(now) {
+  const wk = weekOf(now); let seed = wk * 9301 + 49297; const rnd = () => { seed = (seed * 233280 + 49297) % 2147483647; return (seed % 100000) / 100000; };
+  const maps = ['city', 'forest', 'lab', 'military', 'fire', 'zero'], mods = Object.keys(MODIFIERS);
+  const a = mods[Math.floor(rnd() * mods.length)]; let b; do { b = mods[Math.floor(rnd() * mods.length)]; } while (b === a);
+  const cls = Object.keys(CLASSES)[Math.floor(rnd() * 5)];
+  return { wk, map: maps[Math.floor(rnd() * maps.length)], mods: [a, b], cls, ends: (wk + 1) * 7 * 86400000 - 3 * 86400000 };
+}
+// Constructions du mode Défense
+const BUILD = {
+  mur: { name: 'Mur renforcé', icon: '🧱', price: 120, desc: 'Gros mur (1 500 PV) devant vous' },
+  piege: { name: 'Piège à pointes', icon: '📍', price: 100, desc: 'Blesse et ralentit les zombies qui marchent dessus' },
+  projecteur: { name: 'Projecteur', icon: '🔦', price: 200, desc: 'Éclaire la zone : zombies éclairés +30 % de dégâts reçus' },
+  reparer: { name: 'Réparer le générateur', icon: '🔧', price: 150, desc: '+20 % de PV au générateur' },
+};
 const MAP_NAMES = { city: 'Ville en ruine', forest: 'Forêt maudite', lab: 'Laboratoire', military: 'Base militaire', fire: 'Ville en flammes', zero: 'Zone zéro' };
 
 // ---------------- Classes de survivant ----------------
@@ -152,6 +169,15 @@ function mapCity(theme) {
     const roll = Math.random();
     if (roll < 0.62) {
       if (Math.random() < 0.45) { const cut = U.rand(0.35, 0.65) * bw; obs.push({ x: x0, y: y0, w: cut - 30, h: bh, kind: 'building', hue: U.randInt(0, 5) }, { x: x0 + cut + 30, y: y0, w: bw - cut - 30, h: bh, kind: 'building', hue: U.randInt(0, 5) }); }
+      else if (bw >= 150 && bh >= 120 && Math.random() < 0.45) { // bâtiment ouvert : on peut entrer
+        const T = 18, side = U.randInt(0, 3), dg = 84, dpos = U.rand(0.3, 0.7);
+        const hw = (y, x1, x2, door) => { if (!door) return [{ x: x1, y, w: x2 - x1, h: T }]; const c = x1 + (x2 - x1) * dpos; return [{ x: x1, y, w: c - dg / 2 - x1, h: T }, { x: c + dg / 2, y, w: x2 - c - dg / 2, h: T }]; };
+        const vw = (x, y1, y2, door) => { if (!door) return [{ x, y: y1, w: T, h: y2 - y1 }]; const c = y1 + (y2 - y1) * dpos; return [{ x, y: y1, w: T, h: c - dg / 2 - y1 }, { x, y: c + dg / 2, w: T, h: y2 - c - dg / 2 }]; };
+        for (const w of [...hw(y0, x0, x0 + bw, side === 0), ...hw(y0 + bh - T, x0, x0 + bw, side === 1), ...vw(x0, y0 + T, y0 + bh - T, side === 2), ...vw(x0 + bw - T, y0 + T, y0 + bh - T, side === 3)]) obs.push({ ...w, kind: 'iwall', hue: 0 });
+        decor.push({ kind: 'floor', x: x0, y: y0, w: bw, h: bh, hue: U.randInt(0, 2) });
+        (decor.inside ||= []).push({ x: x0 + bw / 2, y: y0 + bh / 2 });
+        if (Math.random() < 0.6) obs.push({ x: x0 + T + 10, y: y0 + T + 10, w: 50, h: 30, kind: 'crate' });
+      }
       else obs.push({ x: x0, y: y0, w: bw, h: bh, kind: 'building', hue: U.randInt(0, 5) });
     } else if (roll < 0.8) { decor.push({ kind: 'park', x: x0, y: y0, w: bw, h: bh }); for (let k = 0; k < 4; k++) obs.push({ x: x0 + U.rand(20, bw - 60), y: y0 + U.rand(20, bh - 60), w: 40, h: 40, kind: 'tree' }); }
     else decor.push({ kind: 'lot', x: x0, y: y0, w: bw, h: bh });
@@ -166,7 +192,8 @@ function mapCity(theme) {
   for (let k = 0; k < 40; k++) decor.push({ kind: U.pick(['crack', 'puddle', 'trash', 'blood']), x: U.rand(0, W), y: U.rand(0, H), r: U.rand(10, 40), a: U.rand(0, 6.28) });
   for (let x = 140; x < W; x += 420) for (let y = 140; y < H; y += 380) decor.push({ kind: 'lamp', x: x - 70, y: y - 70 });
   if (theme === 'fire') { for (let k = 0; k < 26; k++) decor.push({ kind: 'blaze', x: U.rand(0, W), y: U.rand(0, H), r: U.rand(20, 50) }); for (const o of obs) if (o.kind === 'car' && Math.random() < 0.5) o.burning = true; }
-  return { obs, decor, theme: theme || 'city' };
+  const inside = decor.inside || []; delete decor.inside;
+  return { obs, decor, theme: theme || 'city', inside };
 }
 function mapForest() {
   const obs = [], decor = [];
@@ -222,12 +249,12 @@ function buildGrid(obs) {
   for (let cy = 0; cy < rows; cy++) for (let cx = 0; cx < cols; cx++) { const c = { x: cx * CELL + CELL / 2, y: cy * CELL + CELL / 2, r: 14 }; if (obs.some(o => U.circleRect(c, o))) block[cy * cols + cx] = 1; }
   return { cols, rows, block, dist: new Int32Array(cols * rows) };
 }
-function flowField(s) {
-  const G = s._grid, { cols, rows, block, dist } = G;
+function flowField(s, G0, seeds) {
+  const G = G0 || s._grid, { cols, rows, block, dist } = G;
   dist.fill(-1);
   const q = new Int32Array(cols * rows); let qh = 0, qt = 0;
-  for (const p of s.players) {
-    if (!p.alive || p.down) continue;
+  for (const p of seeds || s.players) {
+    if (!seeds && (!p.alive || p.down)) continue;
     const i = U.clamp(Math.floor(p.y / CELL), 0, rows - 1) * cols + U.clamp(Math.floor(p.x / CELL), 0, cols - 1);
     if (dist[i] < 0) { dist[i] = 0; q[qt++] = i; }
   }
@@ -236,8 +263,8 @@ function flowField(s) {
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue; const j = ny * cols + nx; if (block[j] || dist[j] >= 0) continue; dist[j] = d; q[qt++] = j; }
   }
 }
-function flowDir(s, x, y) {
-  const { cols, rows, dist } = s._grid;
+function flowDir(s, x, y, G0) {
+  const { cols, rows, dist } = G0 || s._grid;
   const cx = U.clamp(Math.floor(x / CELL), 0, cols - 1), cy = U.clamp(Math.floor(y / CELL), 0, rows - 1);
   let best = dist[cy * cols + cx], bx = 0, by = 0;
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
@@ -272,7 +299,7 @@ function wstat(p, k) {
   };
 }
 const speedOf = p => 210 * (p.cls === 'eclaireur' ? 1.12 : 1) * (p.sprint > 0 ? 1.8 : 1) * (1 + 0.08 * perk(p, 'vitesse')) * (WEAPONS[p.weapon].slow || 1) * (p.reloadT > 0 ? 0.9 : 1) * (p.chill > 0 ? 0.6 : 1);
-const money = (s, p, n) => { const m = Math.round(n * (1 + 0.15 * perk(p, 'fortune')) * (s.modifier ? 1.3 : 1)); p.money += m; p.earned += m; return m; };
+const money = (s, p, n) => { const m = Math.round(n * (1 + 0.15 * perk(p, 'fortune')) * (s.modifier || s.forced ? 1.3 : 1)); p.money += m; p.earned += m; return m; };
 
 function applyClass(s, p, cls) {
   p.cls = cls;
@@ -318,17 +345,17 @@ function hurtPlayer(s, p, dmg, ctx, from, attacker) {
 const UNLOCK = { rapide: 2, chien: 3, rampant: 3, cracheur: 4, kamikaze: 5, toxique: 5, blinde: 6, sauteur: 6, lanceur: 7, hurleur: 7, spectre: 8, glacial: 8, soigneur: 9, electrique: 9, fouisseur: 10, invocateur: 11 };
 function waveComposition(s) {
   const n = s.wave, players = Math.max(1, s.players.length), mod = s.modifier;
-  let total = Math.round((8 + n * 4.5) * (0.6 + 0.4 * players) * s.diff.count * (mod === 'essaim' ? 1.8 : 1));
+  let total = Math.round((8 + n * 4.5) * (0.6 + 0.4 * players) * s.diff.count * (hasMod(s, 'essaim') ? 1.8 : 1));
   const pool = ['normal', 'normal', 'normal', ...Object.keys(UNLOCK).filter(t => n >= UNLOCK[t])];
-  if (mod === 'blindes') pool.push('blinde', 'blinde', 'blinde', 'brute');
-  if (mod === 'toxique') pool.push('toxique', 'toxique', 'cracheur', 'cracheur');
-  if (mod === 'rapide') pool.push('rapide', 'rapide', 'chien');
+  if (hasMod(s, 'blindes')) pool.push('blinde', 'blinde', 'blinde', 'brute');
+  if (hasMod(s, 'toxique')) pool.push('toxique', 'toxique', 'cracheur', 'cracheur');
+  if (hasMod(s, 'rapide')) pool.push('rapide', 'rapide', 'chien');
   const list = [];
   for (let i = 0; i < total; i++) {
     let t = U.pick(pool);
     if (n >= 3 && i % 14 === 13) t = 'brute';
     if (n >= 9 && i % 30 === 29) t = 'geant';
-    if (mod === 'blindes' && i % 12 === 11 && n >= 5) t = 'geant';
+    if (hasMod(s, 'blindes') && i % 12 === 11 && n >= 5) t = 'geant';
     list.push(t);
   }
   U.shuffle(list);
@@ -362,11 +389,11 @@ function spawnZombie(s, type, at, elite) {
     x = side === 0 ? 20 : side === 1 ? W - 20 : U.rand(20, W - 20); y = side === 2 ? 20 : side === 3 ? H - 20 : U.rand(20, H - 20);
     if (!s._map.obs.some(o => U.circleRect({ x, y, r: T.r + 4 }, o)) && s.players.every(p => U.dist(p.x, p.y, x, y) > 500)) break;
   }
-  if (elite === undefined) elite = !T.boss && n >= 6 && Math.random() < (s.modifier === 'elite' ? 0.25 : 0.04);
-  const scale = (1 + n * 0.09) * s.diff.hp * (T.boss ? 0.6 + 0.4 * s.players.length : 1) * (s.modifier === 'essaim' ? 0.6 : 1) * (elite ? 2.5 : 1);
+  if (elite === undefined) elite = !T.boss && n >= 6 && Math.random() < (hasMod(s, 'elite') ? 0.25 : 0.04);
+  const scale = (1 + n * 0.09) * s.diff.hp * (T.boss ? 0.6 + 0.4 * s.players.length : 1) * (hasMod(s, 'essaim') ? 0.6 : 1) * (elite ? 2.5 : 1);
   const hp = Math.round(T.hp * scale);
-  const z = { id: s.nid++, type, x, y, r: T.r * (elite ? 1.15 : 1), hp, maxHp: hp, elite, speed: T.speed * (1 + Math.min(0.5, n * 0.015)) * U.rand(0.9, 1.1) * (s.modifier === 'rapide' ? 1.35 : 1),
-    atk: 0, a: 0, burn: 0, burnBy: null, slowT: 0, frozen: 0, cryo: 0, special: U.rand(1, 3), sp2: U.rand(4, 7), sp3: U.rand(8, 12), stun: 0, buffT: 0, under: !!T.burrow, shield: 0, phase: 1, leapT: 0 };
+  const z = { id: s.nid++, type, x, y, r: T.r * (elite ? 1.15 : 1), hp, maxHp: hp, elite, speed: T.speed * (1 + Math.min(0.5, n * 0.015)) * U.rand(0.9, 1.1) * (hasMod(s, 'rapide') ? 1.35 : 1),
+    atk: 0, a: 0, burn: 0, burnBy: null, slowT: 0, frozen: 0, cryo: 0, special: U.rand(1, 3), sp2: U.rand(4, 7), sp3: U.rand(8, 12), stun: 0, buffT: 0, under: !!T.burrow, shield: 0, phase: 1, leapT: 0, bph: 1 };
   s.zombies.push(z);
   if (T.pack && !at) for (let k = 1; k < T.pack; k++) { const c = { ...z, id: s.nid++, x: x + U.rand(-30, 30), y: y + U.rand(-30, 30) }; s.zombies.push(c); }
   if (T.boss) s.bossId = z.id;
@@ -396,6 +423,7 @@ function explode(s, x, y, radius, dmg, owner, ctx, hurtsPlayers) {
   for (const z of s.zombies) { const d = U.dist(x, y, z.x, z.y); if (d < radius + z.r) damageZombie(s, z, dmg * (1 - d / (radius + z.r) * 0.5), owner, ctx, 'boom', true); }
   if (hurtsPlayers) for (const p of s.players) { const d = U.dist(x, y, p.x, p.y); if (d < radius) hurtPlayer(s, p, dmg * 0.6 * (1 - d / radius), ctx, { x, y }); }
   if (hurtsPlayers) for (const b of s.barricades) if (U.dist(x, y, b.x, b.y) < radius) b.hp -= dmg;
+  if (hurtsPlayers && s.core && U.dist(x, y, s.core.x, s.core.y) < radius + 40) s.core.hp -= dmg * 0.6;
 }
 function damageZombie(s, z, dmg, owner, ctx, how, explosive) {
   if (z.dead || z.under || z.shield > 0) return;
@@ -403,6 +431,7 @@ function damageZombie(s, z, dmg, owner, ctx, how, explosive) {
   if (T.fireproof && (how === 'flame' || how === 'burn' || how === 'fire')) return;
   if (T.armor && !explosive && how !== 'flame' && how !== 'laser' && how !== 'tesla') dmg *= 1 - T.armor;
   if (owner && how !== 'epines' && Math.random() < 0.08 * perk(owner, 'critique')) { dmg *= 2.5; if (Math.random() < 0.3) ctx.emit({ type: 'crit', x: Math.round(z.x), y: Math.round(z.y) }, owner.id); }
+  if (z.lit) dmg *= 1.3;
   if (owner) owner.dmgDone += dmg;
   z.hp -= dmg;
   if (z.hp <= 0) killZombie(s, z, owner, ctx, how);
@@ -451,9 +480,29 @@ function startReload(p, ctx) {
 }
 
 // ---------------- Boss ----------------
+function bossPhase(s, z, ctx) {
+  const f = z.hp / z.maxHp, ph = f > 0.66 ? 1 : f > 0.33 ? 2 : 3;
+  if (ph <= z.bph) return;
+  z.bph = ph; z.shield = 2.5; z.speed *= 1.12; z.dmgMul = 1 + 0.2 * (ph - 1);
+  for (let k = 0; k < 1 + ph; k++) spawnZombie(s, U.pick(['brute', 'rapide', 'hurleur', 'cracheur']), z, true);
+  ctx.emit({ type: 'phase', name: ZTYPES[z.type].name, n: ph }); ctx.emit({ type: 'roar', x: z.x, y: z.y, big: true });
+}
+function recordWeekly(s, ctx) {
+  if (s.mode !== 'hebdo' || !ctx.shared || s.weeklySaved) return;
+  s.weeklySaved = true;
+  const B = ctx.shared('weekly'); if (B.week !== s.weekly.wk) { B.week = s.weekly.wk; B.best = []; }
+  for (const p of s.players) {
+    const prev = B.best.find(e => e.name === p.name);
+    const e = { name: p.name, wave: s.wave, kills: p.kills, at: ctx.now() };
+    if (!prev) B.best.push(e); else if (e.wave > prev.wave || (e.wave === prev.wave && e.kills > prev.kills)) Object.assign(prev, e);
+  }
+  B.best.sort((a, b) => b.wave - a.wave || b.kills - a.kills); B.best = B.best.slice(0, 30);
+  ctx.saveShared('weekly'); s.board = B.best.slice(0, 10);
+  ctx.emit({ type: 'weekly', board: s.board });
+}
 function bossAI(s, z, tgt, best, dt, ctx) {
   const T = ZTYPES[z.type], targets = s.players.filter(p => p.alive && !p.down);
-  z.special -= dt; z.sp2 -= dt; z.sp3 -= dt;
+  const pk = 1 + 0.3 * ((z.bph || 1) - 1); z.special -= dt * pk; z.sp2 -= dt * pk; z.sp3 -= dt * pk;
   const aim = Math.atan2(tgt.y - z.y, tgt.x - z.x);
   const fan = (n, spread, kind, speed, dmg, extra = {}) => { for (let k = 0; k < n; k++) { const a = aim + (k - (n - 1) / 2) * spread; s.eproj.push({ id: s.nid++, kind, x: z.x, y: z.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: 2.2, dmg, ...extra }); } };
   const radial = (n, kind, speed, dmg, extra = {}) => { for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + z.a; s.eproj.push({ id: s.nid++, kind, x: z.x, y: z.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: 2.5, dmg, ...extra }); } };
@@ -506,6 +555,7 @@ function freeSpot(s, r) { let x, y; for (let k = 0; k < 60; k++) { x = U.rand(12
 function placeExtras(s) {
   s.cars = []; s.chests = [];
   for (let k = 0; k < 2; k++) { const p = freeSpot(s, 50); s.cars.push({ id: s.nid++, x: p.x, y: p.y, a: Math.random() * 6.28, v: 0, hp: 700, max: 700, driver: null, color: U.pick(['#dc2626', '#2563eb', '#16a34a', '#eab308']) }); }
+  for (const p of (s._map.inside || []).slice(0, 5)) s.chests.push({ id: s.nid++, x: p.x, y: p.y, open: false, inside: true });
   for (let k = 0; k < 7; k++) { const p = freeSpot(s, 30); s.chests.push({ id: s.nid++, x: p.x, y: p.y, open: false }); }
 }
 function startObjective(s, ctx) {
@@ -579,6 +629,7 @@ function extrasTick(s, dt, ctx) {
   }
 }
 function finishProgress(s, ctx) {
+  recordWeekly(s, ctx);
   for (const p of s.players) {
     if (!p.prog || p.psGained) continue;
     p.psGained = true;
@@ -613,9 +664,11 @@ module.exports = {
     <li><b>Campagne</b> : 6 chapitres sur 6 cartes, chacun terminé par un boss. <b>Survie</b> : vagues infinies et vagues spéciales.</li>
     <li>Améliorez vos armes (3 niveaux), achetez des atouts, ramassez les bonus et les largages. Relevez vos coéquipiers à terre !</li>
     <li><b>5 classes</b> (Soldat, Médecin, Ingénieur, Éclaireur, Pyromane) avec une capacité spéciale sur <kbd>E</kbd>. <kbd>C</kbd> monter / descendre d’une voiture pour écraser les zombies.</li>
+    <li><b>Défense de la base</b> : protégez le générateur, construisez murs <kbd>N</kbd>, pièges <kbd>K</kbd>, projecteurs <kbd>L</kbd>, réparez <kbd>U</kbd>. <b>Défi de la semaine</b> : carte et modificateurs imposés, classement commun.</li>
+    <li>Les boss ont <b>3 phases</b> et un <b>point faible</b> lumineux dans le dos (dégâts ×2,2). Certains bâtiments sont ouverts : fouillez-les !</li>
     <li>Fouillez les <b>coffres</b>, remplissez les <b>objectifs</b> de vague, et gagnez des <b>points de survie</b> pour des améliorations permanentes (sauvegardées dans votre compte).</li></ul>`,
   settings: [
-    { key: 'mode', label: 'Mode', type: 'select', default: 'campagne', options: [{ v: 'campagne', l: 'Campagne (6 chapitres)' }, { v: 'survie', l: 'Survie infinie' }, { v: 'horde', l: 'Horde sans pause' }] },
+    { key: 'mode', label: 'Mode', type: 'select', default: 'campagne', options: [{ v: 'campagne', l: 'Campagne (6 chapitres)' }, { v: 'survie', l: 'Survie infinie' }, { v: 'horde', l: 'Horde sans pause' }, { v: 'defense', l: 'Défense de la base' }, { v: 'hebdo', l: 'Défi de la semaine' }], help: 'Défense : protégez le générateur, construisez murs, pièges et projecteurs. Défi de la semaine : carte et modificateurs imposés, classement commun à tous les joueurs.' },
     { key: 'objectives', label: 'Objectifs pendant les vagues', type: 'toggle', default: true, help: 'Générateur, zone à tenir, survivant à escorter, matériel à récupérer.' },
     { key: 'map', label: 'Carte (mode Survie)', type: 'select', default: 'city', options: Object.entries(MAP_NAMES).map(([v, l]) => ({ v, l })) },
     { key: 'difficulty', label: 'Difficulté', type: 'select', default: 'normal', options: [{ v: 'facile', l: 'Facile' }, { v: 'normal', l: 'Normal' }, { v: 'difficile', l: 'Difficile' }, { v: 'cauchemar', l: 'Cauchemar' }] },
@@ -629,20 +682,23 @@ module.exports = {
   minPlayers: 1, maxPlayers: 8, tickRate: TICK,
 
   create(players, ctx, o) {
-    const mode = o.mode === 'survie' || o.mode === 'horde' ? 'survie' : 'campagne';
-    const mapKey = mode === 'campagne' ? CHAPTERS[0].map : (MAP_NAMES[o.map] ? o.map : 'city');
+    const mode = ['survie', 'horde', 'defense', 'hebdo'].includes(o.mode) ? o.mode : 'campagne';
+    const wkly = mode === 'hebdo' ? weekly(ctx.now ? ctx.now() : Date.now()) : null;
+    const mapKey = mode === 'campagne' ? CHAPTERS[0].map : wkly ? wkly.map : (MAP_NAMES[o.map] ? o.map : 'city');
     const map = makeMap(mapKey);
     const s = {
-      _map: map, _grid: buildGrid(map.obs), flowT: 0, mapKey, mode: o.mode === 'horde' ? 'horde' : mode, chapter: 0, perChapter: o.perChapter || 4,
+      _map: map, _grid: buildGrid(map.obs), flowT: 0, mapKey, mode, chapter: 0, weekly: wkly, forced: wkly ? wkly.mods : null, board: wkly && ctx.shared ? (ctx.shared('weekly').week === wkly.wk ? (ctx.shared('weekly').best || []).slice(0, 10) : []) : null,
+      core: mode === 'defense' ? { x: W / 2, y: H / 2, r: 46, hp: 3000 + 800 * players.length, max: 3000 + 800 * players.length, core: true } : null, traps: [], lights: [], perChapter: o.perChapter || 4,
       players: players.map((p, i) => { const np = newPlayer(p, i, o.money || 0); np.prog = ctx.load?.(p.id) || { ps: 0, up: {}, best: 0, games: 0 }; np.guest = !!ctx.isGuest?.(p.id); applyLabo(np); return np; }),
       strikes: [], objective: null, cars: [], chests: [], survivor: null, objectives: o.objectives !== false,
       zombies: [], bullets: [], eproj: [], nades: [], turrets: [], barricades: [], drops: [], hazards: [], rings: [], mines: [], drones: [], crate: null,
       wave: 0, phase: 'pause', timer: 8, queue: [], spawnT: 0, nid: 1, totalKills: 0, waveKills: 0, waveTotal: 0, time: 0, bossWave: null, bossId: null, modifier: null,
-      diff: DIFF[o.difficulty] || DIFF.normal, difficulty: o.difficulty || 'normal', bossEvery: o.bossEvery || 5,
+      diff: wkly ? DIFF.difficile : DIFF[o.difficulty] || DIFF.normal, difficulty: wkly ? 'difficile' : o.difficulty || 'normal', bossEvery: o.bossEvery || 5,
       light: o.light || 'cycle', pauseLen: o.pause || 15, revive: o.revive !== false, over: false, win: false,
     };
     if (s.mode === 'horde') { s.timer = 20; }
     else s.timer = 25; // temps de choisir sa classe et ses améliorations
+    if (s.mode === 'defense') { s.pauseLen = Math.max(s.pauseLen, 25); s.timer = 35; s._coreGrid = buildGrid(map.obs); flowField(s, s._coreGrid, [s.core]); for (const p of s.players) p.money += 400; }
     placeExtras(s);
     return s;
   },
@@ -744,6 +800,17 @@ module.exports = {
         const c = s.cars.find(c => !c.driver && c.hp > 0 && U.dist(c.x, c.y, p.x, p.y) < 80); if (!c) return;
         c.driver = id; p.car = c.id; ctx.emit({ type: 'engine', id }); return;
       }
+      case 'build': {
+        const B = BUILD[a.k]; if (!B || s.mode !== 'defense') return;
+        if (!able) return; if (p.money < B.price) return { error: "Pas assez d'argent" };
+        const pos = { x: p.x + Math.cos(p.a) * 60, y: p.y + Math.sin(p.a) * 60 };
+        if (a.k === 'reparer') { if (s.core.hp >= s.core.max) return { error: 'Le générateur est intact' }; s.core.hp = Math.min(s.core.max, s.core.hp + s.core.max * 0.2); }
+        else if (s._map.obs.some(o => U.circleRect({ ...pos, r: 20 }, o))) return { error: 'Pas de place ici' };
+        if (a.k === 'mur') s.barricades.push({ id: s.nid++, x: pos.x, y: pos.y, a: p.a + Math.PI / 2, hp: 1500, max: 1500, big: true });
+        if (a.k === 'piege') { if (s.traps.length >= 30) return { error: '30 pièges maximum' }; s.traps.push({ id: s.nid++, x: pos.x, y: pos.y, life: 45, owner: id }); }
+        if (a.k === 'projecteur') { if (s.lights.length >= 8) return { error: '8 projecteurs maximum' }; s.lights.push({ id: s.nid++, x: pos.x, y: pos.y, hp: 350, max: 350 }); }
+        p.money -= B.price; ctx.emit({ type: 'place' }); ctx.emit({ type: 'bought', item: a.k }, id); return;
+      }
       case 'skip': if (s.phase === 'pause' && s.wave > 0) { p.ready = true; if (s.players.every(q => q.ready || !q.alive)) s.timer = Math.min(s.timer, 1); } return;
     }
   },
@@ -758,7 +825,7 @@ module.exports = {
     } else {
       if (s.queue.length) {
         s.spawnT -= dt;
-        if (s.spawnT <= 0 && s.zombies.length < 45 + s.players.length * 10) { spawnZombie(s, s.queue.shift()); s.spawnT = Math.max(0.16, 1.1 - s.wave * 0.05) / Math.sqrt(s.players.length) / (s.modifier === 'essaim' ? 1.6 : 1); }
+        if (s.spawnT <= 0 && s.zombies.length < 45 + s.players.length * 10) { spawnZombie(s, s.queue.shift()); s.spawnT = Math.max(0.16, 1.1 - s.wave * 0.05) / Math.sqrt(s.players.length) / (hasMod(s, 'essaim') ? 1.6 : 1); }
       } else if (s.mode === 'horde') {
         for (const p of s.players) if (p.alive) money(s, p, 30 + s.wave * 8);
         ctx.emit({ type: 'waveDone', n: s.wave });
@@ -847,7 +914,10 @@ module.exports = {
       z.stun -= dt; z.slowT -= dt; z.frozen -= dt; z.buffT -= dt; z.shield -= dt;
       let tgt = null, best = Infinity;
       for (const p of targets) { const d = U.dist(z.x, z.y, p.x, p.y); if (d < best) { best = d; tgt = p; } }
+      if (s.core && s.core.hp > 0) { const dc = U.dist(z.x, z.y, s.core.x, s.core.y) - 30; if (!tgt || dc < best || (z.id % 3 === 0 && !T.boss)) { tgt = s.core; best = dc; } }
       if (!tgt) { z.a += dt; continue; }
+      if (T.boss) bossPhase(s, z, ctx);
+      if (s.lights.length) z.lit = s.lights.some(l => U.dist(l.x, l.y, z.x, z.y) < 260);
       if (z.frozen > 0) continue;
       // fouisseur : sous terre jusqu'à être près
       if (z.under && best < 110) { z.under = false; ctx.emit({ type: 'emerge', x: z.x, y: z.y }); }
@@ -858,7 +928,7 @@ module.exports = {
         z.lost = G.dist[ci] < 0 ? (z.lost || 0) + dt : 0;
         if (z.lost > 4) { z.lost = 0; for (let k = 0; k < 40; k++) { const j = U.randInt(0, G.cols * G.rows - 1); if (G.dist[j] > 12) { z.x = (j % G.cols) * CELL + CELL / 2; z.y = ((j / G.cols) | 0) * CELL + CELL / 2; break; } } }
       }
-      if (!ignoreObs && best > 90 && !U.los(z.x, z.y, tgt.x, tgt.y, s._map.obs)) { const f = flowDir(s, z.x, z.y); if (f) { dirx = f.x; diry = f.y; } }
+      if (!ignoreObs && best > 90 && !U.los(z.x, z.y, tgt.x, tgt.y, s._map.obs)) { const f = flowDir(s, z.x, z.y, tgt.core ? s._coreGrid : null); if (f) { dirx = f.x; diry = f.y; } }
       const L = Math.hypot(dirx, diry) || 1;
       let speed = z.speed * (z.slowT > 0 ? 0.5 : 1) * (z.stun > 0 ? 0 : 1) * (z.buffT > 0 ? 1.5 : 1) * (z.under ? 1.3 : 1);
       // capacités
@@ -868,7 +938,7 @@ module.exports = {
         if (z.special <= 0 && best < 520 && U.los(z.x, z.y, tgt.x, tgt.y, s._map.obs)) {
           z.special = U.rand(2, 3.2);
           const a = Math.atan2(tgt.y - z.y, tgt.x - z.x);
-          s.eproj.push({ id: s.nid++, kind: T.ranged, x: z.x, y: z.y, vx: Math.cos(a) * (T.ranged === 'bone' ? 520 : 420), vy: Math.sin(a) * (T.ranged === 'bone' ? 520 : 420), life: 1.6, dmg: T.dmg * (1 + s.wave * 0.03) * (z.elite ? 1.5 : 1), puddle: T.ranged === 'acid' && s.modifier === 'toxique' });
+          s.eproj.push({ id: s.nid++, kind: T.ranged, x: z.x, y: z.y, vx: Math.cos(a) * (T.ranged === 'bone' ? 520 : 420), vy: Math.sin(a) * (T.ranged === 'bone' ? 520 : 420), life: 1.6, dmg: T.dmg * (1 + s.wave * 0.03) * (z.elite ? 1.5 : 1), puddle: T.ranged === 'acid' && hasMod(s, 'toxique') });
           ctx.emit({ type: 'spit', x: z.x, y: z.y });
         }
       }
@@ -885,14 +955,17 @@ module.exports = {
       if (!z.under) {
         for (const b of s.barricades) { const c = b._c || (b._c = { x: b.x, y: b.y, r: 26 }); if (U.separate(c, z, true)) b.hp -= T.dmg * 1.5 * (T.shock ? 4 : 1) * dt; }
         for (const t of s.turrets) if (U.separate({ x: t.x, y: t.y, r: 18 }, z, true)) t.hp -= T.dmg * (T.shock ? 4 : 1) * dt;
+        for (const l of s.lights) if (U.separate(l._c || (l._c = { x: l.x, y: l.y, r: 16 }), z, true)) l.hp -= T.dmg * dt;
+        for (const tr of s.traps) if (U.dist(tr.x, tr.y, z.x, z.y) < z.r + 22) { damageZombie(s, z, 70 * dt * (1 + s.wave * 0.05), s.players.find(q => q.id === tr.owner), ctx, 'trap'); z.slowT = Math.max(z.slowT, 0.4); tr.life -= dt; }
       }
       // attaque au contact
       z.atk -= dt;
       if (!z.under && best < z.r + tgt.r + 4) {
         if (T.explode) { killZombie(s, z, null, ctx, 'self'); continue; }
-        if (z.atk <= 0) {
+        if (z.atk <= 0 && tgt.core) { z.atk = T.boss ? 1.2 : 0.8; tgt.hp -= T.dmg * (1 + s.wave * 0.03) * (z.elite ? 1.5 : 1) * (z.dmgMul || 1) * s.diff.dmg; if (Math.random() < 0.2) ctx.emit({ type: 'coreHit', x: Math.round(z.x), y: Math.round(z.y) }); }
+        else if (z.atk <= 0) {
           z.atk = T.boss ? 1.2 : 0.8;
-          hurtPlayer(s, tgt, T.dmg * (1 + s.wave * 0.03) * (z.elite ? 1.5 : 1), ctx, z, z);
+          hurtPlayer(s, tgt, T.dmg * (1 + s.wave * 0.03) * (z.elite ? 1.5 : 1) * (z.dmgMul || 1), ctx, z, z);
           if (T.chill) tgt.chill = 2.5;
           if (T.knock) { const a = Math.atan2(tgt.y - z.y, tgt.x - z.x); tgt.x = U.clamp(tgt.x + Math.cos(a) * T.knock, 20, W - 20); tgt.y = U.clamp(tgt.y + Math.sin(a) * T.knock, 20, H - 20); }
           ctx.emit({ type: 'bite', x: tgt.x, y: tgt.y });
@@ -928,7 +1001,9 @@ module.exports = {
           if (b.kind === 'gl' || b.kind === 'rocket') { explode(s, b.x, b.y, b.aoe, b.dmg, owner, ctx, false); b.life = 0; break; }
           if (b.kind === 'flame') { z.burn = 3; z.burnBy = b.owner; if (owner?.cls === 'pyromane') b.dmg *= 1.0; }
           if (b.kind === 'cryo') { z.slowT = 2; z.cryo = (z.cryo || 0) + 1; if (z.cryo >= 6 && !ZTYPES[z.type].boss) { z.frozen = 1.6; z.cryo = 0; ctx.emit({ type: 'freeze', x: Math.round(z.x), y: Math.round(z.y) }); } }
-          damageZombie(s, z, b.dmg, owner, ctx, b.kind === 'flame' ? 'flame' : b.w);
+          let wk = 1;
+          if (ZTYPES[z.type].boss && b.kind !== 'flame') { const ia = Math.atan2(b.y - z.y, b.x - z.x); if (Math.abs(U.angDiff(z.a + Math.PI, ia)) < 0.8) { wk = 2.2; if (Math.random() < 0.35) ctx.emit({ type: 'weak', x: Math.round(b.x), y: Math.round(b.y) }); } else wk = 0.8; }
+          damageZombie(s, z, b.dmg * wk, owner, ctx, b.kind === 'flame' ? 'flame' : b.w);
           if (b.kind === 'plasma') explode(s, b.x, b.y, b.aoe, b.dmg * 0.4, owner, ctx, false);
           else if (b.kind !== 'flame') ctx.emit({ type: 'blood', x: Math.round(b.x), y: Math.round(b.y), a: Math.atan2(b.vy, b.vx) });
           if (owner && perk(owner, 'explosif') && (b.kind === 'b' || b.kind === 'sniper' || b.kind === 'bolt')) explode(s, b.x, b.y, 45, b.dmg * 0.5, owner, ctx, false);
@@ -1007,6 +1082,9 @@ module.exports = {
       for (const e of s.eproj) if (U.dist(e.x, e.y, d.x, d.y) < 16) { d.hp -= e.dmg; e.life = 0; }
     }
     s.drones = s.drones.filter(d => { if (d.hp <= 0) ctx.emit({ type: 'boom', x: Math.round(d.x), y: Math.round(d.y), r: 40 }); return d.hp > 0; });
+    s.traps = s.traps.filter(t => t.life > 0);
+    s.lights = s.lights.filter(l => { if (l.hp <= 0) ctx.emit({ type: 'boom', x: l.x, y: l.y, r: 30 }); return l.hp > 0; });
+    if (s.core && s.core.hp <= 0 && !s.over) { s.over = true; s.win = false; finishProgress(s, ctx); ctx.emit({ type: 'coreDown' }); ctx.emit({ type: 'end', win: false }); return; }
     s.barricades = s.barricades.filter(b => { if (b.hp <= 0) ctx.emit({ type: 'boom', x: b.x, y: b.y, r: 40 }); return b.hp > 0; });
     s.zombies = s.zombies.filter(z => !z.dead);
 
@@ -1025,9 +1103,10 @@ module.exports = {
     const boss = s.zombies.find(z => z.id === s.bossId);
     return {
       t: s.time, phase: s.phase, wave: s.wave, timer: s.timer, left: s.queue.length + s.zombies.length, waveTotal: s.waveTotal, over: s.over, win: s.win,
-      night: s.modifier === 'brouillard' ? 1 : (s.mapKey === 'zero' || s.mapKey === 'fire') ? Math.max(cyc, 0.55) : s.mapKey === 'lab' ? Math.max(cyc, 0.35) : cyc,
-      fog: s.modifier === 'brouillard', mode: s.mode, chapter: s.chapter + 1, chapters: CHAPTERS.length, chapterName: s.mode === 'campagne' ? CHAPTERS[s.chapter].name : MAP_NAMES[s.mapKey],
-      perChapter: s.perChapter, mapKey: s.mapKey, modifier: s.modifier && { ...MODIFIERS[s.modifier], id: s.modifier }, totalKills: s.totalKills, difficulty: s.difficulty,
+      night: hasMod(s, 'brouillard') ? 1 : (s.mapKey === 'zero' || s.mapKey === 'fire') ? Math.max(cyc, 0.55) : s.mapKey === 'lab' ? Math.max(cyc, 0.35) : cyc,
+      fog: hasMod(s, 'brouillard'), mode: s.mode, chapter: s.chapter + 1, chapters: CHAPTERS.length, chapterName: s.mode === 'campagne' ? CHAPTERS[s.chapter].name : MAP_NAMES[s.mapKey],
+      perChapter: s.perChapter, mapKey: s.mapKey, forced: s.forced && s.forced.map(k => ({ ...MODIFIERS[k], id: k })), weekly: s.weekly && { ends: s.weekly.ends, board: s.board || [] },
+      core: s.core && { x: s.core.x, y: s.core.y, hp: Math.max(0, Math.round(s.core.hp)), max: s.core.max }, traps: s.traps.map(t => [t.id, Math.round(t.x), Math.round(t.y)]), lights: s.lights.map(l => [l.id, Math.round(l.x), Math.round(l.y), Math.round(l.hp / l.max * 100)]), modifier: s.modifier && { ...MODIFIERS[s.modifier], id: s.modifier }, totalKills: s.totalKills, difficulty: s.difficulty,
       players: s.players.map(p => ({ id: p.id, name: p.name, color: p.color, x: U.r1(p.x), y: U.r1(p.y), a: U.r2(p.a), hp: Math.ceil(p.hp), maxHp: p.maxHp, armor: Math.round(p.armor), alive: p.alive, down: p.down, revive: U.r1(p.revive), downT: Math.ceil(p.downT), kills: p.kills, deaths: p.deaths, money: p.money, weapon: p.weapon, rage: p.rage > 0, inv: p.inv > 0, rapid: p.rapid > 0, chill: p.chill > 0, ready: !!p.ready, cls: p.cls, car: p.car })),
       zombies: s.zombies.map(z => [z.id, Math.round(z.x), Math.round(z.y), z.type, Math.round(z.hp / z.maxHp * 100), U.r2(z.a),
         (z.burn > 0 ? 1 : 0) | (z.charge > 0 ? 2 : 0) | (z.under ? 4 : 0) | (z.shield > 0 ? 8 : 0) | (z.frozen > 0 ? 16 : 0) | (z.buffT > 0 ? 32 : 0) | (z.elite ? 64 : 0) | (z.slowT > 0 ? 128 : 0) | (z.leapT > 0 ? 256 : 0)]),
@@ -1039,10 +1118,10 @@ module.exports = {
       mines: s.mines.map(m => [m.id, Math.round(m.x), Math.round(m.y), m.arm <= 0 ? 1 : 0]),
       drones: s.drones.map(d => [d.id, Math.round(d.x), Math.round(d.y), U.r2(d.a), d.color, Math.round(d.hp / d.max * 100)]),
       turrets: s.turrets.map(t => ({ id: t.id, x: t.x, y: t.y, a: U.r2(t.a), hp: t.hp, ammo: t.ammo / t.maxAmmo, color: t.color })),
-      barricades: s.barricades.map(b => ({ id: b.id, x: b.x, y: b.y, a: b.a, k: b.hp / b.max })),
+      barricades: s.barricades.map(b => ({ id: b.id, x: b.x, y: b.y, a: b.a, k: b.hp / b.max, big: !!b.big })),
       drops: s.drops.map(d => ({ id: d.id, kind: d.kind, x: Math.round(d.x), y: Math.round(d.y), t: d.t })),
       crate: s.crate && { x: s.crate.x, y: s.crate.y, fall: U.r1(s.crate.fall) },
-      boss: boss && { name: ZTYPES[boss.type].name, type: boss.type, hp: Math.max(0, boss.hp), max: boss.maxHp, phase: boss.phase, shield: boss.shield > 0 },
+      boss: boss && { name: ZTYPES[boss.type].name, type: boss.type, hp: Math.max(0, boss.hp), max: boss.maxHp, phase: boss.phase, shield: boss.shield > 0, bph: boss.bph || 1 },
       me: me && { owned: me.owned, wl: me.wl, ammo: Object.fromEntries(Object.entries(me.ammo).map(([k, v]) => [k, { mag: v.mag, res: v.res, max: wstat(me, k).mag }])), reloadT: U.r2(Math.max(0, me.reloadT)),
         reloadMax: WEAPONS[me.weapon].melee ? 1 : wstat(me, me.weapon).reload, perks: me.perks, grenades: me.grenades, molotovs: me.molotovs, mines: me.mines, medkits: me.medkits, turrets: me.turrets, barricades: me.barricades,
         reviveKit: me.reviveKit, drone: s.drones.some(d => d.owner === me.id), earned: me.earned,
@@ -1056,7 +1135,7 @@ module.exports = {
   },
   staticData(s) {
     return { W, H, map: s._map, mapKey: s.mapKey, weapons: WEAPONS, order: WEAPON_ORDER, shop: SHOP, maxW: MAXW, upPrices: Object.fromEntries(WEAPON_ORDER.map(k => [k, [upPrice(k, 1), upPrice(k, 2)]])),
-      classes: CLASSES, labo: Object.fromEntries(Object.entries(LABO).map(([k, l]) => [k, { ...l, costs: Array.from({ length: l.max }, (_, i) => l.cost(i + 1)) }])), ztypes: Object.fromEntries(Object.entries(ZTYPES).map(([k, t]) => [k, { name: t.name, r: t.r, boss: !!t.boss }])), chapters: CHAPTERS, mapNames: MAP_NAMES };
+      classes: CLASSES, labo: Object.fromEntries(Object.entries(LABO).map(([k, l]) => [k, { ...l, costs: Array.from({ length: l.max }, (_, i) => l.cost(i + 1)) }])), ztypes: Object.fromEntries(Object.entries(ZTYPES).map(([k, t]) => [k, { name: t.name, r: t.r, boss: !!t.boss }])), chapters: CHAPTERS, mapNames: MAP_NAMES, build: BUILD, modifiers: MODIFIERS };
   },
 };
 module.exports._t = { startObjective, objectiveTick };

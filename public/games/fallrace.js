@@ -13,13 +13,15 @@ css('fr-css', `
 .fr-res h2 { margin:0 0 10px; } .fr-res .l { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; max-width:480px; }
 .fr-res .l span { padding:4px 10px; border-radius:999px; font-weight:700; font-size:13px; }
 .fr-help { position:absolute; left:50%; bottom:14px; transform:translateX(-50%); font-size:12px; background:rgba(0,0,0,.4); padding:6px 12px; border-radius:999px; white-space:nowrap; }
+.fr-cos { position:absolute; left:12px; bottom:50px; pointer-events:auto; }
 `);
 
+let cosOpen = false;
 let api, S, C, sh, stage, input, sender, stop, parts, rint, ui = {}, endShown = false, big = { t: 0, html: '' }, clouds = [], floorC = null, myDone = false;
 
 function renderFloor() {
   // pré-rendu du sol du parcours (hors éléments mobiles)
-  const L = C.length + 400, top = C.finish - 300;
+  const L = C.length + 400, top = C.survival ? -100 : C.finish - 300;
   floorC = document.createElement('canvas'); floorC.width = WIDTH + 80; floorC.height = Math.ceil(L - top);
   const g = floorC.getContext('2d'); g.translate(40, -top);
   // tuiles colorées par section
@@ -31,8 +33,9 @@ function renderFloor() {
   // épaisseur du sol (côtés)
   g.fillStyle = '#9d174d'; g.fillRect(-14, top, 14, C.length + 400 - top); g.fillRect(WIDTH, top, 14, C.length + 400 - top);
   // ligne d'arrivée
-  for (let x = 0; x < WIDTH; x += 25) for (let k = 0; k < 3; k++) { g.fillStyle = ((x / 25 + k) % 2) ? '#111' : '#fff'; g.fillRect(x, C.finish - 25 + k * 25 - 40, 25, 25); }
-  g.font = '800 64px Space Grotesk'; g.textAlign = 'center'; g.fillStyle = '#be185d'; g.fillText('ARRIVÉE', WIDTH / 2, C.finish - 120);
+  if (!C.survival) { for (let x = 0; x < WIDTH; x += 25) for (let k = 0; k < 3; k++) { g.fillStyle = ((x / 25 + k) % 2) ? '#111' : '#fff'; g.fillRect(x, C.finish - 25 + k * 25 - 40, 25, 25); }
+  g.font = '800 64px Space Grotesk'; g.textAlign = 'center'; g.fillStyle = '#be185d'; g.fillText('ARRIVÉE', WIDTH / 2, C.finish - 120); }
+  else { g.font = '800 54px Space Grotesk'; g.textAlign = 'center'; g.fillStyle = '#be185d'; g.fillText('🧊 SURVIE', WIDTH / 2, 90); }
   // trous (vide)
   for (const v of C.voids) { g.clearRect(v.x - 1, v.y, v.w + 2, v.h); }
   for (const b of C.belts) {
@@ -62,6 +65,7 @@ function drawBean(g, r, t) {
   D.rrect(g, -10, -14, 20, 13, 6, '#fff');
   D.circle(g, -4, -8, 2.6, '#111'); D.circle(g, 5, -8, 2.6, '#111');
   D.circle(g, -10, 12 + wob, 4, r.color, 'rgba(0,0,0,.35)', 1); D.circle(g, 10, 12 - wob, 4, r.color, 'rgba(0,0,0,.35)', 1);
+  if (r.cos) { g.rotate(-(r.dive ? Math.atan2(r.vy, r.vx) + Math.PI / 2 : 0)); D.text(g, r.cos, 0, -28, { size: 22, stroke: false }); }
   g.restore();
   if (r.stun) D.text(g, '💫', r.x, y - 32, { size: 14, stroke: false });
   D.text(g, r.name, r.x, y - 36 - (r.stun ? 12 : 0), { size: 11, color: r.id === api.myId ? '#fde047' : '#fff' });
@@ -108,9 +112,14 @@ function frame(dt, now) {
 }
 const set = (k, html) => { const el = ui[k]; if (el._h !== html) { el._h = html; el.innerHTML = html; } };
 function renderHud(me) {
+  const mine = S.racers.find(r => r.id === api.myId);
+  const showCos = cosOpen && S.costumes && (S.phase !== 'race' || mine?.out);
+  set('cos', showCos ? `<div class="gk-panel" style="max-width:300px"><b>🎭 Costume</b> <small class="gk-muted">(touche C)</small><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">${Object.entries(S.costumes).map(([k, e]) => `<button class="gk-btn ${mine?.cos === e ? 'primary' : ''}" data-cos="${k}" title="${k}" style="padding:4px 8px;font-size:18px;${k === 'couronne' && !S.myCrowns ? 'opacity:.4' : ''}">${e || '∅'}</button>`).join('')}</div>${S.myCrowns ? `<small>👑 ${S.myCrowns} couronne(s) gagnée(s)</small>` : '<small class="gk-muted">👑 Gagnez une finale pour débloquer la couronne</small>'}</div>` : '');
+  ui.cos.querySelectorAll('[data-cos]').forEach(b => { b.onclick = () => api.send({ type: 'costume', k: b.dataset.cos }); });
   const alive = S.racers.filter(r => !r.out).length;
-  set('tl', `<div class="gk-panel"><div class="fr-q">Manche ${S.round} / ${S.rounds}</div><div>${S.round >= S.rounds ? '👑 FINALE : 1 seul gagnant !' : `✅ ${S.qualified} / ${S.quota} qualifiés`}</div><div>👥 ${alive} en course · ⏱ ${S.raceTime}s</div></div>`);
-  if (me && C) { const k = clamp((C.start - me.y) / (C.start - C.finish), 0, 1); set('tr', `<div class="gk-panel"><b>${me.done ? `🏁 ${me.place}e !` : me.out ? '❌ Éliminé' : 'Progression'}</b><div class="fr-prog"><b style="width:${k * 100}%"></b></div></div>`); }
+  set('tl', `<div class="gk-panel"><div class="fr-q">Manche ${S.round} / ${S.rounds}${S.survival ? ' · 🧊 SURVIE' : ''}</div><div>${S.survival ? `🧍 ${S.standing} encore debout · ${S.quota} qualifiés` : S.round >= S.rounds ? '👑 FINALE : 1 seul gagnant !' : `✅ ${S.qualified} / ${S.quota} qualifiés`}</div><div>👥 ${alive} en course · ⏱ ${S.raceTime}s</div></div>`);
+  if (me && C && S.survival) set('tr', `<div class="gk-panel"><b>${me.elim ? '💥 Tombé !' : me.out ? '❌ Éliminé' : '🧊 Restez sur les dalles !'}</b><div style="font-size:12px">Les dalles s’effondrent après votre passage · sautez les trous</div></div>`);
+  else if (me && C) { const k = clamp((C.start - me.y) / (C.start - C.finish), 0, 1); set('tr', `<div class="gk-panel"><b>${me.done ? `🏁 ${me.place}e !` : me.out ? '❌ Éliminé' : 'Progression'}</b><div class="fr-prog"><b style="width:${k * 100}%"></b></div></div>`); }
   if (S.phase === 'countdown') set('big', S.timer <= 3 ? `<div class="fr-big" style="font-size:120px">${S.timer || 'GO'}</div>` : `<div class="fr-big" style="font-size:46px">Manche ${S.round}<br><small style="font-size:22px">${S.round >= S.rounds ? 'Finale' : `${S.quota} places qualificatives`}</small></div>`);
   else if (S.phase === 'results') {
     const q = S.racers.filter(r => r.done && !r.out).sort((a, b) => a.place - b.place);
@@ -126,11 +135,12 @@ export default {
     stage = new Stage(sh.main, { bg: '#a5b4fc' });
     parts = new Particles(); rint = new Interp(60); sender = new InputSender(api, 30);
     clouds = Array.from({ length: 14 }, () => ({ x: Math.random() * 2400, y: Math.random() * 3000 - 1500, r: 30 + Math.random() * 40, s: 10 + Math.random() * 20 }));
-    ui.hud = hud(sh.main, `<div class="tl"></div><div class="tr"></div><div class="bigw"></div><div class="fr-help"><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> courir · <kbd>Espace</kbd> sauter · <kbd>Maj</kbd>/clic plonger</div>`);
+    ui.hud = hud(sh.main, `<div class="tl"></div><div class="tr"></div><div class="bigw"></div><div class="fr-cos pe"></div><div class="fr-help"><kbd>C</kbd> costumes · <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> courir · <kbd>Espace</kbd> sauter · <kbd>Maj</kbd>/clic plonger</div>`);
     ui.hud.classList.add('fr-hud');
     const q = s => ui.hud.querySelector(s);
-    Object.assign(ui, { tl: q('.tl'), tr: q('.tr'), big: q('.bigw') });
-    input = new Input(stage);
+    Object.assign(ui, { tl: q('.tl'), tr: q('.tr'), big: q('.bigw'), cos: q('.fr-cos') });
+    input = new Input(stage, { onKey: code => { if (code === 'KeyC') { cosOpen = !cosOpen; ui.cos._h = null; } } });
+    cosOpen = true;
     api.send({ type: 'sync' }); // demande le parcours
     stop = loop(frame);
   },

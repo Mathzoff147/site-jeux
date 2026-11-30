@@ -15,8 +15,9 @@ function newRound(s) {
   const nImp = Math.min(s.impostors, Math.max(1, Math.floor((ps.length - 1) / 2)));
   const imps = new Set(U.shuffle(ps.map(p => p.id)).slice(0, nImp));
   let word, fake = null;
-  if (s.mode === 'pair' || s.mode === 'mixte') { const pair = U.shuffle(U.pick(PAIRS).slice()); word = pair[0]; fake = pair[1]; }
-  else word = U.pick(s.category === 'mix' ? ALL : CATS[s.category]);
+  const cw = s.customWords || [], cp = s.customPairs || [];
+  if (s.mode === 'pair' || s.mode === 'mixte') { const pair = U.shuffle(U.pick(cp.length && (s.customOnly || Math.random() < 0.6) ? cp : PAIRS).slice()); word = pair[0]; fake = pair[1]; }
+  else word = U.pick(cw.length && (s.customOnly || Math.random() < 0.6) ? cw : s.category === 'mix' ? ALL : CATS[s.category]);
   s.word = word; s.fake = fake;
   s.white = null;
   if (s.mode === 'mixte' && ps.length >= 5) { const w = U.pick(ps.filter(p => !imps.has(p.id))); s.white = w.id; imps.add(w.id); }
@@ -74,6 +75,8 @@ module.exports = {
   settings: [
     { key: 'mode', label: 'Mode', type: 'select', default: 'blank', options: [{ v: 'blank', l: 'Imposteur sans mot' }, { v: 'pair', l: 'Mot voisin (il ne sait pas qu’il est imposteur)' }, { v: 'mixte', l: 'Mixte : mot voisin + Mister White (5 joueurs et +)' }] },
     { key: 'category', label: 'Thème des mots', type: 'select', default: 'mix', options: Object.entries(LABELS).map(([v, l]) => ({ v, l })), help: 'Ignoré en mode « mot voisin ».' },
+    { key: 'custom', label: 'Mots personnalisés', type: 'text', rows: 3, default: '', maxLength: 1500, placeholder: 'pizza, tour Eiffel, licorne…  ou des paires : chat/chien, mer/océan', help: 'Séparez par des virgules ou des retours à la ligne. Une paire « mot/mot voisin » sert au mode « mot voisin ».' },
+    { key: 'customOnly', label: 'Uniquement mes mots', type: 'toggle', default: false },
     { key: 'impostors', label: 'Imposteurs', type: 'select', default: 1, options: [{ v: 1, l: '1' }, { v: 2, l: '2' }] },
     { key: 'rounds', label: 'Manches', type: 'select', default: 5, options: [{ v: 3, l: '3' }, { v: 5, l: '5' }, { v: 8, l: '8' }] },
     { key: 'clueRounds', label: 'Tours d’indices', type: 'select', default: 2, options: [{ v: 1, l: '1' }, { v: 2, l: '2' }, { v: 3, l: '3' }] },
@@ -83,7 +86,11 @@ module.exports = {
   minPlayers: 3, maxPlayers: 12, tickRate: 2,
 
   create(players, ctx, o) {
+    const items = String(o.custom || '').split(/[,\n;]+/).map(w => w.trim()).filter(w => w && w.length <= 40).slice(0, 200);
+    const customPairs = items.filter(w => w.includes('/')).map(w => w.split('/').map(x => x.trim()).filter(Boolean).slice(0, 2)).filter(p => p.length === 2);
+    const customWords = [...items.filter(w => !w.includes('/')), ...customPairs.flat()];
     const s = {
+      customWords, customPairs, customOnly: !!o.customOnly && (customWords.length >= 2),
       players: players.map(p => ({ ...p, score: 0, imp: false, clues: [], vote: null, gone: false })),
       mode: o.mode || 'blank', category: o.category || 'mix', impostors: o.impostors || 1, rounds: o.rounds || 5,
       clueRounds: o.clueRounds || 2, clueTime: o.clueTime || 30, discussTime: o.discussTime || 60,

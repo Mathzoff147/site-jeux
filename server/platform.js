@@ -38,6 +38,24 @@ CREATE INDEX IF NOT EXISTS hist_user ON history(user_id, at);
 CREATE INDEX IF NOT EXISTS msg_pair ON messages(from_id, to_id, at);
 `);
 const q = sql => db.prepare(sql);
+// Passe de saison
+db.exec('CREATE TABLE IF NOT EXISTS pass (user_id INTEGER, season TEXT, pxp INTEGER DEFAULT 0, claimed TEXT DEFAULT \'[]\', PRIMARY KEY (user_id, season))');
+function passRow(uid) { const sid = seasonId(); let r = db.prepare('SELECT * FROM pass WHERE user_id = ? AND season = ?').get(uid, sid); if (!r) { db.prepare('INSERT INTO pass (user_id, season) VALUES (?, ?)').run(uid, sid); r = { user_id: uid, season: sid, pxp: 0, claimed: '[]' }; } return r; }
+function passInfo(uid) {
+  const r = passRow(uid), claimed = JSON.parse(r.claimed || '[]'), tier = Math.min(30, Math.floor(r.pxp / C.PASS_TIER_XP));
+  const end = new Date(); end.setUTCMonth(end.getUTCMonth() + 1, 1); end.setUTCHours(0, 0, 0, 0);
+  return { season: r.season, pxp: r.pxp, tier, per: C.PASS_TIER_XP, ends: end.getTime(), tiers: C.PASS.map(t => ({ ...t, itemName: t.item ? C.ITEM[t.item]?.name : null, itemIcon: t.item ? C.ITEM[t.item]?.icon : null, unlocked: t.n <= tier, claimed: claimed.includes(t.n) })) };
+}
+function passAdd(uid, xp) { const before = passInfo(uid).tier; db.prepare('UPDATE pass SET pxp = pxp + ? WHERE user_id = ? AND season = ?').run(xp, uid, seasonId()); const after = passInfo(uid).tier; return after > before ? { type: 'passTier', tier: after } : null; }
+function passClaim(uid, n) {
+  const info = passInfo(uid), t = info.tiers.find(x => x.n === +n);
+  if (!t || !t.unlocked) throw new Error('Palier non atteint'); if (t.claimed) throw new Error('Déjà récupéré');
+  const r = passRow(uid), claimed = JSON.parse(r.claimed || '[]'); claimed.push(t.n);
+  db.prepare('UPDATE pass SET claimed = ? WHERE user_id = ? AND season = ?').run(JSON.stringify(claimed), uid, seasonId());
+  db.prepare('UPDATE users SET coins = coins + ? WHERE id = ?').run(t.coins, uid);
+  if (t.item) { const u = userRow(uid), owned = J(u.owned, []); if (!owned.includes(t.item)) { owned.push(t.item); db.prepare('UPDATE users SET owned = ? WHERE id = ?').run(JSON.stringify(owned), uid); } }
+  return passInfo(uid);
+}
 // Sauvegardes de progression par jeu (héros de Fantasy Quest, points de survie de Zombie…)
 db.exec('CREATE TABLE IF NOT EXISTS game_saves (uid INTEGER, game TEXT, data TEXT, at INTEGER, PRIMARY KEY (uid, game))');
 function loadSave(uid, game) { if (!uid) return null; const r = db.prepare('SELECT data FROM game_saves WHERE uid = ? AND game = ?').get(uid, game); try { return r ? JSON.parse(r.data) : null; } catch { return null; } }
@@ -110,6 +128,7 @@ function updateProfile(uid, a) {
   const u = userRow(uid);
   const bio = String(a.bio ?? u.bio).slice(0, 200);
   const av = J(u.avatar, {});
+  if (Array.isArray(a.showcase)) { const got = new Set(q('SELECT ach FROM achievements WHERE user_id = ?').all(uid).map(r => r.ach)); av.showcase = [...new Set(a.showcase.map(String))].filter(id => got.has(id)).slice(0, 3); }
   if (a.avatar) { const prem = C.ITEMS.find(i => i.slot === 'emoji' && i.value === a.avatar.emoji); if (C.EMOJIS.includes(a.avatar.emoji) && (!prem || J(u.owned, []).includes(prem.id))) av.emoji = a.avatar.emoji; if (/^#[0-9a-f]{6}$/i.test(a.avatar.bg || '')) av.bg = a.avatar.bg; }
   q('UPDATE users SET bio = ?, avatar = ? WHERE id = ?').run(bio, JSON.stringify(av), uid);
   return me(uid);
@@ -133,7 +152,7 @@ function claimDaily(uid) {
   return { coins, xp, streak, notes, user: me(uid) };
 }
 function buy(uid, itemId) {
-  const it = C.ITEM[itemId]; if (!it) throw new Error('Objet inconnu');
+  const it = C.ITEM[itemId]; if (!it) throw new Error('Objet inconnu'); if (it.pass) throw new Error('Objet exclusif du passe de saison');
   const u = userRow(uid), owned = J(u.owned, []);
   if (owned.includes(itemId)) throw new Error('Déjà possédé');
   if (it.level && levelOf(u.xp).level < it.level) throw new Error(`Niveau ${it.level} requis`);
@@ -224,6 +243,7 @@ function recordResults(r) {
     q('INSERT INTO game_stats (user_id, game, played, wins) VALUES (?, ?, 1, ?) ON CONFLICT(user_id, game) DO UPDATE SET played = played + 1, wins = wins + excluded.wins').run(p.uid, r.game, p.win ? 1 : 0);
     q('INSERT INTO history (user_id, game, at, place, total, win, score, ranked, delta, xp, coins) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(p.uid, r.game, now(), p.place, r.total, p.win ? 1 : 0, String(p.score ?? ''), deltas.has(p.uid) ? 1 : 0, d, xp, coins);
     push(p.uid, { type: 'result', game: r.game, win: !!p.win, place: p.place, total: r.total, xp, coins, delta: deltas.has(p.uid) ? d : null });
+    push(p.uid, passAdd(p.uid, 30 + (p.win ? 30 : 0) + (deltas.has(p.uid) ? 15 : 0)));
     const lvAfter = levelOf(userRow(p.uid).xp).level;
     if (lvAfter > lvBefore) { const bonus = lvAfter * 20; addCoins(p.uid, bonus); push(p.uid, { type: 'level', level: lvAfter, coins: bonus }); }
     for (const n of bumpChallenges(p.uid, { game: r.game, win: !!p.win, place: p.place, total: r.total, ranked: deltas.has(p.uid), category: C.CATEGORY[r.game] })) push(p.uid, n);
@@ -371,6 +391,6 @@ function ticket(uid, a) {
 function seen(uid) { q('UPDATE users SET last_seen = ? WHERE id = ?').run(now(), uid); }
 function stats() { return { users: q('SELECT COUNT(*) n FROM users').get().n, games: q('SELECT COALESCE(SUM(played),0) n FROM game_counts').get().n }; }
 
-module.exports = { loadSave, writeSave, db, DIR, register, login, logout, byToken, me, userRow, checkSeason, profile, updateProfile, toggleFavorite, claimDaily, buy, equip, dailyChallenges, claimChallenge,
+module.exports = { passInfo, passClaim, loadSave, writeSave, db, DIR, register, login, logout, byToken, me, userRow, checkSeason, profile, updateProfile, toggleFavorite, claimDaily, buy, equip, dailyChallenges, claimChallenge,
   recordResults, saveRecord, leaderboards, tournaments, friendList, addFriend, answerFriend, removeFriend, areFriends, sendDm, conversation, clanInfo, createClan, joinClan, leaveClan, clanSay, clanList,
   searchUsers, popularity, ticket, seen, stats, publicUser, levelOf, rankOf, seasonId };

@@ -437,6 +437,7 @@ module.exports = {
     { key: 'theme', label: 'Plateau', type: 'select', default: 'classique', options: [{ v: 'classique', l: '🏙️ Classique' }, { v: 'espace', l: '🚀 Espace' }, { v: 'medieval', l: '🏰 Médiéval' }] },
     { key: 'bots', label: 'Bots', type: 'select', default: 0, options: [{ v: 0, l: 'Aucun' }, { v: 1, l: '1' }, { v: 2, l: '2' }, { v: 3, l: '3' }, { v: 5, l: '5' }], help: 'Adversaires contrôlés par l’ordinateur (jouable seul).' },
     { key: 'events', label: 'Événements économiques', type: 'toggle', default: true, help: 'Boom, krach, subventions… un événement par tour de table.' },
+    { key: 'customCards', label: 'Cartes Chance personnalisées', type: 'text', rows: 4, default: '', maxLength: 2000, placeholder: 'Tu gagnes le concours de pâtisserie = +150\nTon chat a cassé la télé = -80\nTout le monde danse la macarena', help: 'Une carte par ligne. Ajoutez « = +100 » ou « = -50 » pour donner ou prendre de l’argent. Elles sont mélangées aux cartes Chance et Caisse.' },
     { key: 'maxTurns', label: 'Limite de tours', type: 'select', default: 0, help: 'À la fin, le plus riche gagne.', options: [{ v: 0, l: 'Aucune' }, { v: 30, l: '30' }, { v: 50, l: '50' }, { v: 80, l: '80' }] },
   ],
   minPlayers: 1,
@@ -458,6 +459,9 @@ module.exports = {
       log: [], winner: null, version: 0,
     };
     s.board = BOARD.map((sq, i) => ({ ...sq, name: THEMES[s.theme] ? THEMES[s.theme][i] : sq.name }));
+    // cartes personnalisées écrites par l'hôte : « texte = +100 » ou « texte = -50 » (une par ligne)
+    const custom = String(opt.customCards || '').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 30).map(l => { const m = l.match(/^(.*?)\s*[=:]\s*([+-]?\d{1,5})\s*€?$/); const text = (m ? m[1] : l).slice(0, 120); const money = m ? Math.max(-1000, Math.min(1000, +m[2])) : 0; return { text: `✍️ ${text}${money ? ` (${money > 0 ? '+' : ''}${money} €)` : ''}`, money, custom: true }; });
+    if (custom.length) { custom.forEach((c, i) => s.decks[i % 2 ? 'chest' : 'chance'].push(c)); s.decks.chance = shuffle(s.decks.chance); s.decks.chest = shuffle(s.decks.chest); }
     log(s, `La partie commence ! ${s.players[0].name} joue en premier.`);
     return s;
   },

@@ -36,6 +36,8 @@ css('chess-css', `
 .ch-side { background:rgba(10,8,5,.6); border-left:1px solid rgba(255,255,255,.08); padding:14px; display:flex; flex-direction:column; gap:12px; min-height:0; }
 .ch-side h4 { margin:0; font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:#d6b98c; }
 .ch-moves { display:grid; grid-template-columns: 36px 1fr 1fr; gap:2px 6px; font-family:'Space Grotesk',monospace; font-size:14px; max-height:34vh; overflow:auto; align-content:start; }
+.ch-an { background:rgba(0,0,0,.25); border-radius:10px; padding:8px 10px; font-size:13px; } .ch-an .acc { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px; } .ch-an .acc b { font-size:20px; }
+.ch-moves .t1 { color:#ef4444; font-weight:800; } .ch-moves .t2 { color:#f97316; font-weight:800; } .ch-moves .t3 { color:#facc15; font-weight:800; }
 .ch-moves .n { color:#a8a29e; } .ch-moves .m { padding:2px 6px; border-radius:4px; } .ch-moves .m.cur { background:#facc1533; }
 .ch-acts { display:flex; gap:8px; flex-wrap:wrap; } .ch-acts .gk-btn { flex:1; }
 .ch-status { text-align:center; font-weight:700; }
@@ -76,12 +78,16 @@ function render() {
   const mat = b.split('').reduce((a, p) => a + (p === '.' ? 0 : (colorOf(p) === 'w' ? 1 : -1) * VAL[p.toUpperCase()]), 0);
   ui.eval.style.width = `${50 + Math.max(-40, Math.min(40, mat * 4)) * (flip ? -1 : 1)}%`;
   // coups
-  if (S.moves.length !== lastMovesLen) {
-    lastMovesLen = S.moves.length;
+  const anKey = S.moves.length + '|' + (S.analysis?.list.length || 0) + '|' + replay;
+  if (anKey !== lastMovesLen) {
+    lastMovesLen = anKey;
     let mh = '';
-    for (let n = 0; n < S.moves.length; n += 2) mh += `<span class="n">${n / 2 + 1}.</span><span class="m ${n === S.moves.length - 1 ? 'cur' : ''}">${esc(S.moves[n])}</span><span class="m ${n + 1 === S.moves.length - 1 ? 'cur' : ''}">${esc(S.moves[n + 1] || '')}</span>`;
+    const tagOf = n => S.analysis?.list.find(x => x.i === n), tg = n => { const t = tagOf(n); return t ? `<span class="${t.tag === '??' ? 't1' : t.tag === '?' ? 't2' : 't3'}" title="${t.best ? 'Meilleur : ' + esc(t.best) : ''}">${t.tag}</span>` : ''; };
+    const mv = n => S.moves[n] == null ? '' : `<span class="m ${n === (replay != null ? replay - 1 : S.moves.length - 1) ? 'cur' : ''}" ${S.phase === 'over' ? `data-r="${n + 1}" style="cursor:pointer"` : ''}>${esc(S.moves[n])}${tg(n)}</span>`;
+    for (let n = 0; n < S.moves.length; n += 2) mh += `<span class="n">${n / 2 + 1}.</span>${mv(n)}${mv(n + 1) || '<span></span>'}`;
     ui.moves.innerHTML = mh || '<span class="gk-muted" style="grid-column:1/-1">Aucun coup joué</span>';
-    ui.moves.scrollTop = ui.moves.scrollHeight;
+    if (replay == null) ui.moves.scrollTop = ui.moves.scrollHeight;
+    ui.moves.querySelectorAll('[data-r]').forEach(m => { m.onclick = () => { replay = +m.dataset.r; sfx.play('place'); render(); }; });
   }
   // statut & actions
   const turnName = S.turn === 'w' ? S.white.name : S.black.name;
@@ -90,7 +96,7 @@ function render() {
   let acts = '';
   if (S.puz) {
     const P = S.puz;
-    sh.bar.innerHTML = `🧩 Puzzle ${Math.min(P.i, P.total)} / ${P.total} · <b style="color:#fde68a">Mat en ${P.n}</b> · ✅ ${P.solved} · ❌ ${P.failed}${P.streak > 1 ? ` · 🔥 série de ${P.streak}` : ''}`;
+    sh.bar.innerHTML = `${S.daily ? '📅 Puzzle du jour' : `🧩 Puzzle ${Math.min(P.i, P.total)} / ${P.total}`} · <b style="color:#fde68a">Mat en ${P.n}</b> · ✅ ${P.solved} · ❌ ${P.failed}${P.streak > 1 ? ` · 🔥 série de ${P.streak}` : ''}`;
     if (P.state) ui.status.innerHTML = P.state === 'ok' ? '<span style="color:#4ade80;font-size:20px">✅ Bravo, mat trouvé !</span>' : '<span style="color:#f87171;font-size:20px">❌ Raté… puzzle suivant</span>';
     else if (S.me === S.turn) ui.status.innerHTML = `<span style="color:#fde68a">Trouvez le mat en ${P.left} coup${P.left > 1 ? 's' : ''} !</span>`;
   }
@@ -106,6 +112,12 @@ function render() {
     else acts += `<button class="gk-btn" data-a="offerDraw" ${S.drawOffer === S.me ? 'disabled' : ''}>${S.drawOffer === S.me ? 'Nulle proposée…' : '½ Proposer nulle'}</button>`;
     acts += `<button class="gk-btn danger" data-a="resign">🏳 Abandonner</button>`;
   }
+  if (S.analysis && !S.puz) {
+    const A = S.analysis, sm = A.sum, row = side => sm[side] ? `<div><b>${sm[side].acc} %</b><br><small>${side === 'w' ? '♔ Blancs' : '♚ Noirs'} : ${sm[side].blunders} gaffe(s) ?? · ${sm[side].mistakes} erreur(s) ? · ${sm[side].inacc} imprécision(s) ?!</small></div>` : '';
+    acts += `<div class="ch-an">🔍 <b>Analyse de la partie</b>${A.done ? `<div class="acc">${row('w')}${row('b')}</div>${A.list.filter(x => x.tag === '??').slice(0, 4).map(x => `<div>Coup ${Math.floor(x.i / 2) + 1}${x.i % 2 ? '…' : '.'} <b>${esc(S.moves[x.i])}</b> ?? — mieux : <b style="color:#4ade80">${esc(x.best || '')}</b> <button class="gk-btn" data-r="${x.i}" style="padding:2px 8px">Voir</button></div>`).join('')}<small class="gk-muted">Cliquez sur un coup pour revoir la position. ?? gaffe · ? erreur · ?! imprécision</small>` : `<div>Analyse en cours… ${A.pct} %</div>`}</div>`;
+  }
+  if (S.deltas && S.myStats && S.deltas[api.myId] != null) acts += `<div class="ch-an">🏅 Elo échecs : <b>${S.myStats.elo}</b> (${S.deltas[api.myId] >= 0 ? '+' : ''}${S.deltas[api.myId]}) · record ${S.myStats.peak} · ${S.myStats.w}V ${S.myStats.d}N ${S.myStats.l}D</div>`;
+  if (S.daily) acts += `<div class="ch-an">📅 <b>Puzzle du jour</b> · résolu par ${S.daily.count} joueur(s)${S.myStats ? ` · 🔥 votre série : ${S.myStats.streak} jour(s)` : ''}${S.daily.already ? `<br><small>Déjà tenté aujourd’hui (${S.daily.already === 'ok' ? 'réussi ✅' : 'raté ❌'}) : vous pouvez rejouer pour le plaisir.</small>` : ''}${S.daily.board.length ? `<br><small>Les plus rapides : ${S.daily.board.slice(0, 5).map((b, i) => `${i + 1}. ${esc(b.name)} (${Math.round(b.ms / 1000)} s)`).join(' · ')}</small>` : ''}</div>`;
   ui.acts.innerHTML = acts;
   ui.acts.querySelectorAll('[data-r]').forEach(bt => { bt.onclick = () => { replay = +bt.dataset.r; sfx.play('place'); render(); }; });
   ui.acts.querySelectorAll('[data-a]').forEach(bt => { bt.onclick = () => { if (bt.dataset.a === 'resign' && !confirm('Abandonner la partie ?')) return; api.send({ type: bt.dataset.a }); }; });
@@ -122,7 +134,8 @@ function renderPlayer(el, side) {
   const caps = S.captured[side].map(c => GLYPH[c.toUpperCase()]).join('');
   const t = S.clock ? S.clock[side] : null;
   el.className = `ch-player ${S.turn === side && S.phase === 'play' ? 'turn' : ''}`;
-  el.innerHTML = `${avatar(p.name, p.color, 30)}<span class="nm">${esc(p.name)} <small class="gk-muted">${side === 'w' ? '♔ Blancs' : '♚ Noirs'}</small></span><span class="cap">${caps}</span>
+  const elo = S.elo?.[side];
+  el.innerHTML = `${avatar(p.name, p.color, 30)}<span class="nm">${esc(p.name)} <small class="gk-muted">${side === 'w' ? '♔ Blancs' : '♚ Noirs'}${elo ? ` · ${elo} Elo` : ''}</small></span><span class="cap">${caps}</span>
     ${t != null ? `<span class="ch-clock ${S.turn === side && S.phase === 'play' ? 'run' : ''} ${t < 20000 ? 'low' : ''}" data-side="${side}">${fmt(t)}</span>` : ''}`;
 }
 
@@ -183,7 +196,7 @@ export default {
     }, 200);
   },
   update(s) {
-    const changed = !S || S.board !== s.board || S.phase !== s.phase || S.drawOffer !== s.drawOffer || S.spectators.length !== s.spectators.length || JSON.stringify(S.hint) !== JSON.stringify(s.hint) || JSON.stringify(S.puz) !== JSON.stringify(s.puz);
+    const changed = !S || S.board !== s.board || S.phase !== s.phase || S.drawOffer !== s.drawOffer || S.spectators.length !== s.spectators.length || JSON.stringify(S.hint) !== JSON.stringify(s.hint) || JSON.stringify(S.puz) !== JSON.stringify(s.puz) || JSON.stringify(S.analysis) !== JSON.stringify(s.analysis) || JSON.stringify(S.deltas) !== JSON.stringify(s.deltas) || JSON.stringify(S.daily) !== JSON.stringify(s.daily);
     S = s;
     if (changed && !drag) render();
   },

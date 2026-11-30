@@ -16,8 +16,8 @@ export const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;'
 // ---------------- État partagé avec les pages ----------------
 export const hub = {
   me: null, games: [], rooms: [], room: null, myId: null, friends: null, unread: 0, page: 'accueil',
-  api: (m, a = {}) => callApi(m, a), toast, navigate: h => { location.hash = h; }, create: g => needName(() => sendRaw({ t: 'create', game: g })),
-  join: code => needName(() => sendRaw({ t: 'join', code })), quick: g => quickPlay(g), openAuth: mode => openAuth(mode), refresh: () => route(), listeners: {},
+  api: (m, a = {}) => callApi(m, a), toast, navigate: h => { location.hash = h; }, create: (g, settings) => needName(() => sendRaw({ t: 'create', game: g, settings })),
+  join: code => needName(() => sendRaw({ t: 'join', code })), quick: g => quickPlay(g), playNow: () => playNow(), openAuth: mode => openAuth(mode), refresh: () => route(), listeners: {},
   on(ev, fn) { (this.listeners[ev] ||= []).push(fn); }, emit(ev, d) { (this.listeners[ev] || []).forEach(f => f(d)); },
 };
 
@@ -44,6 +44,7 @@ function showNotifs(list) {
     if (n.type === 'friendOk') toast(`🤝 <b>${esc(n.name)}</b> est maintenant votre ami !`, 'ok', true);
     if (n.type === 'gift') toast(`🎁 Cadeau de l’administration : ${[n.coins ? `+${n.coins} 🪙` : '', n.xp ? `+${n.xp} XP` : '', n.item ? esc(n.item) : ''].filter(Boolean).join(' · ')}`, 'gold', true, 8000);
     if (n.type === 'muted') toast(`🔇 Vous êtes en sourdine jusqu’à ${new Date(n.until).toLocaleTimeString('fr-FR')}`, 'err', true, 8000);
+    if (n.type === 'passTier') toast(`🎟️ Passe de saison : <b>palier ${n.tier}</b> atteint ! <button class="btn gold small" data-go="#/passe">Récupérer</button>`, 'gold', true, 8000);
     if (n.type === 'season') toast(`🏅 Nouvelle saison ! Récompense du rang <b>${esc(n.rank)}</b> : +${n.coins} 🪙`, 'gold', true, 9000);
   }
   document.querySelectorAll('#toasts [data-go]').forEach(b => { b.onclick = () => { location.hash = b.dataset.go; }; });
@@ -161,11 +162,12 @@ function connect() {
       case 'invite': {
         const t = toast(`✉️ <b>${esc(m.from)}</b> vous invite à jouer à ${m.icon} <b>${esc(m.game)}</b> <button class="btn primary small" data-join>Rejoindre</button>`, '', true, 15000);
         t.querySelector('[data-join]').onclick = () => { sendRaw({ t: 'join', code: m.code }); t.remove(); };
+        notify(`${m.from} vous invite`, `Partie de ${m.game} — salon ${m.code}`, () => sendRaw({ t: 'join', code: m.code }));
         break;
       }
-      case 'dm': hub.emit('dm', m); if (!(hub.page === 'amis' && hub.openChat === m.msg.from)) { hub.unread++; badge(); toast(`💬 <b>${esc(m.name)}</b> : ${esc(m.msg.text)}`, '', true, 5000); } break;
+      case 'dm': hub.emit('dm', m); if (!(hub.page === 'amis' && hub.openChat === m.msg.from)) { hub.unread++; badge(); toast(`💬 <b>${esc(m.name)}</b> : ${esc(m.msg.text)}`, '', true, 5000); notify(`💬 ${m.name}`, m.msg.text, () => { location.hash = '#/amis'; }); } break;
       case 'clan': hub.emit('clan', m.msg); break;
-      case 'presence': hub.emit('presence', m); if (hub.friends) { const f = hub.friends.friends.find(x => x.id === m.id); if (f) { f.online = m.on; renderInviteList(); } } break;
+      case 'presence': hub.emit('presence', m); if (hub.friends) { const f = hub.friends.friends.find(x => x.id === m.id); if (f) { if (m.on && !f.online) notify(`🟢 ${f.name} est en ligne`, 'Invitez-le à jouer !', () => { location.hash = '#/amis'; }); f.online = m.on; renderInviteList(); } } break;
       case 'voice': voice.onSignal(m); break;
       case 'games': hub.games = m.games; if (hub.page === 'jeux' || hub.page === 'accueil' || hub.page === 'admin') route(); break;
       case 'announce': {
@@ -196,6 +198,32 @@ function route() {
 window.addEventListener('hashchange', route);
 $('#burger').onclick = () => document.body.classList.toggle('menu-open');
 $('#roombarBack').onclick = () => { if (hub.room) { show('lobby'); renderLobby(true); } };
+
+// Notifications du navigateur (seulement quand l'onglet est caché)
+export function notify(title, body, onclick) {
+  try {
+    if (!document.hidden || !('Notification' in window) || Notification.permission !== 'granted' || localStorage.getItem('notifs') === 'off') return;
+    const n = new Notification(title, { body, icon: '/icons/icon-192.png', tag: title });
+    n.onclick = () => { window.focus(); onclick?.(); n.close(); };
+  } catch { }
+}
+hub.notifyAsk = async () => {
+  if (!('Notification' in window)) return toast('Votre navigateur ne gère pas les notifications', 'err');
+  const p = await Notification.requestPermission(); localStorage.setItem('notifs', p === 'granted' ? 'on' : 'off');
+  toast(p === 'granted' ? '🔔 Notifications activées (invitations, amis en ligne, messages)' : 'Notifications refusées', p === 'granted' ? 'ok' : 'err');
+};
+
+// « Jouer maintenant » : la partie publique la plus remplie qui attend, sinon un jeu au hasard parmi les populaires
+function playNow() {
+  needName(() => {
+    const open = hub.rooms.filter(x => !x.started && x.players.length < x.max && !x.private).sort((a, b) => b.players.length - a.players.length);
+    if (open[0]) return sendRaw({ t: 'join', code: open[0].code });
+    const picks = hub.games.filter(g => g.min <= 1);
+    const pool = picks.length ? picks : hub.games;
+    const g = pool[Math.floor(Math.random() * pool.length)];
+    if (g) { toast(`🎲 Personne n’attend : on lance <b>${esc(g.name)}</b> !`, '', true); sendRaw({ t: 'create', game: g.id }); }
+  });
+}
 
 function quickPlay(gid) {
   needName(() => {
@@ -283,6 +311,7 @@ function renderInviteList() {
 function settingValueLabel(o, v) {
   if (o.type === 'toggle') return v ? 'Oui' : 'Non';
   if (o.type === 'select') return o.options.find(x => String(x.v) === String(v))?.l ?? v;
+  if (o.type === 'text') return v ? (String(v).length > 120 ? String(v).slice(0, 118) + '…' : v) : (o.empty || '—');
   return `${v}${o.unit || ''}`;
 }
 function renderSettings(g, full) {
@@ -302,6 +331,7 @@ function renderSettings(g, full) {
     let ctrl;
     if (!host) ctrl = `<b class="set-val">${esc(settingValueLabel(o, v))}</b>`;
     else if (o.type === 'toggle') ctrl = `<label class="switch"><input type="checkbox" data-k="${o.key}" ${v ? 'checked' : ''}><i></i></label>`;
+    else if (o.type === 'text') ctrl = o.rows > 1 ? `<textarea data-k="${o.key}" rows="${o.rows}" maxlength="${o.maxLength || 600}" placeholder="${esc(o.placeholder || '')}" class="set-text">${esc(v || '')}</textarea>` : `<input type="text" data-k="${o.key}" maxlength="${o.maxLength || 600}" placeholder="${esc(o.placeholder || '')}" value="${esc(v || '')}" class="set-text">`;
     else if (o.type === 'select') ctrl = `<div class="seg">${o.options.map(x => `<button type="button" data-k="${o.key}" data-v="${esc(x.v)}" class="${String(x.v) === String(v) ? 'on' : ''}">${esc(x.l)}</button>`).join('')}</div>`;
     else ctrl = `<div class="range"><input type="range" data-k="${o.key}" min="${o.min}" max="${o.max}" step="${o.step || 1}" value="${v}"><output data-out="${o.key}">${esc(settingValueLabel(o, v))}</output></div>`;
     return `<div class="setting ${o.type}"><div class="set-lbl"><span>${esc(o.label)}</span>${o.help ? `<small>${esc(o.help)}</small>` : ''}</div>${ctrl}</div>`;
@@ -309,6 +339,7 @@ function renderSettings(g, full) {
   if (!host) return;
   const sendSet = (k, v) => sendRaw({ t: 'settings', settings: { [k]: v } });
   box.querySelectorAll('input[type=checkbox]').forEach(i => { i.onchange = () => sendSet(i.dataset.k, i.checked); });
+  box.querySelectorAll('.set-text').forEach(i => { i.onchange = () => sendSet(i.dataset.k, i.value); i.addEventListener('keydown', e => e.stopPropagation()); });
   box.querySelectorAll('.seg button').forEach(b => { b.onclick = () => { b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); const o = opts.find(x => x.key === b.dataset.k); sendSet(b.dataset.k, o.options.find(x => String(x.v) === b.dataset.v).v); }; });
   box.querySelectorAll('input[type=range]').forEach(i => { const o = opts.find(x => x.key === i.dataset.k); i.oninput = () => { box.querySelector(`[data-out="${o.key}"]`).textContent = settingValueLabel(o, +i.value); }; i.onchange = () => sendSet(i.dataset.k, +i.value); });
 }
@@ -374,3 +405,9 @@ function unmountGame() {
 hub.ART = ART;
 setMe(null);
 connect();
+
+// ---------------- Application installable (PWA) ----------------
+if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; hub.canInstall = true; hub.emit('install', true); document.querySelectorAll('[data-install]').forEach(b => { b.style.display = ''; }); });
+hub.install = async () => { if (!installEvt) return toast('Sur iPhone : bouton Partager ➜ « Sur l’écran d’accueil »', '', false, 6000); installEvt.prompt(); await installEvt.userChoice; installEvt = null; hub.canInstall = false; hub.emit('install', false); };

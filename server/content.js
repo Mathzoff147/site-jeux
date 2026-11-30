@@ -5,11 +5,11 @@
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const hashStr = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
-const GAMES = { cards: 'Couleurs Express', empire: 'Empire Immobilier', impostor: 'Imposteur', chess: 'Échecs', fallrace: 'Fall Race', royale: 'Mini Battle Royale', tactical: 'Tactical Strike',
+const GAMES = { cards: 'Couleurs Express', empire: 'Empire Immobilier', impostor: 'Imposteur', loupgarou: 'Loup-Garou', chess: 'Échecs', fallrace: 'Fall Race', royale: 'Mini Battle Royale', tactical: 'Tactical Strike',
   draw: 'Draw & Guess', quest: 'Fantasy Quest', zombie: 'Zombie Survival', poker: 'Poker Hold’em', blackjack: 'Blackjack', towers: 'Tower Defense', arena: 'Arène Néon' };
-const CATEGORY = { cards: 'cartes', empire: 'cartes', poker: 'cartes', blackjack: 'cartes', impostor: 'fete', draw: 'fete', chess: 'reflexion', towers: 'reflexion', fallrace: 'course',
+const CATEGORY = { cards: 'cartes', empire: 'cartes', poker: 'cartes', blackjack: 'cartes', impostor: 'fete', loupgarou: 'fete', draw: 'fete', chess: 'reflexion', towers: 'reflexion', fallrace: 'course',
   royale: 'action', tactical: 'action', zombie: 'action', arena: 'action', quest: 'monde' };
-const RANKED = ['chess', 'cards', 'poker', 'blackjack', 'tactical', 'royale', 'fallrace', 'arena', 'impostor', 'draw', 'empire'];
+const RANKED = ['chess', 'cards', 'poker', 'blackjack', 'tactical', 'royale', 'fallrace', 'arena', 'impostor', 'draw', 'empire', 'loupgarou'];
 
 const RANKS = [
   { id: 'bronze', name: 'Bronze', icon: '🥉', min: 0, color: '#b45309', reward: 100 },
@@ -42,6 +42,22 @@ const ITEMS = [
   ...[['dragon', '🐲', 300], ['unicorn', '🦄', 300], ['ninja', '🥷', 300], ['crown', '👑', 1000, 12], ['alien', '👽', 250], ['wizard', '🧙‍♂️', 300], ['vampire', '🧛', 300], ['robot', '🦾', 400], ['ghost', '👻', 200], ['phoenix', '🐦‍🔥', 1500, 18]]
     .map(([id, value, price, level]) => ({ id: 'emoji_' + id, slot: 'emoji', name: 'Avatar ' + value, value, price, level, icon: value })),
 ];
+// skins d'armes (Arène Néon, Tactical Strike) : couleur principale, couleur lumineuse
+ITEMS.push(...[['or', 'Plaqué or', '#d4a017|#fde047', 900], ['glace', 'Glace éternelle', '#7dd3fc|#e0f2fe', 600], ['lave', 'Coulée de lave', '#7f1d1d|#f97316', 700],
+  ['camo', 'Camouflage', '#3f6212|#a3e635', 400], ['rose', 'Néon rose', '#831843|#f472b6', 500], ['ombre', 'Ombre totale', '#0a0a0a|#a855f7', 800], ['arc', 'Arc-en-ciel', 'rainbow|#ffffff', 1600, 15]]
+  .map(([id, name, value, price, level]) => ({ id: 'skin_' + id, slot: 'skin', name: 'Skin ' + name, value, price, level, icon: '🔫' })));
+// objets exclusifs du passe de saison (non achetables)
+ITEMS.push(
+  { id: 'color_aurora', slot: 'color', name: 'Aurore (passe)', value: '#14b8a6', price: 0, pass: true, icon: '🎨' },
+  { id: 'frame_season', slot: 'frame', name: 'Cadre de saison (passe)', value: 'conic-gradient(#f59e0b,#ec4899,#8b5cf6,#22d3ee,#f59e0b)', price: 0, pass: true, icon: '🖼️' },
+  { id: 'name_aurora', slot: 'namecolor', name: 'Pseudo aurore (passe)', value: '#5eead4', price: 0, pass: true, icon: '✒️' },
+  { id: 'title_veteran', slot: 'title', name: 'Vétéran de la saison', price: 0, pass: true, icon: '🏷️' },
+  { id: 'emoji_eagle', slot: 'emoji', name: 'Avatar 🦅 (passe)', value: '🦅', price: 0, pass: true, icon: '🦅' },
+  { id: 'title_legende_saison', slot: 'title', name: 'Légende de la saison', price: 0, pass: true, icon: '🏷️' },
+);
+// Passe de saison : 30 paliers, 150 XP de passe par palier
+const PASS_TIER_XP = 150;
+const PASS = Array.from({ length: 30 }, (_, i) => { const n = i + 1; const item = { 5: 'color_aurora', 10: 'emoji_eagle', 15: 'name_aurora', 20: 'frame_season', 25: 'title_veteran', 30: 'title_legende_saison' }[n]; return { n, coins: item ? 100 : 40 + n * 10, item: item || null }; });
 const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 EMOJIS.push(...ITEMS.filter(i => i.slot === 'emoji').map(i => i.value));
 
@@ -102,6 +118,7 @@ const ACHIEVEMENTS = [
   { id: 'empire_10k', icon: '🏙️', name: 'Magnat', desc: 'Finir une partie d’Empire Immobilier avec 10 000 € de patrimoine', coins: 300, test: f => f.record?.key === 'empire:worth' && f.record.value >= 10000 },
   { id: 'poker_10k', icon: '🦈', name: 'Requin des tables', desc: 'Finir une partie de Poker avec 10 000 jetons', coins: 300, test: f => f.record?.key === 'poker:chips' && f.record.value >= 10000 },
   { id: 'towers_50', icon: '🗿', name: 'Mur infranchissable', desc: 'Tenir 50 vagues au Tower Defense', coins: 900, test: f => f.record?.key === 'towers:wave' && f.record.value >= 50 },
+  { id: 'wolf_win', icon: '🐺', name: 'Flair de chasseur', desc: 'Gagner une partie de Loup-Garou', coins: 120, test: f => f.lastGame === 'loupgarou' && f.lastWin },
   { id: 'podium', icon: '🎖️', name: 'Sur le podium', desc: 'Finir dans le top 3 d’un tournoi', coins: 0 },
   { id: 'champion', icon: '🏅', name: 'Champion de tournoi', desc: 'Gagner un tournoi', coins: 0 },
 ];
@@ -145,6 +162,8 @@ function pastTournaments(k) {
 }
 
 const NEWS = [
+  { date: '2026-11-30', tag: 'Nouveau jeu', title: 'Loup-Garou : le village s’endort…', text: 'Le célèbre jeu de rôles caché arrive avec un narrateur vocal : loups-garous, voyante, sorcière, chasseur, cupidon, salvateur, petite fille et idiot du village. Bots pour compléter la table !' },
+  { date: '2026-11-30', tag: 'Mise à jour géante', title: 'Passe de saison, raid, défense de base, infection et éditeur de cartes', text: 'Passe de saison à 30 paliers, bouton « Jouer maintenant », application installable, notifications, profils avec vitrine et comparaison. Fantasy Quest : métiers, artisanat, ensembles, familiers, maison, hôtel des ventes et raid du Titan du Chaos. Zombie : défense de base, défi de la semaine, boss à 3 phases avec point faible, bâtiments à fouiller. Arène : mode Infection, skins d’armes, éditeur de cartes. Tactical : économie d’achat. Et aussi : Téléphone arabe, mots personnalisés, Elo et analyse aux échecs, puzzle du jour, Sit & Go, costumes et manches survie à Fall Race, tournoi à élimination et cartes inédites !' },
   { date: '2026-11-30', tag: 'Énorme mise à jour', title: 'Héros sauvegardés, donjon, classes de survivant et modes d’arène', text: 'Fantasy Quest sauvegarde votre héros dans votre compte (équipement à raretés, talents, cheval, téléporteurs, Donjon des Ombres, invasions et nuits dangereuses). Zombie Survival gagne 5 classes, un labo d’améliorations permanentes, des objectifs, des coffres, des voitures et le mode Horde. L’Arène propose 6 modes (équipes, capture du drapeau, roi de la colline, course aux armes, instagib), des grenades, le double saut et des séries d’éliminations. Et aussi : héros au Tower Defense, coffres et buggys en Battle Royale, puzzles d’échecs, historiques au Poker et au Blackjack.' },
   { date: '2026-11-30', tag: 'Grande mise à jour', title: 'Nouveau site et 14 jeux améliorés', text: 'Le site fait peau neuve : vitrine animée, illustrations pour chaque jeu, nouveau thème. Tous les jeux ont été améliorés : nouvelles cartes, armes, boss, atouts et graphismes. Block World, Car Football et Kart Racing quittent la salle.' },
   { date: '2026-11-26', tag: 'Nouveauté', title: 'Comptes joueurs, progression et classements !', text: 'Créez un compte pour sauvegarder vos records, gagner de l’XP et des pièces, débloquer des succès, ajouter des amis et grimper dans les classements. Les parties classées et les tournois sont ouverts !' },
@@ -161,4 +180,4 @@ const FAQ = [
   ['J’ai oublié mon mot de passe', 'Écrivez-nous via le formulaire de contact ci-dessous en indiquant votre pseudo.'],
 ];
 
-module.exports = { pick, GAMES, CATEGORY, RANKED, RANKS, ITEMS, ITEM, EMOJIS, ACHIEVEMENTS, recordInfo, challengesFor, activeTournaments, pastTournaments, NEWS, FAQ };
+module.exports = { PASS, PASS_TIER_XP, pick, GAMES, CATEGORY, RANKED, RANKS, ITEMS, ITEM, EMOJIS, ACHIEVEMENTS, recordInfo, challengesFor, activeTournaments, pastTournaments, NEWS, FAQ };

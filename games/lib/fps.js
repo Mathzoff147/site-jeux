@@ -14,7 +14,11 @@ const WEAPONS = {
   rail:    { name: 'Canon à rail',      dmg: 85, head: 2.5, rate: 1300, mag: 5,  reload: 2400, pellets: 1, range: 400, spread: 0.004 },
   smg:     { name: 'Mitraillette',      dmg: 12, head: 1.8, rate: 65,   mag: 40, reload: 1400, pellets: 1, range: 110, spread: 0.03 },
   rocket:  { name: 'Lance-plasma',      dmg: 75, head: 1,   rate: 1100, mag: 3,  reload: 2600, pellets: 1, range: 300, spread: 0.003, splash: 4.5 },
+  pistol:  { name: 'Pistolet',          dmg: 26, head: 2.2, rate: 260,  mag: 12, reload: 1300, pellets: 1, range: 120, spread: 0.014 },
+  claw:    { name: 'Griffes',           dmg: 55, head: 1,   rate: 400,  mag: 99, reload: 300,  pellets: 1, range: 4, spread: 0 },
 };
+// Économie de Tactical Strike : prix d'achat pendant la préparation
+const PRICES = { smg: 1250, shotgun: 1100, rifle: 2700, rocket: 3800, rail: 4500, armor: 650 };
 const AGENTS = {
   eclair:   { name: 'Éclair', icon: '⚡', color: '#facc15', ability: 'Ruée', desc: 'Fonce en avant à toute vitesse', cd: 9 },
   rempart:  { name: 'Rempart', icon: '🛡️', color: '#60a5fa', ability: 'Mur', desc: 'Dresse un mur d’énergie devant vous (10 s)', cd: 18 },
@@ -89,16 +93,29 @@ function navPath(nav, from, to) {
 
 // =====================================================================
 const GUNGAME = ['smg', 'rifle', 'shotgun', 'rocket', 'rail'];
-const AMODES = { ffa: 'Chacun pour soi', tdm: 'Match à mort en équipe', ctf: 'Capture du drapeau', koth: 'Roi de la colline', gungame: 'Course aux armes', instagib: 'Instagib (rail, un tir = un mort)' };
+const AMODES = { infect: 'Infection', ffa: 'Chacun pour soi', tdm: 'Match à mort en équipe', ctf: 'Capture du drapeau', koth: 'Roi de la colline', gungame: 'Course aux armes', instagib: 'Instagib (rail, un tir = un mort)' };
 module.exports = function makeFps(cfg) {
   const TICK = 20;
   const teams = cfg.mode === 'rounds';
-  const teamPlay = s => teams || s.amode === 'tdm' || s.amode === 'ctf'; // tir allié désactivé
-  const forcedWeapon = (s, p) => s.amode === 'gungame' ? GUNGAME[Math.min(p.gg || 0, GUNGAME.length - 1)] : s.amode === 'instagib' ? 'rail' : null;
+  const teamPlay = s => teams || s.amode === 'tdm' || s.amode === 'ctf' || s.amode === 'infect'; // tir allié désactivé
+  const forcedWeapon = (s, p) => s.amode === 'gungame' ? GUNGAME[Math.min(p.gg || 0, GUNGAME.length - 1)] : s.amode === 'instagib' ? 'rail' : s.amode === 'infect' && p.team === 1 ? 'claw' : null;
+  // Infection : un (ou deux) patient(s) zéro, les survivants tués rejoignent les infectés
+  function infectStart(s) {
+    for (const p of s.players) p.team = 0;
+    const n = s.players.length >= 8 ? 2 : 1;
+    for (const p of U.shuffle(s.players.slice()).slice(0, n)) p.team = 1;
+  }
+  const bestOwned = p => ['rail', 'rifle', 'rocket', 'smg', 'shotgun', 'pistol'].find(k => p.owned?.includes(k)) || 'pistol';
+  function botBuy(s, p) {
+    for (const k of ['rifle', 'smg', 'shotgun']) if (!p.owned.includes(k) && p.money >= PRICES[k] + (k === 'rifle' ? 0 : 200)) { p.money -= PRICES[k]; p.owned.push(k); break; }
+    if (!p.kevlar && p.money >= PRICES.armor) { p.money -= PRICES.armor; p.kevlar = 1; p.armor = 100; }
+    p.weapon = bestOwned(p);
+  }
 
   function fullAmmo() { return Object.fromEntries(Object.entries(WEAPONS).map(([k, w]) => [k, w.mag])); }
   function newPlayer(s, p, team) {
     return { id: p.id, name: p.name, color: p.color, bot: !!p.bot, team, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, hp: 100, armor: 0, alive: false, respawnAt: 0,
+      skin: p.skin || null, money: 800, owned: ['pistol'], kevlar: 0, lossStreak: 0,
       kills: 0, deaths: 0, streak: 0, assists: 0, weapon: p.bot ? U.pick(['rifle', 'rifle', 'shotgun', 'rail', 'smg', 'smg', 'rocket']) : 'rifle', ammo: fullAmmo(), reloadUntil: 0, lastShot: 0,
       spawnN: 0, corrN: 0, lastMove: 0, protectUntil: 0, ping: 80, hist: [], killer: null, agent: p.bot ? U.pick(Object.keys(AGENTS)) : null, abilityAt: 0, dashUntil: 0,
       ai: p.bot ? { path: null, pathT: 0, target: null, seenAt: 0, react: 0, strafe: 1, strafeT: 0, goal: null, jitter: 0 } : null };
@@ -112,9 +129,10 @@ module.exports = function makeFps(cfg) {
   }
   function spawn(s, p, now) {
     const sp = spawnPoint(s, p);
-    Object.assign(p, { x: sp.x + (teams ? U.rand(-0.6, 0.6) : 0), z: sp.z + (teams ? U.rand(-0.6, 0.6) : 0), y: boxTop(s.map, sp.x, sp.z), yaw: sp.yaw ?? Math.atan2(sp.x, sp.z), pitch: 0, hp: 100, armor: teams ? 50 : 0, alive: true,
+    Object.assign(p, { x: sp.x + (teams ? U.rand(-0.6, 0.6) : 0), z: sp.z + (teams ? U.rand(-0.6, 0.6) : 0), y: boxTop(s.map, sp.x, sp.z), yaw: sp.yaw ?? Math.atan2(sp.x, sp.z), pitch: 0, hp: s.amode === 'infect' && p.team === 1 ? 220 : 100, armor: teams ? (s.eco ? (p.kevlar ? 100 : 0) : 50) : 0, alive: true,
       ammo: fullAmmo(), reloadUntil: 0, lastMove: now, protectUntil: now + (teams ? 0 : 1500), hist: [], killer: null, abilityAt: teams ? 0 : p.abilityAt, nadesN: 2 });
-    const fw = forcedWeapon(s, p); if (fw) p.weapon = fw;
+    const fw = forcedWeapon(s, p); if (fw) p.weapon = fw; else if (p.weapon === 'claw') p.weapon = 'rifle';
+    if (s.eco) p.weapon = bestOwned(p);
     if (p.ai) Object.assign(p.ai, { path: null, target: null, react: 0 });
     p.spawnN++;
   }
@@ -123,6 +141,15 @@ module.exports = function makeFps(cfg) {
     victim.respawnAt = Date.now() + (cfg.respawn ?? 3000);
     victim.killer = killer ? killer.id : null;
     if (victim.flag != null) dropFlag(s, victim, ctx);
+    if (s.eco && killer && killer !== victim && killer.team !== victim.team) killer.money = Math.min(16000, killer.money + 300);
+    if (s.amode === 'infect' && victim.team === 0 && s.phase === 'play') {
+      victim.team = 1; victim.respawnAt = Date.now() + 1500;
+      ctx.emit({ type: 'info', text: `🧟 ${victim.name} a été infecté !` });
+      if (killer && killer !== victim) { killer.kills++; }
+      ctx.emit({ type: 'kill', killer: killer?.id || null, victim: victim.id, weapon, head, streak: killer?.streak || 0, x: victim.x, y: victim.y, z: victim.z });
+      if (!s.players.some(q => q.team === 0)) { s.forceWT = 1; endMatch(s, ctx); }
+      return;
+    }
     if (killer && killer !== victim) {
       killer.kills++; killer.streak++;
       if (!teams) {
@@ -153,13 +180,14 @@ module.exports = function makeFps(cfg) {
     s.phase = 'end'; s.restartAt = Date.now() + 14000; s.matchNo = (s.matchNo || 0) + 1;
     const ranking = s.players.slice().sort((a, b) => s.amode === 'koth' ? (b.hill || 0) - (a.hill || 0) : s.amode === 'gungame' ? (b.gg || 0) - (a.gg || 0) || b.kills - a.kills : b.kills - a.kills || a.deaths - b.deaths);
     s.winner = s.ggWinner || ranking[0]?.id || null;
-    s.winnerTeam = teamPlay(s) ? (s.score[0] === s.score[1] ? null : s.score[0] > s.score[1] ? 0 : 1) : null;
+    s.winnerTeam = s.forceWT != null ? s.forceWT : teamPlay(s) ? (s.score[0] === s.score[1] ? null : s.score[0] > s.score[1] ? 0 : 1) : null;
     const mvp = s.players.slice().sort((a, b) => (b.kills * 100 + (b.dmgDone || 0) / 10 + (b.caps || 0) * 300 + (b.hill || 0) * 5) - (a.kills * 100 + (a.dmgDone || 0) / 10 + (a.caps || 0) * 300 + (a.hill || 0) * 5))[0];
     s.mvp = mvp?.id || null;
     ctx.emit({ type: 'matchEnd', winner: s.winner, winnerTeam: s.winnerTeam });
   }
   function restartFfa(s, ctx) {
-    s.phase = 'play'; s.endsAt = Date.now() + s.matchTime; s.winner = null; s.winnerTeam = null; s.ggWinner = null; s.mvp = null; s.score = [0, 0]; s.drones = []; s.orbitals = [];
+    s.phase = 'play'; s.endsAt = Date.now() + s.matchTime; s.winner = null; s.winnerTeam = null; s.ggWinner = null; s.mvp = null; s.forceWT = null;
+    if (s.amode === 'infect') infectStart(s); s.score = [0, 0]; s.drones = []; s.orbitals = [];
     if (s.flags) s.flags.forEach(f => Object.assign(f, { x: f.hx, z: f.hz, carrier: null, home: true }));
     for (const p of s.players) { Object.assign(p, { kills: 0, deaths: 0, streak: 0, gg: 0, ggk: 0, hill: 0, caps: 0, shots: 0, hits: 0, heads: 0, dmgDone: 0, flag: null, radarUntil: 0 }); spawn(s, p, Date.now()); }
     s.pickups.forEach(pk => { pk.active = true; });
@@ -168,12 +196,15 @@ module.exports = function makeFps(cfg) {
   // ---- manches ----
   function startRound(s, ctx) {
     s.round++; s.phase = 'buy'; s.phaseEnd = Date.now() + s.buyTime * 1000; s.capture = { team: null, k: 0 }; s.walls = []; s.nades = [];
+    if (s.eco) for (const p of s.players) if (s.round === 1 || !p.alive) { p.owned = ['pistol']; p.kevlar = 0; }
     for (const p of s.players) spawn(s, p, Date.now());
+    if (s.eco) for (const p of s.players) if (p.bot) botBuy(s, p);
     ctx.emit({ type: 'round', n: s.round });
   }
   function endRound(s, winnerTeam, why, ctx) {
     if (s.phase !== 'live') return;
     if (winnerTeam != null) s.score[winnerTeam]++;
+    if (s.eco) for (const p of s.players) { if (p.team === winnerTeam) { p.money += 3000; p.lossStreak = 0; } else { p.money += 1900 + 500 * Math.min(3, p.lossStreak); p.lossStreak++; } p.money = Math.min(16000, p.money); }
     s.lastRound = { team: winnerTeam, why };
     ctx.emit({ type: 'roundEnd', team: winnerTeam, why, score: s.score });
     if (s.score[0] >= s.toWin || s.score[1] >= s.toWin) { endMatch(s, ctx); return; }
@@ -313,16 +344,17 @@ module.exports = function makeFps(cfg) {
       if (p.ammo[p.weapon] <= 0 && !p.reloadUntil) p.reloadUntil = now + WEAPONS[p.weapon].reload;
       // déplacement de combat
       ai.strafeT -= dt; if (ai.strafeT <= 0) { ai.strafe = U.chance(0.5) ? 1 : -1; ai.strafeT = U.rand(0.5, 1.5); }
-      const ideal = p.weapon === 'shotgun' ? 6 : p.weapon === 'rail' ? 30 : p.weapon === 'smg' ? 9 : p.weapon === 'rocket' ? 18 : 15;
-      const fw = d > ideal + 4 ? 1 : d < ideal - 4 ? -1 : 0;
+      const ideal = p.weapon === 'claw' ? 1 : p.weapon === 'pistol' ? 12 : p.weapon === 'shotgun' ? 6 : p.weapon === 'rail' ? 30 : p.weapon === 'smg' ? 9 : p.weapon === 'rocket' ? 18 : 15;
+      const fw = p.weapon === 'claw' ? (d > 1.4 ? 1 : 0) : d > ideal + 4 ? 1 : d < ideal - 4 ? -1 : 0;
       const yaw = Math.atan2(-dx, -dz), fx = -Math.sin(yaw), fz = -Math.cos(yaw);
       moveTo = { x: p.x + (fx * fw + fz * ai.strafe) * 3, z: p.z + (fz * fw - fx * ai.strafe) * 3, direct: true };
       if (teams && p.agent && now > p.abilityAt && U.chance(0.02)) useAbility(s, p, ctx, now);
     } else {
       // objectif : zone (équipes) ou errance
-      if (!ai.goal || Math.hypot(ai.goal.x - p.x, ai.goal.z - p.z) < 2 || U.chance(dt * 0.05)) {
+      if (!ai.goal || Math.hypot(ai.goal.x - p.x, ai.goal.z - p.z) < 2 || U.chance(dt * (s.amode === 'infect' && p.team === 1 ? 1 : 0.05))) {
         if (teams && s.map.zone) { const a = Math.random() * 6.28, r = Math.random() * s.map.zone.r; ai.goal = { x: s.map.zone.x + Math.cos(a) * r, z: s.map.zone.z + Math.sin(a) * r }; }
         else if (s.amode === 'ctf' && s.flags) { const mine = s.flags[p.team], theirs = s.flags[1 - p.team]; const g = p.flag != null ? { x: mine.hx, z: mine.hz } : !mine.home && !mine.carrier ? mine : U.chance(0.6) ? theirs : (s.players.find(q => q.id === theirs.carrier) || theirs); ai.goal = { x: g.x, z: g.z }; }
+        else if (s.amode === 'infect' && p.team === 1) { const v = s.players.filter(q => q.alive && q.team === 0).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; ai.goal = v ? { x: v.x, z: v.z } : { x: 0, z: 0 }; }
         else if (s.amode === 'koth' && s.hill && U.chance(0.7)) { const a = Math.random() * 6.28; ai.goal = { x: s.hill.x + Math.cos(a) * 3, z: s.hill.z + Math.sin(a) * 3 }; }
         else { const sp = U.pick(s.map.spawns); ai.goal = { x: sp.x, z: sp.z }; }
         ai.path = null;
@@ -342,7 +374,7 @@ module.exports = function makeFps(cfg) {
     }
     const L = Math.hypot(dir.x, dir.z);
     if (L > 0.2) {
-      const sp = 7.5 * (p.dashUntil > now ? 2.4 : 1) * dt;
+      const sp = 7.5 * (p.dashUntil > now ? 2.4 : 1) * (p.weapon === 'claw' ? 1.25 : 1) * dt;
       const nx = p.x + dir.x / L * sp, nz = p.z + dir.z / L * sp;
       const blocked = allBoxes(s).some(b => b.y < 1 && b.h > 0.6 && Math.abs(nx - b.x) < b.w / 2 + RADIUS && Math.abs(nz - b.z) < b.d / 2 + RADIUS);
       const lim = s.map.size / 2 - 1;
@@ -358,27 +390,30 @@ module.exports = function makeFps(cfg) {
     minPlayers: cfg.minPlayers ?? 1, maxPlayers: cfg.maxPlayers ?? 16, tickRate: TICK, joinInProgress: true,
 
     create(players, ctx, o) {
-      const map = cfg.buildMap(o);
+      const map = cfg.buildMap(o, ctx);
       const s = { map, nav: buildNav(map), players: [], phase: teams ? 'buy' : 'play', nid: 1, walls: [], nades: [], reveal: [0, 0],
         fragLimit: o.fragLimit || 25, matchTime: (o.time || 6) * 60000, endsAt: Date.now() + (o.time || 6) * 60000, winner: null, restartAt: 0,
         pickups: (map.pickups || []).map(pk => ({ ...pk, active: true, respawnAt: 0 })), dmgMul: o.dmg || 1, botSkill: { facile: 0.6, normal: 1, fort: 1.5 }[o.botLevel || 'normal'],
         score: [0, 0], round: 0, toWin: o.toWin || 5, buyTime: 8, roundTime: (o.roundTime || 100), capture: { team: null, k: 0 }, captureTime: 8, over: false };
-      s.amode = teams ? 'rounds' : (AMODES[o.amode] ? o.amode : 'ffa'); s.drones = []; s.orbitals = []; s.capLimit = o.capLimit || 3; s.hillLimit = o.hillLimit || 90;
+      s.amode = teams ? 'rounds' : (AMODES[o.amode] ? o.amode : 'ffa'); s.eco = teams && o.eco !== false; if (teams) s.buyTime = s.eco ? 14 : 8; s.drones = []; s.orbitals = []; s.capLimit = o.capLimit || 3; s.hillLimit = o.hillLimit || 90;
       const tp = teamPlay(s);
       players.forEach((p, i) => s.players.push(newPlayer(s, p, teams || tp ? i % 2 : 0)));
       if (s.amode === 'ctf') { const sp = s.map.spawns, pair = sp.flatMap(a => sp.map(b => [a, b])).sort((u, v) => Math.hypot(v[0].x - v[1].x, v[0].z - v[1].z) - Math.hypot(u[0].x - u[1].x, u[0].z - u[1].z))[0]; s.flags = pair.map((b, t) => ({ team: t, hx: b.x, hz: b.z, x: b.x, z: b.z, home: true, carrier: null })); }
       if (s.amode === 'koth') s.hill = { x: 0, z: 0, r: 6, owner: null, moveT: 60 };
       if (s.amode === 'instagib') s.dmgMul = 5;
+      if (s.amode === 'infect') { s.matchTime = Math.min(s.matchTime, 4 * 60000); s.endsAt = Date.now() + s.matchTime; }
       const size = teams ? Math.max(o.teamSize || 5, Math.ceil(players.length / 2)) : 0;
       let nb = 0;
       if (teams) { if (o.bots !== false) for (const t of [0, 1]) while (s.players.filter(p => p.team === t).length < size) s.players.push(newPlayer(s, { id: 'bot' + (nb), name: BOT_NAMES[nb++ % BOT_NAMES.length], color: '#94a3b8', bot: true }, t)); }
       else for (let i = 0; i < (o.bots || 0); i++) s.players.push(newPlayer(s, { id: 'bot' + i, name: BOT_NAMES[i % BOT_NAMES.length], color: ['#94a3b8', '#a8a29e', '#9ca3af'][i % 3], bot: true }, tp ? (players.length + i) % 2 : 0));
+      if (s.amode === 'infect') infectStart(s);
       if (teams) startRound(s, ctx); else for (const p of s.players) spawn(s, p, Date.now());
       return s;
     },
     onJoin(s, p, ctx) {
       let team = 0;
-      if (!teams && teamPlay(s)) team = s.players.filter(q => q.team === 0).length <= s.players.filter(q => q.team === 1).length ? 0 : 1;
+      if (s.amode === 'infect') team = 1;
+      else if (!teams && teamPlay(s)) team = s.players.filter(q => q.team === 0).length <= s.players.filter(q => q.team === 1).length ? 0 : 1;
       if (teams) { team = s.players.filter(q => q.team === 0).length <= s.players.filter(q => q.team === 1).length ? 0 : 1; const bot = s.players.find(q => q.bot && q.team === team); if (bot) s.players = s.players.filter(q => q !== bot); }
       const np = newPlayer(s, p, team); s.players.push(np);
       if (!teams || s.phase === 'buy') spawn(s, np, Date.now()); else { np.alive = false; np.respawnAt = Infinity; }
@@ -403,7 +438,16 @@ module.exports = function makeFps(cfg) {
           Object.assign(p, { x, y, z, yaw: +a.yaw, pitch: U.clamp(+a.pitch, -1.6, 1.6), lastMove: now });
           return;
         }
-        case 'weapon': if (WEAPONS[a.w] && a.w !== p.weapon && !forcedWeapon(s, p)) { p.weapon = a.w; p.reloadUntil = 0; } return;
+        case 'weapon': if (WEAPONS[a.w] && a.w !== p.weapon && !forcedWeapon(s, p) && a.w !== 'claw' && (!s.eco || p.owned.includes(a.w))) { p.weapon = a.w; p.reloadUntil = 0; } return;
+        case 'buy': {
+          if (!s.eco || s.phase !== 'buy' || !p.alive) return;
+          const k = a.item, price = PRICES[k]; if (!price) return;
+          if (k === 'armor' ? p.kevlar : p.owned.includes(k)) return;
+          if (p.money < price) return { error: 'Pas assez de crédits' };
+          p.money -= price;
+          if (k === 'armor') { p.kevlar = 1; p.armor = 100; } else { p.owned.push(k); p.weapon = k; p.ammo[k] = WEAPONS[k].mag; }
+          ctx.emit({ type: 'bought', item: k }, id); return;
+        }
         case 'nade': {
           if (teams || !p.alive || !(p.nadesN > 0) || s.phase !== 'play') return;
           p.nadesN--; const sp = 18, cp = Math.cos(p.pitch), fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
@@ -428,7 +472,7 @@ module.exports = function makeFps(cfg) {
       const now = Date.now();
       if (s.over) return;
       if (!teams) {
-        if (s.phase === 'play' && now >= s.endsAt) endMatch(s, ctx);
+        if (s.phase === 'play' && now >= s.endsAt) { if (s.amode === 'infect') s.forceWT = s.players.some(q => q.team === 0) ? 0 : 1; endMatch(s, ctx); }
         if (s.phase === 'end' && now >= s.restartAt) restartFfa(s, ctx);
       } else {
         if (s.phase === 'buy' && now >= s.phaseEnd) { s.phase = 'live'; s.phaseEnd = now + s.roundTime * 1000; ctx.emit({ type: 'live' }); }
@@ -497,7 +541,7 @@ module.exports = function makeFps(cfg) {
         drones: (s.drones || []).map(d => [d.id, U.r2(d.x), U.r2(d.y), U.r2(d.z)]), orbitals: (s.orbitals || []).map(o => [U.r2(o.x), U.r2(o.z), Math.max(0, o.at - now)]),
         mode: cfg.mode, phase: s.phase, left, fragLimit: s.fragLimit, winner: s.winner, score: s.score, round: s.round, toWin: s.toWin, over: s.over, winnerTeam: s.winnerTeam,
         capture: s.capture, lastRound: s.lastRound,
-        players: s.players.map(p => ({ id: p.id, name: p.name, color: p.color, team: p.team, bot: p.bot, alive: p.alive, kills: p.kills, deaths: p.deaths, ping: p.bot ? 0 : p.ping, weapon: p.weapon, agent: p.agent, quad: p.quadUntil > Date.now(), hp: teams && me && p.team === me.team ? p.hp : undefined,
+        players: s.players.map(p => ({ id: p.id, name: p.name, color: p.color, team: p.team, bot: p.bot, skin: p.skin, alive: p.alive, kills: p.kills, deaths: p.deaths, ping: p.bot ? 0 : p.ping, weapon: p.weapon, agent: p.agent, quad: p.quadUntil > Date.now(), hp: teams && me && p.team === me.team ? p.hp : undefined,
           revealed: (teams && me && p.team !== me.team && s.reveal[p.team] > now) || (!teams && me && p !== me && me.radarUntil > now && !(teamPlay(s) && p.team === me.team)),
           gg: p.gg || 0, hill: p.hill || 0, caps: p.caps || 0, flag: p.flag ?? null, streak: p.streak, acc: p.shots ? Math.round((p.hits || 0) / p.shots * 100) : 0, heads: p.heads || 0, dmg: Math.round(p.dmgDone || 0),
           x: U.r2(p.x), y: U.r2(p.y), z: U.r2(p.z), yaw: U.r2(p.yaw), pitch: U.r2(p.pitch) })),
@@ -506,10 +550,11 @@ module.exports = function makeFps(cfg) {
         nades: s.nades.map(n => [n.id, U.r2(n.x), U.r2(n.y), U.r2(n.z)]),
         me: me && { nades: me.nadesN ?? 0, radar: me.radarUntil > now, weapon: me.weapon, hp: me.hp, armor: me.armor, ammo: me.ammo, reloading: !!me.reloadUntil, spawnN: me.spawnN, corrN: me.corrN, team: me.team, agent: me.agent,
           x: me.x, y: me.y, z: me.z, yaw: me.yaw, killer: me.killer, respawnIn: me.alive ? 0 : Math.max(0, Math.min(99999, me.respawnAt - now)), protected: now < me.protectUntil,
-          abilityIn: Math.max(0, me.abilityAt - now), dash: me.dashUntil > now },
+          abilityIn: Math.max(0, me.abilityAt - now), dash: me.dashUntil > now, money: s.eco ? me.money : null, owned: s.eco ? me.owned : null, kevlar: me.kevlar },
+        eco: !!s.eco, survivors: s.amode === 'infect' ? s.players.filter(q => q.team === 0).length : null,
       };
     },
-    staticData(s) { return { map: s.map, weapons: WEAPONS, agents: AGENTS, eye: EYE, radius: RADIUS, height: HEIGHT, mode: cfg.mode, theme: s.map.theme || cfg.theme || 'neon' }; },
+    staticData(s) { return { prices: PRICES, map: s.map, weapons: WEAPONS, agents: AGENTS, eye: EYE, radius: RADIUS, height: HEIGHT, mode: cfg.mode, theme: s.map.theme || cfg.theme || 'neon' }; },
   };
 };
 module.exports.WEAPONS = WEAPONS;

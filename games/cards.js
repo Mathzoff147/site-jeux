@@ -7,7 +7,7 @@ const U = require('./lib/util');
 const COLORS = ['r', 'y', 'g', 'b'];
 const CNAME = { r: 'rouge', y: 'jaune', g: 'vert', b: 'bleu' };
 
-function makeDeck(extended) {
+function makeDeck(extended, custom) {
   const d = []; let id = 0;
   for (const c of COLORS) {
     d.push({ id: id++, c, v: '0' });
@@ -18,11 +18,12 @@ function makeDeck(extended) {
   }
   for (let k = 0; k < 4; k++) { d.push({ id: id++, c: 'w', v: 'wild' }); d.push({ id: id++, c: 'w', v: '+4' }); }
   if (extended) { for (const c of COLORS) for (let k = 0; k < 2; k++) d.push({ id: id++, c, v: 'bomb' }); for (let k = 0; k < 2; k++) d.push({ id: id++, c: 'w', v: 'swapall' }); }
+  if (custom) for (const c of COLORS) { d.push({ id: id++, c, v: 'gift' }); d.push({ id: id++, c, v: 'shield' }); }
   return U.shuffle(d);
 }
 const WILD = v => v === 'wild' || v === '+4' || v === 'swapall';
-const points = c => WILD(c.v) ? 50 : ['+2', 'skip', 'rev', 'bomb'].includes(c.v) ? 20 : Number(c.v);
-const label = c => ({ '+2': '+2', skip: 'Passe', rev: 'Inversion', wild: 'Joker', '+4': 'Joker +4', bomb: 'Bombe', swapall: 'Joker Tornade' }[c.v] || c.v) + (c.c !== 'w' ? ' ' + CNAME[c.c] : '');
+const points = c => WILD(c.v) ? 50 : ['+2', 'skip', 'rev', 'bomb', 'gift', 'shield'].includes(c.v) ? 20 : Number(c.v);
+const label = c => ({ '+2': '+2', skip: 'Passe', rev: 'Inversion', wild: 'Joker', '+4': 'Joker +4', bomb: 'Bombe', swapall: 'Joker Tornade', gift: 'Cadeau', shield: 'Bouclier' }[c.v] || c.v) + (c.c !== 'w' ? ' ' + CNAME[c.c] : '');
 
 const log = (s, m) => { s.log.push(m); if (s.log.length > 60) s.log.shift(); };
 const cur = s => s.players[s.turn];
@@ -45,6 +46,7 @@ function draw(s, p, n) {
 function canPlay(s, c) {
   const top = s.discard[s.discard.length - 1];
   if (s.pending > 0) {
+    if (c.v === 'shield') return true;
     if (!s.stacking) return false;
     return c.v === '+4' || (c.v === '+2' && top.v === '+2');
   }
@@ -52,7 +54,7 @@ function canPlay(s, c) {
 }
 
 function startRound(s) {
-  s.deck = makeDeck(s.extended); s.discard = []; s.dir = 1; s.pending = 0; s.drawn = null; s.callout = null;
+  s.deck = makeDeck(s.extended, s.custom); s.discard = []; s.dir = 1; s.pending = 0; s.drawn = null; s.callout = null;
   for (const p of s.players) { p.hand = []; p.declared = false; if (!p.out) draw(s, p, s.handSize); }
   let first; do { first = s.deck.pop(); if (first.c === 'w') s.deck.unshift(first); } while (first.c === 'w');
   s.discard.push(first); s.color = first.c;
@@ -91,6 +93,13 @@ function finishRound(s, winner) {
   winner.score += pts;
   log(s, `🏆 ${winner.name} vide sa main et marque ${pts} points !`);
   s.lastRound = { winner: winner.id, pts };
+  if (s.elim) { // tournoi à élimination : le joueur avec le plus de points en main est éliminé
+    const left = s.players.filter(q => !q.out && q !== winner), hp = q => q.hand.reduce((a, c) => a + points(c), 0);
+    const loser = left.sort((a, b) => hp(b) - hp(a) || b.hand.length - a.hand.length)[0];
+    if (loser) { loser.out = true; loser.place = activeCount(s) + 1; log(s, `❌ ${loser.name} est éliminé du tournoi (${hp(loser)} points en main) !`); s.lastRound.out = loser.id; }
+    if (activeCount(s) <= 1) { winner.place = 1; s.phase = 'over'; s.winner = winner.id; return; }
+    s.phase = 'roundEnd'; s.nextRoundAt = Date.now() + 6000; return;
+  }
   if (!s.target || winner.score >= s.target) { s.phase = 'over'; s.winner = winner.id; return; }
   s.phase = 'roundEnd'; s.nextRoundAt = Date.now() + 6000;
 }
@@ -110,6 +119,10 @@ function playCard(s, p, cardId, color, target) {
   // « Dernière ! »
   if (p.hand.length === 1) { if (!p.declared && s.callRule) s.callout = { id: p.id, until: Date.now() + 4000 }; }
   else p.declared = false;
+  // Bouclier : annule la pénalité en attente
+  if (c.v === 'shield' && s.pending) { log(s, `🛡️ ${p.name} bloque la pioche de ${s.pending} cartes !`); s.pending = 0; }
+  // Cadeau : donne vos 2 cartes les plus lourdes au joueur suivant
+  if (c.v === 'gift' && p.hand.length > 1) { const nx = s.players[nextIdx(s)], give = p.hand.slice().sort((a, b) => points(b) - points(a)).slice(0, Math.min(2, p.hand.length - 1)); p.hand = p.hand.filter(x => !give.includes(x)); nx.hand.push(...give); nx.declared = false; log(s, `🎁 ${p.name} offre ${give.length} carte(s) à ${nx.name}`); }
   // Bombe : défausse aussi toutes vos autres cartes de cette couleur
   if (c.v === 'bomb') { const same = p.hand.filter(x => x.c === c.c); if (same.length) { p.hand = p.hand.filter(x => x.c !== c.c); s.discard.splice(s.discard.length - 1, 0, ...same); log(s, `💣 ${p.name} fait exploser ${same.length} carte(s) ${CNAME[c.c]} !`); } }
   if (!p.hand.length) return finishRound(s, p) || null;
@@ -204,12 +217,13 @@ module.exports = {
     <li>Ajoutez des <b>bots</b> pour jouer seul ou compléter la table.</li></ul>`,
   settings: [
     { key: 'handSize', label: 'Cartes au départ', type: 'select', default: 7, options: [{ v: 5, l: '5' }, { v: 7, l: '7' }, { v: 10, l: '10' }] },
-    { key: 'target', label: 'Fin de partie', type: 'select', default: 0, options: [{ v: 0, l: '1 manche' }, { v: 100, l: '100 pts' }, { v: 250, l: '250 pts' }, { v: 500, l: '500 pts' }] },
+    { key: 'target', label: 'Fin de partie', type: 'select', default: 0, options: [{ v: -1, l: '🏆 Tournoi à élimination' }, { v: 0, l: '1 manche' }, { v: 100, l: '100 pts' }, { v: 250, l: '250 pts' }, { v: 500, l: '500 pts' }] },
     { key: 'stacking', label: 'Cumul des +2 / +4', type: 'toggle', default: true, help: 'Répondre à un +2 par un +2 pour le renvoyer.' },
     { key: 'callRule', label: 'Règle « Dernière ! »', type: 'toggle', default: true },
     { key: 'drawPlay', label: 'Jouer la carte piochée', type: 'toggle', default: true },
     { key: 'bots', label: 'Bots', type: 'select', default: 0, options: [{ v: 0, l: 'Aucun' }, { v: 1, l: '1' }, { v: 2, l: '2' }, { v: 3, l: '3' }, { v: 5, l: '5' }], help: 'Des adversaires contrôlés par l’ordinateur.' },
     { key: 'extended', label: 'Cartes spéciales', type: 'select', default: true, options: [{ v: false, l: 'Classique' }, { v: true, l: 'Étendu (Bombe, Tornade)' }] },
+    { key: 'custom', label: 'Cartes inédites', type: 'toggle', default: false, help: '🎁 Cadeau : donnez vos 2 cartes les plus lourdes au suivant · 🛡️ Bouclier : annule un +2 / +4 qui vous vise.' },
     { key: 'rule70', label: 'Règle du 7 et du 0', type: 'toggle', default: false, help: '7 : échangez votre main avec un joueur · 0 : toutes les mains tournent.' },
     { key: 'jumpIn', label: 'Interception', type: 'toggle', default: true, help: 'Posez une carte identique à celle du dessus, même hors de votre tour.' },
     { key: 'drawUntil', label: 'Piocher jusqu’à pouvoir jouer', type: 'toggle', default: false },
@@ -220,11 +234,11 @@ module.exports = {
   create(players, ctx, o) {
     const s = {
       players: players.map(p => ({ ...p, hand: [], score: 0, declared: false, out: false })),
-      handSize: o.handSize || 7, target: o.target || 0, stacking: !!o.stacking, callRule: !!o.callRule, drawPlay: o.drawPlay !== false, timer: o.timer || 0,
+      handSize: o.handSize || 7, target: o.target > 0 ? o.target : 0, elim: o.target === -1, custom: !!o.custom, stacking: !!o.stacking, callRule: !!o.callRule, drawPlay: o.drawPlay !== false, timer: o.timer || 0,
       extended: o.extended !== false, rule70: !!o.rule70, jumpIn: o.jumpIn !== false, drawUntil: !!o.drawUntil, botT: 0,
       dealer: Math.floor(Math.random() * players.length), roundNo: 1, log: [], winner: null, lastPlay: null, lastRound: null,
     };
-    const nb = Math.max(o.bots || 0, players.length < 2 ? 1 : 0);
+    const nb = Math.max(o.bots || 0, players.length < 2 ? (o.target === -1 ? 3 : 1) : o.target === -1 && players.length < 3 ? 3 - players.length : 0);
     for (let i = 0; i < nb && s.players.length < 10; i++) s.players.push({ id: 'bot' + i, name: '🤖 ' + BOT_NAMES[i % BOT_NAMES.length], color: ['#f97316', '#14b8a6', '#a855f7', '#e11d48', '#84cc16'][i % 5], bot: true, hand: [], score: 0, declared: false, out: false });
     startRound(s);
     return s;
@@ -260,6 +274,7 @@ module.exports = {
 
   results(s) {
     if (s.phase !== 'over') return null;
+    if (s.elim) return { key: 'over', players: s.players.map(p => ({ id: p.id, place: p.id === s.winner ? 1 : p.place || s.players.length, win: p.id === s.winner, score: p.id === s.winner ? 'Champion 🏆' : `${p.place || '?'}e` })) };
     return { key: 'over', players: U.rank(s.players.filter(p => !p.out).map(p => ({ id: p.id, score: s.target ? p.score : -p.hand.length, win: p.id === s.winner }))) };
   },
   view(s, id) {

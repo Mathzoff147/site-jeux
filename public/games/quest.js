@@ -47,6 +47,14 @@ css('fq-css', `
 .fq-event { position:absolute; left:50%; top:118px; transform:translateX(-50%); background:linear-gradient(90deg,#7f1d1d,#b91c1c); border:2px solid #fca5a5; border-radius:12px; padding:6px 16px; font-weight:800; animation: fqpulse 1.2s infinite; pointer-events:none; }
 @keyframes fqpulse { 50% { box-shadow:0 0 24px #ef4444; } }
 .fq-talk { position:absolute; left:50%; bottom:90px; transform:translateX(-50%); background:rgba(0,0,0,.7); padding:6px 14px; border-radius:10px; font-weight:700; }
+.fq-tabs { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 12px; } .fq-tabs button.on { background:#a16207; border-color:#fde68a; }
+.fq-mats { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 10px; } .fq-mats span { background:#1c1610; border:1px solid #57534e; border-radius:999px; padding:3px 10px; font-size:13px; }
+.fq-profs { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px; margin-bottom:10px; } .fq-profs div { background:#1c1610; border-radius:10px; padding:6px 10px; font-size:12px; }
+.fq-rec { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:8px; } .fq-rec > div { background:#1c1610; border:2px solid #57534e; border-radius:12px; padding:10px; font-size:12px; display:flex; flex-direction:column; gap:4px; }
+.fq-rec > div.ok { border-color:#65a30d; } .fq-rec .ic { font-size:24px; } .fq-rec select { padding:4px; font-size:12px; }
+.fq-set { color:#4ade80; font-size:11px; } .fq-buffs { display:flex; gap:4px; margin-top:3px; font-size:12px; } .fq-buffs span { background:rgba(0,0,0,.55); border-radius:8px; padding:1px 6px; }
+.fq-ah { display:grid; gap:6px; } .fq-ah .r { display:grid; grid-template-columns:1fr auto auto; gap:8px; align-items:center; }
+.fq-raid { position:absolute; left:50%; top:118px; transform:translateX(-50%); background:linear-gradient(90deg,#3b0764,#7e22ce); border:2px solid #e9d5ff; border-radius:12px; padding:6px 16px; font-weight:800; pointer-events:none; }
 @media (max-width:800px) { .fq-chat, .fq-quest { display:none; } .fq-mini { width:120px; height:86px; } }
 `);
 
@@ -117,6 +125,7 @@ function drawHero(g, h, t, chat) {
   if (Math.sin(h.a) >= 0) weapon();
   g.restore();
   if (h.rar >= 2) D.circle(g, h.x, h.y - 4, 26, null, RC(h.rar) + '99', 2);
+  if (h.pet && ST.pets[h.pet]) { const pf = Math.cos(h.a) >= 0 ? -1 : 1; D.shadow(g, h.x + pf * 30, h.y + 14, 9, 4); D.text(g, ST.pets[h.pet].icon, h.x + pf * 30, h.y - 2 + Math.sin(t * 5 + 1) * 4 - (h.pet === 'fee' || h.pet === 'hibou' || h.pet === 'phenix' ? 16 : 0), { size: 22, stroke: false }); }
   D.text(g, `${h.name} · Nv ${h.lvl}`, h.x, h.y - 58, { size: 12, color: h.id === api.myId ? '#fde68a' : '#fff' });
   D.bar(g, h.x - 22, h.y - 50, 44, 5, h.hp / h.maxHp, '#22c55e');
   const c = chat.find(m => m.id === h.id);
@@ -125,6 +134,8 @@ function drawHero(g, h, t, chat) {
 function drawMob(g, m, t) {
   const M = ST.monsters[m.t], r = M.r;
   if (m.t === 'dragon') return drawDragon(g, m, t);
+  if (m.t === 'titan') { drawTitan(g, m, t); D.text(g, '★ Titan du Chaos', m.x, m.y - 110, { size: 13, color: '#e9d5ff' }); return; }
+  if (m.t === 'cristal') { const p = 1 + Math.sin(t * 4 + m.id) * 0.06; D.shadow(g, m.x, m.y + 26, 22, 8); g.save(); g.translate(m.x, m.y); g.scale(p, p); g.fillStyle = '#a78bfa'; g.strokeStyle = '#ede9fe'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -40); g.lineTo(20, 0); g.lineTo(0, 26); g.lineTo(-20, 0); g.closePath(); g.fill(); g.stroke(); g.restore(); D.circle(g, m.x, m.y, 40, `rgba(167,139,250,${0.15 + Math.sin(t * 6) * 0.08})`); D.bar(g, m.x - 26, m.y - 52, 52, 5, m.hp / 100, '#a78bfa'); return; }
   const bob = Math.sin(t * 8 + m.id) * 2, face = Math.cos(m.a) >= 0 ? 1 : -1;
   D.shadow(g, m.x, m.y + r * 0.8, r, r * 0.4);
   g.save(); g.translate(m.x, m.y + bob); g.scale(face, 1);
@@ -187,6 +198,8 @@ function frame(dt, now) {
     if (k === 'item') { const c = RC(rr), gr = g.createRadialGradient(x, y, 0, x, y, 26); gr.addColorStop(0, c + 'cc'); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 26, 0, 7); g.fill(); g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 60 - rr * 15); g.stroke(); D.text(g, '🎁', x, y + Math.sin(t * 4) * 2, { size: 18, stroke: false }); continue; }
     D.circle(g, x, y, 14, 'rgba(255,255,255,.2)'); D.text(g, k === 'potion' ? '🧪' : '💧', x, y + Math.sin(t * 4) * 2, { size: 18, stroke: false });
   }
+  for (const [, x, y, mat, used] of S.nodes || []) drawNode(g, x, y, mat, used, t);
+  for (const [x, y, r, p] of S.marks || []) { g.fillStyle = `rgba(239,68,68,${0.12 + p * 0.25})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = '#f87171'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.fillStyle = 'rgba(239,68,68,.35)'; g.beginPath(); g.arc(x, y, r * p, 0, 7); g.fill(); }
   // portes du donjon
   if (stage.cam.y > ST.DY - 900) S.doors.forEach((o, i) => { const d = { x: 200 + (i + 1) * 1120 - 25, y: ST.DY + 450 }; if (o) D.rrect(g, d.x, d.y + 180, 50, 20, 4, '#44403c'); else { D.rrect(g, d.x, d.y, 50, 200, 6, '#292524', '#a855f7', 4); D.text(g, '🔒', d.x + 25, d.y + 100, { size: 22, stroke: false }); } });
   // tri en profondeur : obstacles + personnages
@@ -219,8 +232,11 @@ function renderHud(meI) {
     <div class="fq-bar"><b style="width:${m.hp / m.maxHp * 100}%;background:linear-gradient(90deg,#b91c1c,#ef4444)"></b><span>${m.hp} / ${m.maxHp}</span></div>
     <div class="fq-bar"><b style="width:${m.mp / m.maxMp * 100}%;background:linear-gradient(90deg,#1d4ed8,#60a5fa)"></b><span>${m.mp} / ${m.maxMp}</span></div>
     <div style="font-size:12px;font-weight:700">💰 ${m.gold} · ⚔️ ${m.atk} · 🛡️ ${m.def} · 🎯 ${m.crit} %${m.mounted ? ' · 🐎' : ''}</div>
-    <div style="display:flex;gap:4px;margin-top:4px;pointer-events:auto"><button class="gk-btn" data-open="inv" style="padding:3px 8px;font-size:12px">🎒 Sac <kbd>I</kbd>${m.inv.length ? ` ${m.inv.length}` : ''}</button><button class="gk-btn ${m.tp ? 'primary' : ''}" data-open="tal" style="padding:3px 8px;font-size:12px">⭐ Talents <kbd>T</kbd>${m.tp ? ` (${m.tp})` : ''}</button></div></div>`);
-  ui.me.querySelectorAll('[data-open]').forEach(b => { b.onclick = () => openPanel(b.dataset.open); });
+    <div style="display:flex;gap:4px;margin-top:4px;pointer-events:auto"><button class="gk-btn" data-open="inv" style="padding:3px 8px;font-size:12px">🎒 Sac <kbd>I</kbd>${m.inv.length ? ` ${m.inv.length}` : ''}</button><button class="gk-btn ${m.tp ? 'primary' : ''}" data-open="tal" style="padding:3px 8px;font-size:12px">⭐ Talents <kbd>T</kbd>${m.tp ? ` (${m.tp})` : ''}</button><button class="gk-btn" data-open="prof" style="padding:3px 8px;font-size:12px">⚒️ Métiers <kbd>P</kbd></button><button class="gk-btn" data-open="petsel" style="padding:3px 8px;font-size:12px">${m.pet ? ST.pets[m.pet].icon : '🐾'} <kbd>O</kbd></button><button class="gk-btn" data-home style="padding:3px 8px;font-size:12px" title="Pierre de foyer : retour au village">🏠${m.homeCd ? ` ${m.homeCd}` : ''} <kbd>H</kbd></button></div>
+    ${Object.keys(m.buffs).length ? `<div class="fq-buffs">${Object.entries(m.buffs).map(([k, v]) => `<span>${{ force: '💪', pierre: '🗿', sagesse: '📘' }[k]} ${v} s</span>`).join('')}</div>` : ''}</div>`);
+  ui.me.querySelector('[data-home]')?.addEventListener('click', () => api.send({ type: 'home' }));
+  ui.me.querySelectorAll('[data-open]').forEach(b => { b.onclick = () => (b.dataset.open === 'inv' || b.dataset.open === 'tal' ? openPanel : openX)(b.dataset.open); });
+  set('raid', S.raid?.active && meI && meI.y > 4400 ? `<div class="fq-raid">🗿 RAID — Phase ${S.raid.phase} / 3 · ${S.raid.n} héros${S.boss?.shield ? ' · 🔷 BOUCLIER : détruisez les cristaux !' : ''}</div>` : '');
   set('ev', S.event ? `<div class="fq-event">⚔️ INVASION DE CLAIRVAL — ${S.event.left} / ${S.event.n} monstres · ${S.event.t} s</div>` : '');
   ui.xp.firstChild.style.width = `${m.xp / m.next * 100}%`;
   const sk = (key, icon, label, cd, mp, nomp) => `<div class="fq-sk ${nomp ? 'nomp' : ''}" data-sk="${key}" title="${esc(label)}"><kbd>${key === 'atk' ? 'Clic' : key === 'q' ? 'A' : key === 'e' ? 'E' : key}</kbd>${icon}${mp ? `<small style="color:#93c5fd">${mp}</small>` : ''}${cd > 0 ? `<div class="cd">${Math.ceil(cd)}</div>` : ''}</div>`;
@@ -236,20 +252,25 @@ function renderHud(meI) {
   if (m.dead) set('dead', `<div><h1>Vous êtes tombé…</h1><p>Retour au village dans ${m.dead} s</p></div>`);
   // interaction PNJ
   const npc = meI && ST.world.npcs.find(n => n.role !== 'heal' && Math.hypot(n.x - meI.x, n.y - meI.y) < 140);
-  ui.talk.style.display = npc && !modal ? '' : 'none';
-  if (npc) set('talk', `<kbd>F</kbd> ${npc.role === 'tp' ? 'Utiliser la' : npc.role === 'portal' ? (S.dungeon.cooldown ? `Le donjon se reforme (${S.dungeon.cooldown} s) —` : 'Entrer dans le') : npc.role === 'exit' ? '' : 'Parler à'} ${esc(npc.name)}`);
+  const node = meI && !npc && (S.nodes || []).find(n => !n[4] && Math.hypot(n[1] - meI.x, n[2] - meI.y) < 75);
+  ui.talk.style.display = (npc || node) && !modal ? '' : 'none';
+  if (node) set('talk', `<kbd>F</kbd> ${ST.mats[node[3]].icon} Récolter : ${esc(ST.mats[node[3]].name)}`);
+  if (npc) set('talk', `<kbd>F</kbd> ${npc.role === 'tp' ? 'Utiliser la' : npc.role === 'portal' ? (S.dungeon.cooldown ? `Le donjon se reforme (${S.dungeon.cooldown} s) —` : 'Entrer dans le') : npc.role === 'exit' ? '' : npc.role === 'raid' ? (S.raid.active ? 'Rejoindre le raid :' : S.raid.cd ? `Autel en recharge (${S.raid.cd} s) —` : `Réunissez ${S.raid.need} héros —`) : 'Parler à'} ${esc(npc.name)}`);
   if (modal === 'shop') renderShop();
   if (modal === 'inv' || modal === 'tal') renderPanel();
+  if (['prof', 'craft', 'pets', 'petsel', 'home'].includes(modal)) renderX();
+  if (modal === 'ah') renderAH();
 }
 // ---------- Inventaire et talents ----------
 const RC = r => ST.rarity[r]?.c || '#d6d3d1';
-const itemHTML = (it, btns) => `<div class="fq-it" style="--rc:${RC(it.rar)}"><b>${esc(it.name)}</b><span style="color:#a8a29e">${ST.rarity[it.rar].n} · ${{ arme: 'Arme', armure: 'Armure', bijou: 'Bijou' }[it.slot]} · Nv ${it.lvl}</span>
+const itemHTML = (it, btns) => `<div class="fq-it" style="--rc:${RC(it.rar)}"><b>${esc(it.name)}</b>${it.set ? `<span class="fq-set">◆ Ensemble ${esc(ST.sets[it.set].name)}</span>` : ''}<span style="color:#a8a29e">${ST.rarity[it.rar].n} · ${{ arme: 'Arme', armure: 'Armure', bijou: 'Bijou' }[it.slot]} · Nv ${it.lvl}</span>
   <span>${[it.atk && `⚔️ +${it.atk}`, it.def && `🛡️ +${it.def}`, it.hp && `❤️ +${it.hp}`, it.mp && `💧 +${it.mp}`, it.crit && `🎯 +${it.crit} %`].filter(Boolean).join(' · ')}</span>${btns}</div>`;
 function openPanel(k) { modal = k; ui.modal.style.display = ''; ui.modal._h = ''; renderPanel(); }
 function renderPanel() {
   const m = S.me; let html;
   if (modal === 'inv') {
     html = `<div class="fq-modal"><div class="fq-box"><h2>🎒 Équipement & sac (${m.inv.length}/24)</h2>
+      ${Object.keys(m.sets).length ? `<div class="fq-mats">${Object.entries(m.sets).map(([k, n]) => { const St = ST.sets[k]; return `<span title="2 pièces : ${esc(St.d2)} · 3 pièces : ${esc(St.d3)}">◆ ${esc(St.name)} ${n}/3 — ${n >= 2 ? `✔ ${esc(St.d2)}` : `2 p. : ${esc(St.d2)}`}${n >= 3 ? ` · ✔ ${esc(St.d3)}` : ''}</span>`; }).join('')}</div>` : ''}
       <div class="fq-slots">${['arme', 'armure', 'bijou'].map(sl => `<div class="fq-slot">${m.equip[sl] ? itemHTML(m.equip[sl], `<div class="row"><button class="gk-btn" data-un="${sl}">Retirer</button></div>`) : `<span style="color:#78716c">${{ arme: '⚔️ Aucune arme', armure: '🛡️ Aucune armure', bijou: '💍 Aucun bijou' }[sl]}</span>`}</div>`).join('')}</div>
       <div class="fq-inv">${m.inv.map(it => itemHTML(it, `<div class="row"><button class="gk-btn primary" data-eq="${it.id}" ${it.lvl > m.lvl + 3 ? 'disabled title="Niveau trop élevé"' : ''}>Équiper</button><button class="gk-btn" data-sell="${it.id}">Vendre ${it.value}</button></div>`)).join('') || '<p>Votre sac est vide. Les monstres, les boss, le donjon et les invasions donnent de l’équipement !</p>'}</div>
       <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end"><button class="gk-btn" data-junk="0">Vendre les objets communs</button><button class="gk-btn" data-junk="1">Vendre communs + peu communs</button><button class="gk-btn" data-x>Fermer (Échap)</button></div></div></div>`;
@@ -271,6 +292,76 @@ function openStones() {
     <div style="margin-top:12px;text-align:right"><button class="gk-btn" data-x>Fermer</button></div></div></div>`;
   ui.modal.querySelectorAll('[data-to]').forEach(b => { b.onclick = () => { api.send({ type: 'tp', to: b.dataset.to }); closeModal(); }; });
   ui.modal.querySelector('[data-x]').onclick = closeModal;
+}
+// ---------- Métiers, familiers, maison, hôtel des ventes ----------
+const matsHTML = m => `<div class="fq-mats">${Object.entries(ST.mats).map(([k, v]) => `<span title="${esc(v.name)}">${v.icon} ${m.mats[k] || 0}</span>`).join('')}</div>`;
+let ahData = null, ahTab = 'buy';
+function openX(k) { modal = k; ui.modal.style.display = ''; ui.modal._h = ''; if (k === 'ah') { ahData = null; api.send({ type: 'ahOpen' }); renderAH(); } else renderX(); }
+function renderX() {
+  const m = S.me; let body = '', title = '';
+  const box = (t, b) => `<div class="fq-modal"><div class="fq-box"><h2>${t}</h2>${b}<div style="margin-top:12px;text-align:right"><button class="gk-btn" data-x>Fermer (Échap)</button></div></div></div>`;
+  const profs = `<div class="fq-profs">${Object.entries(ST.profs).map(([k, n]) => `<div><b>${n}</b> · niv. ${m.prof[k].lvl}<div class="fq-bar" style="height:8px;margin-top:4px"><b style="width:${Math.min(100, (m.prof[k].xp % 50) * 2)}%;background:#ca8a04"></b></div></div>`).join('')}</div>`;
+  if (modal === 'prof') { title = '⚒️ Métiers et ressources'; body = `${profs}${matsHTML(m)}<p>Récoltez les <b>filons</b> (🪨 fer dans les Plaines et la Crypte, 💠 mithril dans l’Antre et la Crypte, 🔷 cristal dans les Pics) et les <b>plantes</b> (🌿 Bois et Marais, 🌸 Marais et Désert, 🪷 Désert) avec <kbd>F</kbd>. Fabriquez ensuite potions, élixirs et équipements à l’<b>Atelier de Brand</b> (village).</p>
+    <h3 style="color:#fde68a;margin:10px 0 4px">◆ Ensembles d’équipement</h3><div class="fq-rec">${Object.entries(ST.sets).map(([k, St]) => `<div><b>◆ ${esc(St.name)}</b><span>2 pièces : ${esc(St.d2)}</span><span>3 pièces : ${esc(St.d3)}</span><span style="color:#a8a29e">${{ gardien: 'Forge (niv. 2)', givre: 'Forge (niv. 5) ou Reine des Glaces', dragon: 'Dragon Ancien', pharaon: 'Pharaon Maudit', ombre: 'Seigneur des Ombres', titan: 'Raid du Titan / Forge (éclats)' }[k]}</span></div>`).join('')}</div>`; }
+  if (modal === 'craft') { title = '⚒️ Atelier de Brand'; body = `<p>« Apporte-moi des matériaux, je t’apprendrai à forger et à distiller. »</p>${profs}${matsHTML(m)}<div class="fq-rec">${Object.entries(ST.recipes).map(([k, R]) => { const lvlOk = m.prof[R.prof].lvl >= R.lvl, ok = lvlOk && Object.entries(R.cost).every(([mm, n]) => (m.mats[mm] || 0) >= n);
+      return `<div class="${ok ? 'ok' : ''}"><span class="ic">${R.icon}</span><b>${esc(R.name)}</b><span style="color:${lvlOk ? '#a8a29e' : '#f87171'}">${ST.profs[R.prof]} niv. ${R.lvl}</span><span>${Object.entries(R.cost).map(([mm, n]) => `${ST.mats[mm].icon} ${m.mats[mm] || 0}/${n}`).join(' · ')}</span>
+      ${R.set ? `<select data-slot="${k}"><option value="">Pièce manquante</option><option value="arme">Arme</option><option value="armure">Armure</option><option value="bijou">Bijou</option></select>` : ''}<button class="gk-btn ${ok ? 'primary' : ''}" data-craft="${k}" ${ok ? '' : 'disabled'}>Fabriquer</button></div>`; }).join('')}</div>`; }
+  if (modal === 'pets' || modal === 'petsel') { title = modal === 'pets' ? '🧝‍♀️ Dresseuse Lila' : '🐾 Mes familiers'; body = `<p>Un familier vous suit et vous aide au combat. Un seul actif à la fois.${modal === 'petsel' ? ' Achetez-en chez la dresseuse au village.' : ''}</p><div class="fq-items">${Object.entries(ST.pets).map(([k, P]) => { const own = m.pets.includes(k), act = m.pet === k;
+      return `<div class="fq-item" style="${act ? 'border-color:#fde68a' : ''}"><div style="font-size:34px">${P.icon}</div><b>${esc(P.name)}</b><div style="font-size:12px;color:#a8a29e">${esc(P.desc)}</div>
+      ${own ? `<button class="gk-btn ${act ? '' : 'primary'}" data-pet="${act ? '' : k}">${act ? 'Ranger' : 'Activer'}</button>` : P.egg ? `<div style="font-size:12px;color:#c084fc">🥚 Œuf : ${esc(P.egg)}</div>` : modal === 'pets' ? `<button class="gk-btn ${m.gold >= P.price ? 'primary' : ''}" data-petbuy="${k}">Adopter · ${P.price} or</button>` : `<div class="p">${P.price} or</div>`}</div>`; }).join('')}</div>`; }
+  if (modal === 'home') {
+    title = '🏡 Quartier résidentiel';
+    if (!m.house) body = `<p>Achetez votre maison à Clairval : coffre de rangement, meubles qui donnent des bonus permanents, jardin d’herbes qui pousse même quand vous n’êtes pas là.</p><button class="gk-btn primary" data-house ${m.gold < ST.housePrice ? 'disabled' : ''}>🏡 Acheter une maison · ${ST.housePrice} or</button>`;
+    else { const cap = m.house.furn.includes('coffre') ? 36 : 12;
+      body = `<h3 style="color:#fde68a">🪑 Mobilier</h3><div class="fq-items">${Object.entries(ST.furn).map(([k, F]) => { const own = m.house.furn.includes(k); return `<div class="fq-item" style="${own ? 'border-color:#65a30d' : ''}"><div style="font-size:28px">${F.icon}</div><b>${esc(F.name)}</b><div style="font-size:12px;color:#a8a29e">${esc(F.desc)}</div>${own ? '<div style="color:#4ade80">✔ Installé</div>' : `<button class="gk-btn" data-furn="${k}">${F.price} or</button>`}</div>`; }).join('')}</div>
+        ${m.house.garden != null ? `<p style="margin-top:10px">🌱 Jardin : <b>${m.house.garden}</b> herbe(s) prête(s) <button class="gk-btn ${m.house.garden ? 'primary' : ''}" data-harvest ${m.house.garden ? '' : 'disabled'}>Récolter</button></p>` : ''}
+        <h3 style="color:#fde68a">🧰 Coffre (${m.house.chest.length}/${cap})</h3><div class="fq-inv">${m.house.chest.map(it => itemHTML(it, `<div class="row"><button class="gk-btn" data-take="${it.id}">Prendre</button></div>`)).join('') || '<p>Coffre vide.</p>'}</div>
+        <h3 style="color:#fde68a">🎒 Sac</h3><div class="fq-inv">${m.inv.map(it => itemHTML(it, `<div class="row"><button class="gk-btn" data-put="${it.id}">Ranger</button></div>`)).join('') || '<p>Sac vide.</p>'}</div>`; }
+  }
+  const html = box(title, body);
+  if (ui.modal._h === html) return; ui.modal._h = html; ui.modal.innerHTML = html;
+  const on = (sel, f) => ui.modal.querySelectorAll(sel).forEach(b => { b.onclick = () => f(b); });
+  on('[data-craft]', b => api.send({ type: 'craft', r: b.dataset.craft, slot: ui.modal.querySelector(`[data-slot="${b.dataset.craft}"]`)?.value || undefined }));
+  on('[data-pet]', b => api.send({ type: 'petSet', k: b.dataset.pet || null })); on('[data-petbuy]', b => api.send({ type: 'petBuy', k: b.dataset.petbuy }));
+  on('[data-house]', () => api.send({ type: 'houseBuy' })); on('[data-furn]', b => api.send({ type: 'furnBuy', k: b.dataset.furn })); on('[data-harvest]', () => api.send({ type: 'harvest' }));
+  on('[data-take]', b => api.send({ type: 'chestTake', id: +b.dataset.take })); on('[data-put]', b => api.send({ type: 'chestPut', id: +b.dataset.put }));
+  ui.modal.querySelectorAll('select').forEach(x => x.addEventListener('keydown', e => e.stopPropagation()));
+  on('[data-x]', closeModal);
+}
+function renderAH() {
+  const m = S.me, A = ahData;
+  const body = !A ? '<p>Chargement…</p>' : `<div class="fq-tabs"><button class="gk-btn ${ahTab === 'buy' ? 'on' : ''}" data-tab="buy">🛒 Acheter (${A.list.filter(l => !l.mine).length})</button><button class="gk-btn ${ahTab === 'sell' ? 'on' : ''}" data-tab="sell">💰 Vendre</button><button class="gk-btn ${ahTab === 'mine' ? 'on' : ''}" data-tab="mine">📋 Mes ventes (${A.list.filter(l => l.mine).length})</button></div>
+    ${ahTab === 'buy' ? `<div class="fq-inv">${A.list.filter(l => !l.mine).map(l => itemHTML(l.item, `<span style="color:#a8a29e">Vendu par ${esc(l.seller)} · ${l.left} h</span><div class="row"><button class="gk-btn ${m.gold >= l.price ? 'primary' : ''}" data-buy="${l.lid}">Acheter ${l.price} or</button></div>`)).join('') || '<p>Aucun objet en vente pour le moment.</p>'}</div>` : ''}
+    ${ahTab === 'sell' ? (A.guest ? '<p>Créez un compte pour vendre (l’or vous est versé même quand vous n’êtes pas connecté).</p>' : `<p>Fixez votre prix : les autres joueurs de <b>toutes les parties</b> pourront acheter. Taxe de 5 %, 8 ventes max, 72 h.</p><div class="fq-inv">${m.inv.map(it => itemHTML(it, `<div class="row"><input type="number" min="1" value="${it.value * 2}" data-price="${it.id}" style="width:80px;padding:4px"><button class="gk-btn primary" data-sell="${it.id}">Vendre</button></div>`)).join('') || '<p>Sac vide.</p>'}</div>`) : ''}
+    ${ahTab === 'mine' ? `<div class="fq-inv">${A.list.filter(l => l.mine).map(l => itemHTML(l.item, `<span style="color:#a8a29e">${l.price} or · encore ${l.left} h</span><div class="row"><button class="gk-btn" data-cancel="${l.lid}">Retirer</button></div>`)).join('') || '<p>Aucune vente en cours.</p>'}</div>` : ''}`;
+  const html = `<div class="fq-modal"><div class="fq-box"><h2>🏛️ Hôtel des ventes — 💰 ${m.gold} or</h2>${body}<div style="margin-top:12px;text-align:right"><button class="gk-btn" data-x>Fermer (Échap)</button></div></div></div>`;
+  if (ui.modal._h === html) return; ui.modal._h = html; ui.modal.innerHTML = html;
+  const on = (sel, f) => ui.modal.querySelectorAll(sel).forEach(b => { b.onclick = () => f(b); });
+  on('[data-tab]', b => { ahTab = b.dataset.tab; renderAH(); }); on('[data-buy]', b => api.send({ type: 'ahBuy', lid: +b.dataset.buy })); on('[data-cancel]', b => api.send({ type: 'ahCancel', lid: +b.dataset.cancel }));
+  on('[data-sell]', b => api.send({ type: 'ahList', id: +b.dataset.sell, price: +ui.modal.querySelector(`[data-price="${b.dataset.sell}"]`).value }));
+  ui.modal.querySelectorAll('input').forEach(x => { x.addEventListener('keydown', e => e.stopPropagation()); x.addEventListener('focus', () => { typing = true; }); x.addEventListener('blur', () => { typing = false; }); });
+  on('[data-x]', closeModal);
+}
+function drawNode(g, x, y, mat, used, t) {
+  const col = { fer: '#c2410c', mithril: '#22d3ee', cristal: '#93c5fd', herbe: '#4ade80', fleur: '#f472b6', lotus: '#fdf4ff' }[mat] || '#fff';
+  g.globalAlpha = used ? 0.35 : 1;
+  if (['fer', 'mithril', 'cristal'].includes(mat)) { D.shadow(g, x, y + 14, 24, 8); D.rrect(g, x - 22, y - 14, 44, 30, 12, '#57534e', '#292524', 2); for (const [dx, dy] of [[-10, -4], [6, -8], [2, 6]]) { g.fillStyle = col; g.beginPath(); g.moveTo(x + dx, y + dy - 7); g.lineTo(x + dx + 5, y + dy); g.lineTo(x + dx, y + dy + 5); g.lineTo(x + dx - 5, y + dy); g.fill(); } }
+  else { g.strokeStyle = '#15803d'; g.lineWidth = 3; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(x, y + 12); g.quadraticCurveTo(x + k * 6, y, x + k * 9, y - 10 + Math.sin(t * 2 + k) * 2); g.stroke(); } for (const k of [-1, 1]) D.circle(g, x + k * 9, y - 10, 5, col, 'rgba(0,0,0,.3)', 1); }
+  if (!used && Math.random() < 0.04) parts.burst(x, y - 8, { n: 1, color: col, speed: 20, life: 0.7, size: 3, grav: -30, glow: true });
+  g.globalAlpha = 1;
+}
+function drawTitan(g, m, t) {
+  const r = 70, en = m.en;
+  D.shadow(g, m.x, m.y + 60, 90, 28, 0.45);
+  if (m.sh) D.circle(g, m.x, m.y - 10, 100, `rgba(167,139,250,${0.18 + Math.sin(t * 4) * 0.07})`, '#c4b5fd', 3);
+  g.save(); g.translate(m.x, m.y + Math.sin(t * 2) * 3);
+  D.rrect(g, -50, -30, 100, 90, 18, en ? '#7f1d1d' : '#44403c', '#1c1917', 4);
+  for (const sd of [-1, 1]) { D.rrect(g, sd * 52 - 18, -36, 36, 70, 14, en ? '#991b1b' : '#57534e', '#1c1917', 3); D.circle(g, sd * 52, 40, 18, '#78716c', '#1c1917', 3); }
+  D.circle(g, 0, -50, 30, '#57534e', '#1c1917', 4);
+  for (const sd of [-1, 1]) D.circle(g, sd * 11, -52, 6, en ? '#f97316' : '#a855f7');
+  g.strokeStyle = en ? '#fb923c' : '#c084fc'; g.lineWidth = 3; g.globalAlpha = 0.6 + Math.sin(t * 5) * 0.3; g.beginPath(); g.moveTo(-30, -10); g.lineTo(-10, 10); g.lineTo(-20, 30); g.moveTo(25, -15); g.lineTo(10, 15); g.lineTo(28, 40); g.stroke(); g.globalAlpha = 1;
+  g.restore();
+  if (Math.random() < 0.3) parts.burst(m.x + (Math.random() - 0.5) * 120, m.y + (Math.random() - 0.5) * 80, { n: 1, color: en ? ['#f97316', '#fde047'] : ['#a855f7', '#e9d5ff'], speed: 30, life: 0.8, size: 4, grav: -40, glow: true });
 }
 function drawMini(me) {
   const c = ui.mini, g = c.getContext('2d'), k = c.width / ST.W;
@@ -319,11 +410,11 @@ export default {
     parts = new Particles(); floats = new Floaters(); hint = new Interp(80); mint = new Interp(80); sender = new InputSender(api);
     renderGround();
     ui.hud = hud(sh.main, `<div class="me"></div><div class="fq-xp"><b></b></div><div class="fq-skills"></div><div class="fq-quest"></div><div class="zonew"></div><canvas class="fq-mini" width="200" height="147"></canvas>
-      <div class="fq-boss" style="display:none"></div><div class="evw"></div><div class="fq-dead" style="display:none"></div><div class="fq-talk" style="display:none"></div>
+      <div class="fq-boss" style="display:none"></div><div class="evw"></div><div class="raidw"></div><div class="fq-dead" style="display:none"></div><div class="fq-talk" style="display:none"></div>
       <div class="fq-chat"><div class="log"></div><input placeholder="Entrée pour discuter…" maxlength="140"></div><div class="modalw" style="display:none"></div>`);
     ui.hud.classList.add('fq-hud');
     const q = s => ui.hud.querySelector(s);
-    Object.assign(ui, { me: q('.me'), xp: q('.fq-xp'), skills: q('.fq-skills'), quest: q('.fq-quest'), zone: q('.zonew'), mini: q('.fq-mini'), boss: q('.fq-boss'), ev: q('.evw'), dead: q('.fq-dead'), talk: q('.fq-talk'), modal: q('.modalw'), chatLog: q('.fq-chat .log'), chatIn: q('.fq-chat input') });
+    Object.assign(ui, { me: q('.me'), xp: q('.fq-xp'), skills: q('.fq-skills'), quest: q('.fq-quest'), zone: q('.zonew'), mini: q('.fq-mini'), boss: q('.fq-boss'), ev: q('.evw'), raid: q('.raidw'), dead: q('.fq-dead'), talk: q('.fq-talk'), modal: q('.modalw'), chatLog: q('.fq-chat .log'), chatIn: q('.fq-chat input') });
     ui.chatIn.addEventListener('focus', () => { typing = true; });
     ui.chatIn.addEventListener('blur', () => { typing = false; });
     ui.chatIn.addEventListener('keydown', e => { if (e.key === 'Enter') { if (ui.chatIn.value.trim()) api.send({ type: 'say', text: ui.chatIn.value }); ui.chatIn.value = ''; ui.chatIn.blur(); } if (e.key === 'Escape') ui.chatIn.blur(); e.stopPropagation(); });
@@ -333,7 +424,7 @@ export default {
         if (typing) return;
         if (code === 'Enter') { ui.chatIn.focus(); return; }
         if (code === 'Escape' && modal && modal !== 'class') { closeModal(); return; }
-        if ((code === 'KeyI' && modal === 'inv') || (code === 'KeyT' && modal === 'tal')) { closeModal(); return; }
+        if ((code === 'KeyI' && modal === 'inv') || (code === 'KeyT' && modal === 'tal') || (code === 'KeyP' && modal === 'prof') || (code === 'KeyO' && modal === 'petsel')) { closeModal(); return; }
         if (modal) return;
         const w = input.world();
         if (code === 'KeyQ') api.send({ type: 'ab', k: 'q', x: w.x, y: w.y });
@@ -343,7 +434,11 @@ export default {
         if (code === 'KeyI') openPanel('inv');
         if (code === 'KeyT') openPanel('tal');
         if (code === 'KeyM') api.send({ type: 'mount' });
-        if (code === 'KeyF') { const me = S?.heroes.find(h => h.id === api.myId); const npc = me && ST.world.npcs.find(n => n.role !== 'heal' && Math.hypot(n.x - me.x, n.y - me.y) < 140); if (npc?.role === 'shop') { modal = 'shop'; ui.modal.style.display = ''; ui.modal._h = ''; renderShop(); } if (npc?.role === 'quest') openQuest(); if (npc?.role === 'tp') openStones(); if (npc?.role === 'portal') api.send({ type: 'dungeon' }); if (npc?.role === 'exit') api.send({ type: 'exit' }); sfx.play('click'); }
+        if (code === 'KeyP') openX('prof');
+        if (code === 'KeyO') openX('petsel');
+        if (code === 'KeyH') api.send({ type: 'home' });
+        if (code === 'KeyF') { const me = S?.heroes.find(h => h.id === api.myId); const npc = me && ST.world.npcs.find(n => n.role !== 'heal' && Math.hypot(n.x - me.x, n.y - me.y) < 140); if (npc?.role === 'shop') { modal = 'shop'; ui.modal.style.display = ''; ui.modal._h = ''; renderShop(); } if (npc?.role === 'quest') openQuest(); if (npc?.role === 'tp') openStones(); if (npc?.role === 'portal') api.send({ type: 'dungeon' }); if (npc?.role === 'exit') api.send({ type: 'exit' }); if (npc?.role === 'craft') openX('craft'); if (npc?.role === 'pets') openX('pets'); if (npc?.role === 'home') openX('home'); if (npc?.role === 'ah') openX('ah'); if (npc?.role === 'raid') api.send({ type: 'raid' });
+          if (!npc && me) api.send({ type: 'gather' }); sfx.play('click'); }
       },
     });
     stop = loop(frame);
@@ -390,6 +485,11 @@ export default {
       case 'loot': if (e.kind === 'sold') { api.toast(`💰 Vendu : ${e.name} (+${e.n} or)`); sfx.play('coin'); break; } sfx.play('pickup', 0.5); break;
       case 'drink': if (mine) sfx.play('good', 0.6); break;
       case 'bought': sfx.play('buy'); break;
+      case 'gather': parts.burst(e.x, e.y, { n: 10, color: ['#fde68a', '#a3e635'], speed: 90, life: 0.5, size: 3 }); if (mine) { floats.add(e.x, e.y - 30, `+${e.n} ${ST.mats[e.mat].icon}`, '#fde68a', 16); sfx.play('pickup'); } break;
+      case 'crafted': parts.burst(e.x, e.y, { n: 30, color: ['#fde047', '#f97316', '#fff'], speed: 180, life: 0.6, size: 4, glow: true }); if (mine) { api.toast(`${e.icon} Fabriqué : ${e.name}`); sfx.play('buy'); } break;
+      case 'pet': parts.burst(e.x, e.y, { n: e.k === 'dragonnet' ? 18 : 6, color: e.k === 'dragonnet' || e.k === 'phenix' ? ['#fde047', '#f97316'] : ['#e7e5e4', '#fca5a5'], speed: 120, life: 0.35, size: 4, glow: e.k === 'dragonnet' }); break;
+      case 'raidPhase': sfx.play('bad'); stage.shake(14); break;
+      case 'ah': ahData = e; if (modal === 'ah') { ui.modal._h = ''; renderAH(); } break;
       case 'joined': api.toast(`⚔️ ${e.name} rejoint l’aventure !`); break;
     }
   },

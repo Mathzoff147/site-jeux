@@ -5,7 +5,7 @@ import { shell, endScreen, chatBox, sfx, esc, css, avatar } from '../lib/kit.js'
 
 const COL = { r: '#ef4444', y: '#facc15', g: '#22c55e', b: '#3b82f6', w: '#111827' };
 const CNAME = { r: 'Rouge', y: 'Jaune', g: 'Vert', b: 'Bleu' };
-const SYM = { skip: '⊘', rev: '⇄', '+2': '+2', wild: '★', '+4': '+4', bomb: '💣', swapall: '🌪' };
+const SYM = { skip: '⊘', rev: '⇄', '+2': '+2', wild: '★', '+4': '+4', bomb: '💣', swapall: '🌪', gift: '🎁', shield: '🛡' };
 const isWild = v => v === 'wild' || v === '+4' || v === 'swapall';
 
 css('cards-css', `
@@ -132,7 +132,7 @@ function render() {
   // scores
   ui.scores.innerHTML = S.players.map(p => `<div style="display:flex;justify-content:space-between;gap:8px"><span>${avatar(p.name, p.color, 20)} ${esc(p.name)}</span><b>${S.target ? p.score + ' pts' : p.count + ' 🂠'}</b></div>`).join('');
   // fin
-  if (S.phase === 'roundEnd' && S.lastRound) ui.status.innerHTML = `🏆 ${esc(S.players.find(p => p.id === S.lastRound.winner)?.name)} gagne la manche (+${S.lastRound.pts} pts). Manche suivante…`;
+  if (S.phase === 'roundEnd' && S.lastRound) ui.status.innerHTML = `🏆 ${esc(S.players.find(p => p.id === S.lastRound.winner)?.name)} gagne la manche (+${S.lastRound.pts} pts).${S.lastRound.out ? ` ❌ ${esc(S.players.find(p => p.id === S.lastRound.out)?.name)} est éliminé du tournoi.` : ''} Manche suivante…`;
   if (S.phase === 'over' && !endShown) {
     endShown = true;
     const w = S.players.find(p => p.id === S.winner);

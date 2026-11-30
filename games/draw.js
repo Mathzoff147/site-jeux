@@ -19,8 +19,9 @@ function nextTurn(s) {
   }
   s.drawer = s.queue.shift();
   if (!active(s).some(p => p.id === s.drawer)) return nextTurn(s);
-  const pool = s.category === 'mix' ? ALL : CATS[s.category];
-  s.choices = U.shuffle(pool.slice()).slice(0, 3);
+  const base = s.category === 'mix' ? ALL : CATS[s.category], cw = s.customWords || [];
+  const pool = cw.length >= 3 && s.customOnly ? cw : cw.length ? [...base, ...cw, ...cw, ...cw] : base;
+  s.choices = [...new Set(U.shuffle(pool.slice()))].slice(0, 3);
   s.word = null; s.strokes = []; s.found = []; s.hintIdx = [];
   for (const p of s.players) { p.found = false; p.gained = 0; }
   s.phase = 'choose'; s.until = Date.now() + 15000;
@@ -46,6 +47,46 @@ function hint(s) {
   return [...w].map((c, i) => /[\p{L}]/u.test(c) ? (s.hintIdx.includes(i) ? c : '_') : c).join(' ');
 }
 
+// ---------------- Mode « Téléphone arabe » ----------------
+// Chacun écrit une phrase, la suivante la dessine, la suivante décrit le dessin… puis on découvre les albums.
+const TEL_TEXT = 40, TEL_DRAW = 80;
+const telKind = k => k % 2 === 0 ? 'text' : 'draw';
+function telStart(s, ctx) {
+  const ids = active(s).map(p => p.id);
+  s.tel = { ids, n: ids.length, steps: Math.max(3, ids.length), step: 0, chains: ids.map(id => ({ owner: id, entries: [] })), done: new Set(), bufs: {}, album: { c: 0, e: 0 } };
+  telBegin(s, ctx);
+}
+const telChainOf = (s, id) => { const T = s.tel, j = T.ids.indexOf(id); return j < 0 ? -1 : ((j - T.step) % T.n + T.n) % T.n; };
+function telPrompt(s, id, ctx) {
+  const T = s.tel, c = telChainOf(s, id); if (c < 0) return;
+  const prev = T.chains[c].entries[T.step - 1];
+  ctx.emit({ type: 'telPrompt', step: T.step, kind: telKind(T.step), prev: prev || null, mine: T.bufs[id] || [] }, id);
+}
+function telBegin(s, ctx) {
+  const T = s.tel; T.done = new Set(); T.bufs = {}; T.texts = {};
+  s.phase = 'tel'; s.until = Date.now() + (telKind(T.step) === 'text' ? TEL_TEXT : TEL_DRAW) * 1000;
+  for (const id of T.ids) telPrompt(s, id, ctx);
+}
+function telFinish(s, ctx) {
+  const T = s.tel, kind = telKind(T.step);
+  T.ids.forEach(id => {
+    const c = telChainOf(s, id), p = s.players.find(q => q.id === id);
+    T.chains[c].entries.push(kind === 'text' ? { kind, by: id, name: p?.name || '?', text: (T.texts[id] || '').trim() || (T.step === 0 ? U.pick(ALL) : '…') } : { kind, by: id, name: p?.name || '?', strokes: T.bufs[id] || [] });
+  });
+  T.step++;
+  if (T.step >= T.steps) { s.phase = 'album'; T.album = { c: 0, e: 0 }; s.until = Date.now() + 4000; telAlbum(s, ctx); return; }
+  telBegin(s, ctx);
+}
+function telAlbum(s, ctx) { const T = s.tel, ch = T.chains[T.album.c]; ctx.emit({ type: 'telAlbum', c: T.album.c, n: T.n, owner: s.players.find(p => p.id === ch.owner)?.name, entries: ch.entries.slice(0, T.album.e + 1) }); }
+function telNext(s, ctx) {
+  const T = s.tel, ch = T.chains[T.album.c];
+  if (T.album.e < ch.entries.length - 1) T.album.e++;
+  else if (T.album.c < T.n - 1) { T.album.c++; T.album.e = 0; }
+  else { s.phase = 'over'; return; }
+  s.until = Date.now() + (ch.entries[T.album.e]?.kind === 'draw' ? 5000 : 3500);
+  telAlbum(s, ctx);
+}
+
 module.exports = {
   id: 'draw',
   name: 'Draw & Guess',
@@ -57,6 +98,9 @@ module.exports = {
     <li>Le dessinateur gagne des points pour chaque joueur qui trouve.</li>
     <li>Interdit d’écrire le mot sur le dessin 😉</li></ul>`,
   settings: [
+    { key: 'mode', label: 'Mode', type: 'select', default: 'classic', options: [{ v: 'classic', l: '🎨 Classique (deviner)' }, { v: 'telephone', l: '📞 Téléphone arabe' }], help: 'Téléphone arabe : chacun écrit une phrase, le suivant la dessine, le suivant décrit le dessin… puis on découvre les albums hilarants !' },
+    { key: 'custom', label: 'Mots personnalisés', type: 'text', rows: 3, default: '', maxLength: 1500, placeholder: 'pizza volante, mon chat, le prof de maths…', help: 'Séparés par des virgules ou des retours à la ligne (mode classique).' },
+    { key: 'customOnly', label: 'Uniquement mes mots', type: 'toggle', default: false },
     { key: 'rounds', label: 'Manches', type: 'select', default: 3, options: [{ v: 1, l: '1' }, { v: 2, l: '2' }, { v: 3, l: '3' }, { v: 5, l: '5' }] },
     { key: 'time', label: 'Temps pour dessiner', type: 'number', default: 80, min: 30, max: 180, step: 10, unit: ' s' },
     { key: 'category', label: 'Thème des mots', type: 'select', default: 'mix', options: Object.entries(LABELS).map(([v, l]) => ({ v, l })) },
@@ -68,20 +112,29 @@ module.exports = {
     const s = {
       players: players.map(p => ({ ...p, score: 0, found: false, gained: 0, gone: false })),
       rounds: o.rounds || 3, time: o.time || 80, category: o.category || 'mix', hints: o.hints !== false,
-      round: 0, queue: [], msgs: [], msgN: 0, strokes: [], phase: 'choose', needSync: new Set(),
+      round: 0, queue: [], msgs: [], msgN: 0, strokes: [], phase: 'choose', needSync: new Set(), mode: o.mode === 'telephone' ? 'telephone' : 'classic',
+      customWords: String(o.custom || '').split(/[,\n;]+/).map(w => w.trim()).filter(w => w && w.length <= 40).slice(0, 200), customOnly: !!o.customOnly,
     };
+    if (s.mode === 'telephone') { s._ctx = null; s.phase = 'telwait'; s.until = Date.now() + 500; return s; }
     nextTurn(s);
     return s;
   },
-  onJoin(s, p) { s.players.push({ ...p, score: 0, found: false, gained: 0, gone: false }); s.queue.push(p.id); s.needSync.add(p.id); sysMsg(s, `${p.name} nous rejoint !`); },
+  onJoin(s, p) { s.players.push({ ...p, score: 0, found: false, gained: 0, gone: false }); if (s.mode !== 'telephone') s.queue.push(p.id); s.needSync.add(p.id); sysMsg(s, `${p.name} nous rejoint !${s.mode === 'telephone' ? ' (spectateur jusqu’à la prochaine partie)' : ''}`); },
   onLeave(s, id) {
     const p = s.players.find(q => q.id === id); if (!p) return;
     p.gone = true; s.queue = s.queue.filter(x => x !== id); sysMsg(s, `${p.name} est parti.`);
     if (active(s).length < 2) { s.phase = 'over'; return; }
+    if (s.mode === 'telephone') return;
     if (s.drawer === id && (s.phase === 'draw' || s.phase === 'choose')) { if (s.word) endTurn(s, 'Le dessinateur est parti.'); else nextTurn(s); }
   },
-  tick(s) {
+  tick(s, dt, ctx) {
     const now = Date.now();
+    if (s.mode === 'telephone') {
+      if (s.phase === 'telwait' && now >= s.until) telStart(s, ctx);
+      else if (s.phase === 'tel' && (now >= s.until || s.tel.ids.every(id => s.tel.done.has(id) || s.players.find(p => p.id === id)?.gone))) telFinish(s, ctx);
+      else if (s.phase === 'album' && now >= s.until) telNext(s, ctx);
+      return;
+    }
     if (s.phase === 'choose' && now >= s.until) startDraw(s, U.pick(s.choices));
     else if (s.phase === 'draw' && now >= s.until) endTurn(s, '⏱ Temps écoulé !');
     else if (s.phase === 'reveal' && now >= s.until) nextTurn(s);
@@ -90,6 +143,26 @@ module.exports = {
   onAction(s, id, a, ctx) {
     const p = s.players.find(q => q.id === id); if (!p) return;
     const isDrawer = s.drawer === id;
+    if (s.mode === 'telephone') {
+      const T = s.tel; if (!T || !T.ids.includes(id)) return;
+      switch (a.type) {
+        case 'telText': if (s.phase === 'tel' && telKind(T.step) === 'text') { T.texts[id] = String(a.text || '').slice(0, 120); T.done.add(id); ctx.emit({ type: 'telDone', id }); } return;
+        case 'stroke': {
+          if (s.phase !== 'tel' || telKind(T.step) !== 'draw' || T.done.has(id) || !Array.isArray(a.p)) return;
+          const st = { c: String(a.c || '#000').slice(0, 9), w: U.clamp(+a.w || 4, 1, 60), p: a.p.slice(0, 400).map(v => U.clamp(Math.round(+v) || 0, 0, 1000)), id: a.id, fill: !!a.fill, shape: ['line', 'rect', 'circle', 'rectf', 'circlef'].includes(a.shape) ? a.shape : undefined };
+          const B = T.bufs[id] ||= []; const prev = B.find(x => x.id === st.id && st.id != null);
+          if (prev && !st.fill && !st.shape) prev.p.push(...st.p); else B.push(st); if (B.length > 1500) B.shift();
+          return;
+        }
+        case 'undo': if (T.bufs[id]?.length) { T.bufs[id].pop(); ctx.emit({ type: 'redraw', strokes: T.bufs[id] }, id); } return;
+        case 'clear': T.bufs[id] = []; ctx.emit({ type: 'clear' }, id); return;
+        case 'telDone': if (s.phase === 'tel' && telKind(T.step) === 'draw') { T.done.add(id); ctx.emit({ type: 'telDone', id }); } return;
+        case 'telNext': if (s.phase === 'album') telNext(s, ctx); return;
+        case 'sync': if (s.phase === 'tel') telPrompt(s, id, ctx); else if (s.phase === 'album') telAlbum(s, ctx); return;
+        case 'guess': { const text = String(a.text || '').trim().slice(0, 80); if (text) { s.msgs.push({ kind: 'chat', id, name: p.name, color: p.color, text, n: ++s.msgN }); if (s.msgs.length > 80) s.msgs.shift(); } return; }
+      }
+      return;
+    }
     switch (a.type) {
       case 'choose': if (isDrawer && s.phase === 'choose' && s.choices.includes(a.word)) startDraw(s, a.word); return;
       case 'stroke': { // { c: couleur, w: épaisseur, p: [x,y,x,y…] en 0..1000 }
@@ -132,6 +205,7 @@ module.exports = {
 
   results(s) {
     if (s.phase !== 'over') return null;
+    if (s.mode === 'telephone') return { key: 'over', players: s.players.filter(p => !p.gone).map(p => ({ id: p.id, place: 1, win: true, score: 'Album terminé' })), records: [] };
     return { key: 'over', players: U.rank(s.players.filter(p => !p.gone).map(p => ({ id: p.id, score: p.score }))), records: s.players.map(p => ({ id: p.id, key: 'draw:score', value: p.score })) };
   },
   view(s, id) {
@@ -146,6 +220,12 @@ module.exports = {
       msgs: s.msgs.filter(m => m.kind !== 'secret' || canSecret).slice(-50),
       players: s.players.filter(p => !p.gone).map(p => ({ id: p.id, name: p.name, color: p.color, score: p.score, found: p.found, gained: p.gained })),
     };
+    if (s.mode === 'telephone') {
+      const T = s.tel;
+      v.mode = 'telephone';
+      v.tel = T && { step: T.step, steps: T.steps, kind: telKind(T.step), done: [...T.done], ids: T.ids, me: T.ids.includes(id), album: T.album, n: T.n };
+      return v;
+    }
     if (s.needSync.has(id)) { v.strokes = s.strokes; s.needSync.delete(id); }
     return v;
   },

@@ -80,10 +80,14 @@ const inHand = s => s.players.filter(p => p.inHand);
 const canAct = s => s.players.filter(p => p.inHand && !p.allIn);
 function nextSeat(s, from, pred) { const n = s.players.length; for (let k = 1; k <= n; k++) { const i = (from + k) % n; if (pred(s.players[i])) return i; } return -1; }
 
+// Sit & Go : niveaux de blindes qui montent avec le temps
+const SNG_LEVELS = [[10, 20], [15, 30], [25, 50], [50, 100], [75, 150], [100, 200], [150, 300], [200, 400], [300, 600], [400, 800], [600, 1200], [1000, 2000], [1500, 3000], [2500, 5000]];
+const SNG_PRIZES = [0.5, 0.3, 0.2];
 function newHand(s) {
   if (seated(s).length < 2) { s.phase = 'over'; s.winner = seated(s)[0]?.id; return; }
   s.handNo++;
-  if (s.blindUp && s.handNo > 1 && (s.handNo - 1) % s.blindUp === 0) { s.sb *= 2; s.bb *= 2; log(s, `⬆️ Les blindes montent : ${s.sb}/${s.bb}`); }
+  if (s.sng) { const G = s.sng; if (Date.now() >= G.nextAt && G.level < SNG_LEVELS.length - 1) { G.level++; G.nextAt = Date.now() + G.lvlMs; [s.sb, s.bb] = SNG_LEVELS[G.level]; log(s, `⬆️ Niveau ${G.level + 1} : blindes ${s.sb}/${s.bb}`); } }
+  else if (s.blindUp && s.handNo > 1 && (s.handNo - 1) % s.blindUp === 0) { s.sb *= 2; s.bb *= 2; log(s, `⬆️ Les blindes montent : ${s.sb}/${s.bb}`); }
   s.deck = deck(); s.board = []; s.pot = 0; s.showdown = null; s.winners = null;
   for (const p of s.players) Object.assign(p, { cards: [], bet: 0, total: 0, inHand: !p.out, allIn: false, acted: false, folded: false, show: false, lastAction: '' });
   s.dealer = nextSeat(s, s.dealer, p => !p.out);
@@ -181,7 +185,8 @@ function award(s, noShow) {
     shown: noShow ? [] : s.players.filter(p => p.show).map(p => ({ name: p.name, cards: p.cards, hand: p.hand })), cards: Object.fromEntries(s.players.filter(p => p.cards.length).map(p => [p.id, p.cards])) });
   if (s.hist.length > 15) s.hist.pop();
   s.pot = 0;
-  for (const p of s.players) if (!p.out && p.chips <= 0) { p.out = true; log(s, `💀 ${p.name} est éliminé.`); }
+  const busted = s.players.filter(p => !p.out && p.chips <= 0);
+  for (const p of busted) { p.out = true; p.place = seated(s).length + 1; log(s, `💀 ${p.name} est éliminé${s.sng ? ` (${p.place}e place${p.place <= 3 ? ` · ${Math.round(SNG_PRIZES[p.place - 1] * 100)} % des gains` : ''})` : ''}.`); }
   s.phase = 'showdown'; s.nextAt = Date.now() + (noShow ? 3500 : 7000);
   if (seated(s).length < 2) { s.phase = 'over'; s.winner = seated(s)[0]?.id; }
 }
@@ -198,6 +203,9 @@ module.exports = {
     <li>Sans jetons, vous êtes éliminé. Le dernier joueur gagne.</li>
     <li>Jouez seul contre des <b>bots</b> aux styles différents, avec l’aide « probabilité de gagner ».</li></ul>`,
   settings: [
+    { key: 'format', label: 'Format', type: 'select', default: 'cash', options: [{ v: 'cash', l: '💵 Partie libre' }, { v: 'sng', l: '🏆 Sit & Go (tournoi)' }], help: 'Sit & Go : table complétée par des bots, 1 500 jetons chacun, blindes qui montent toutes les quelques minutes, 3 premières places payées (50/30/20 %).' },
+    { key: 'sngSize', label: 'Joueurs au Sit & Go', type: 'select', default: 6, options: [{ v: 6, l: '6' }, { v: 9, l: '9' }] },
+    { key: 'sngLevel', label: 'Durée d’un niveau (Sit & Go)', type: 'select', default: 3, options: [{ v: 2, l: '2 min (turbo)' }, { v: 3, l: '3 min' }, { v: 5, l: '5 min' }] },
     { key: 'chips', label: 'Jetons de départ', type: 'select', default: 1000, options: [{ v: 500, l: '500' }, { v: 1000, l: '1 000' }, { v: 2000, l: '2 000' }, { v: 5000, l: '5 000' }] },
     { key: 'blinds', label: 'Blindes', type: 'select', default: 10, options: [{ v: 5, l: '5 / 10' }, { v: 10, l: '10 / 20' }, { v: 25, l: '25 / 50' }, { v: 50, l: '50 / 100' }] },
     { key: 'blindUp', label: 'Blindes doublées toutes les', type: 'select', default: 10, options: [{ v: 0, l: 'Jamais' }, { v: 5, l: '5 mains' }, { v: 10, l: '10 mains' }, { v: 20, l: '20 mains' }] },
@@ -209,6 +217,7 @@ module.exports = {
   minPlayers: 1, maxPlayers: 9, tickRate: 4,
 
   create(players, ctx, o) {
+    if (o.format === 'sng') o = { ...o, chips: 1500, blinds: 10, blindUp: 0, bots: Math.max(0, (o.sngSize || 6) - players.length) };
     const s = {
       players: U.shuffle([...players, ...Array.from({ length: Math.min(9 - players.length, Math.max(o.bots || 0, players.length < 2 ? 1 : 0)) }, (_, i) => ({ id: 'bot' + i, name: '🤖 ' + BOT_NAMES[i], color: ['#f97316', '#14b8a6', '#a855f7', '#e11d48', '#84cc16', '#0ea5e9', '#eab308', '#64748b'][i], bot: true, aggr: U.rand(0.6, 1.5), bluff: U.rand(0.03, 0.16) }))])
         .map(p => ({ ...p, chips: o.chips || 1000, cards: [], bet: 0, total: 0, inHand: false, out: false })),
@@ -216,6 +225,7 @@ module.exports = {
       sb: o.blinds || 10, bb: (o.blinds || 10) * 2, blindUp: o.blindUp || 0, timer: o.timer || 0,
       dealer: -1, handNo: 0, log: [], board: [], pot: 0, phase: 'bet', winner: null,
     };
+    if (o.format === 'sng') s.sng = { level: 0, lvlMs: (o.sngLevel || 3) * 60000, nextAt: Date.now() + (o.sngLevel || 3) * 60000, size: s.players.length, prize: s.players.length * 1500 };
     s.dealer = Math.floor(Math.random() * s.players.length) - 1;
     newHand(s);
     return s;
@@ -227,7 +237,7 @@ module.exports = {
     log(s, `${p.name} a quitté la table.`);
     const wasTurn = s.phase === 'bet' && s.turn === i;
     if (p.inHand) { p.inHand = false; p.folded = true; }
-    p.out = true; p.chips = 0;
+    if (!p.out) p.place = seated(s).length; p.out = true; p.chips = 0;
     if (s.phase === 'bet') { if (inHand(s).length <= 1) award(s, true); else if (wasTurn) advance(s); }
     if (seated(s).length < 2 && s.phase !== 'over') { s.phase = 'over'; s.winner = seated(s)[0]?.id; }
   },
@@ -258,6 +268,7 @@ module.exports = {
 
   results(s) {
     if (s.phase !== 'over') return null;
+    if (s.sng) return { key: 'over', players: s.players.map(p => { const place = p.id === s.winner ? 1 : p.place || s.players.length; return { id: p.id, place, win: place === 1, score: place <= 3 ? `${place === 1 ? '1er' : place + 'e'} · ${Math.round(SNG_PRIZES[place - 1] * s.sng.prize)} jetons de gains` : `${place}e` }; }), records: [] };
     return { key: 'over', players: U.rank(s.players.map(p => ({ id: p.id, score: p.chips, win: p.id === s.winner }))), records: s.players.map(p => ({ id: p.id, key: 'poker:chips', value: p.chips })) };
   },
   view(s, id) {
@@ -269,6 +280,7 @@ module.exports = {
       sb: s.sb, bb: s.bb, dealer: s.dealer, sbI: s.sbI, bbI: s.bbI, turn: s.phase === 'bet' ? s.turn : -1, currentBet: s.currentBet, minRaise: s.minRaise,
       timer: s.timer, timeLeft: s.timer && s.phase === 'bet' ? Math.max(0, s.timer * 1000 - (Date.now() - s.turnStart)) : 0,
       winners: s.winners, winner: s.winner, log: s.log.slice(-25),
+      sng: s.sng && { level: s.sng.level + 1, nextIn: Math.max(0, s.sng.nextAt - Date.now()), next: SNG_LEVELS[s.sng.level + 1] || null, left: seated(s).length, size: s.sng.size, prizes: SNG_PRIZES.map(k => Math.round(k * s.sng.prize)), places: Object.fromEntries(s.players.filter(p => p.place).map(p => [p.id, p.place])) },
       players: s.players.map(p => ({
         id: p.id, name: p.name, color: p.color, chips: p.chips, bet: p.bet, inHand: p.inHand, allIn: p.allIn, out: p.out, folded: p.folded, lastAction: p.lastAction,
         cards: p.id === id || (reveal && p.show) ? p.cards : p.cards.length ? ['?', '?'] : [], hand: reveal && p.show ? p.hand : null,

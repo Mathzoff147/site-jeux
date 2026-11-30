@@ -22,10 +22,13 @@ const THEMES = {
     box: { steel: ['#6b7280', '#4b5563'], crate: ['#a16207', '#78350f'], container: null, orange: ['#c2410c', '#7c2d12'] } },
 };
 const CONTAINER = [['#b91c1c', '#7f1d1d'], ['#1d4ed8', '#1e3a8a'], ['#15803d', '#14532d'], ['#ca8a04', '#854d0e']];
-const ORDER = ['rifle', 'shotgun', 'rail', 'smg', 'rocket'];
-const SPREAD = { rifle: 0.012, shotgun: 0.085, rail: 0.004, smg: 0.03, rocket: 0.003 };
-const KICK = { rifle: 0.006, shotgun: 0.05, rail: 0.06, smg: 0.004, rocket: 0.07 };
-const ICON = { rifle: '⚡', shotgun: '💥', rail: '➶', smg: '🔫', rocket: '☄️', fall: '☠' };
+const ORDER = ['rifle', 'shotgun', 'rail', 'smg', 'rocket', 'pistol', 'claw'];
+const SPREAD = { rifle: 0.012, shotgun: 0.085, rail: 0.004, smg: 0.03, rocket: 0.003, pistol: 0.014, claw: 0 };
+const KICK = { rifle: 0.006, shotgun: 0.05, rail: 0.06, smg: 0.004, rocket: 0.07, pistol: 0.02, claw: 0 };
+const ICON = { rifle: '⚡', shotgun: '💥', rail: '➶', smg: '🔫', rocket: '☄️', pistol: '🔹', claw: '🧟', fall: '☠', grenade: '💣', drone: '🛸', orbital: '☄️' };
+const INFCOL = ['#e5e7eb', '#22c55e'];
+// skins d'armes (boutique) : « couleur|lueur » ou « rainbow|… »
+function skinCols(v) { if (!v) return null; const [a, b] = v.split('|'); return a === 'rainbow' ? { rainbow: true, glow: 0xffffff, dark: 0x1f2937 } : { dark: new THREE.Color(a).getHex(), glow: new THREE.Color(b).getHex() }; }
 const GRAVITY = 24, SPEED = 8.5, JUMP = 8.2, INTERP = 100;
 
 const CSS = `
@@ -219,7 +222,7 @@ function crateTexture(base, line) {
   g.strokeStyle = line; g.lineWidth = 18; g.strokeRect(9, 9, 238, 238); g.beginPath(); g.moveTo(18, 18); g.lineTo(238, 238); g.stroke();
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-const pcolor = p => ST.mode === 'rounds' || ['tdm', 'ctf'].includes(S?.amode || ST.amode) ? TEAMCOL[p.team] : p.color;
+const pcolor = p => (S?.amode || ST.amode) === 'infect' ? INFCOL[p.team] : ST.mode === 'rounds' || ['tdm', 'ctf'].includes(S?.amode || ST.amode) ? TEAMCOL[p.team] : p.color;
 
 function buildScene() {
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -333,7 +336,15 @@ function buildViewModels() {
   const rocket = new THREE.Group();
   rocket.add(cyl(0.075, 0.7, dark, 0, 0.02, -0.1), cyl(0.085, 0.08, glow(0xf97316), 0, 0.02, -0.46), box(0.05, 0.13, 0.08, dark, 0, -0.1, 0.05), box(0.04, 0.06, 0.2, glow(0xf97316), 0, 0.11, -0.05));
   rocket.userData.muzzle = new THREE.Vector3(0, 0.02, -0.5);
-  viewModels = { rifle, shotgun, rail, smg, rocket };
+  const pistol = new THREE.Group();
+  pistol.add(box(0.06, 0.08, 0.26, dark), box(0.062, 0.015, 0.2, glow(0x38bdf8), 0, 0.045, -0.02), box(0.05, 0.15, 0.06, dark, 0, -0.1, 0.07));
+  pistol.userData.muzzle = new THREE.Vector3(0, 0.01, -0.15);
+  const claw = new THREE.Group();
+  const flesh = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.8 });
+  claw.add(box(0.16, 0.1, 0.22, flesh, 0, -0.04, 0.04));
+  for (let k = -1; k <= 1; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.22, 6), glow(0xa3e635)); c.rotation.x = -Math.PI / 2; c.position.set(k * 0.05, -0.02, -0.16); claw.add(c); }
+  claw.userData.muzzle = new THREE.Vector3(0, 0, -0.28);
+  viewModels = { rifle, shotgun, rail, smg, rocket, pistol, claw };
   for (const k of ORDER) { vmRoot.add(viewModels[k]); viewModels[k].visible = false; viewModels[k].traverse(o => { o.renderOrder = 10; }); }
 
   muzzleLight = new THREE.PointLight(0xffd27a, 0, 8);
@@ -343,6 +354,11 @@ function buildViewModels() {
   selectWeapon('rifle', true);
 }
 
+let skinDone = false, prevOwned = '';
+function applySkin(v) {
+  const c = skinCols(v); if (!c) return;
+  for (const k of ORDER) viewModels[k]?.traverse(o => { if (!o.material || k === 'claw') return; const m = o.material = o.material.clone(); if (m.emissiveIntensity > 0.5) { m.color.setHex(c.glow); m.emissive.setHex(c.glow); if (c.rainbow) m.userData.rainbow = true; } else { m.color.setHex(c.dark); if (c.rainbow) m.userData.rainbowDark = true; } });
+}
 function makeRemote(p) {
   const g = new THREE.Group();
   const col = new THREE.Color(pcolor(p));
@@ -353,13 +369,15 @@ function makeRemote(p) {
   const upper = new THREE.Group(); upper.position.y = 1.35;
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), mat); head.position.y = 0.25; head.castShadow = true;
   const visor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.12), new THREE.MeshBasicMaterial({ color: 0x67e8f9 })); visor.position.set(0, 0.28, -0.24);
-  const gun = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.6), dark); gun.position.set(0.3, -0.15, -0.35); gun.castShadow = true;
-  const gunGlow = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.02, 0.4), new THREE.MeshBasicMaterial({ color: col })); gunGlow.position.set(0.3, -0.08, -0.35);
+  const sk = skinCols(p.skin);
+  const gun = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.6), sk && !sk.rainbow ? new THREE.MeshStandardMaterial({ color: sk.dark, roughness: 0.3, metalness: 0.8 }) : dark); gun.position.set(0.3, -0.15, -0.35); gun.castShadow = true;
+  const gunGlow = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.02, 0.4), new THREE.MeshBasicMaterial({ color: sk ? sk.glow : col })); gunGlow.position.set(0.3, -0.08, -0.35);
   upper.add(head, visor, gun, gunGlow);
   g.add(body, belt, upper);
   const label = labelSprite((p.bot ? '🤖 ' : '') + p.name, pcolor(p)); label.position.y = 2.25; g.add(label);
   const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: markerTexture(), depthTest: false, transparent: true })); marker.scale.set(0.7, 0.7, 1); marker.position.y = 2.7; marker.visible = false; marker.renderOrder = 20; g.add(marker);
   scene.add(g);
+  if ((S?.amode || ST.amode) === 'infect' && p.team === 1) { gun.visible = false; gunGlow.visible = false; for (const sd of [-1, 1]) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.4, 6), new THREE.MeshBasicMaterial({ color: 0xa3e635 })); c.rotation.x = -Math.PI / 2; c.position.set(sd * 0.3, -0.2, -0.4); upper.add(c); } }
   return { g, upper, body, marker, buf: [], alive: true, color: pcolor(p), name: p.name, team: p.team, x: 0, y: 0, z: 0 };
 }
 
@@ -398,7 +416,7 @@ function castLocal(o, d, maxT) {
 
 function tryFire(now) {
   const w = ST.weapons[weapon];
-  if (!me.alive || reloadEnd || now - lastShot < w.rate || S?.phase !== 'play') return;
+  if (!me.alive || reloadEnd || now - lastShot < w.rate || !(S?.phase === 'play' || S?.phase === 'live')) return;
   if (ammo[weapon] <= 0) { lastShot = now; sfx('empty'); startReload(); return; }
   lastShot = now; ammo[weapon]--;
   const moving = Math.hypot(me.vel.x, me.vel.z) > 1;
@@ -503,7 +521,7 @@ function physics(dt) {
   const sin = Math.sin(me.yaw), cos = Math.cos(me.yaw);
   let wx = -sin * fw + cos * st, wz = -cos * fw - sin * st;
   const L = Math.hypot(wx, wz); if (L) { wx /= L; wz /= L; }
-  const speed = SPEED * (zoom ? 0.55 : 1) * (reloadEnd ? 0.9 : 1);
+  const speed = SPEED * (zoom ? 0.55 : 1) * (reloadEnd ? 0.9 : 1) * (S?.amode === 'infect' && S?.me?.team === 1 ? 1.2 : 1);
   if (me.onGround) {
     const k = Math.min(1, 14 * dt);
     me.vel.x += (wx * speed - me.vel.x) * k; me.vel.z += (wz * speed - me.vel.z) * k;
@@ -547,7 +565,10 @@ function physics(dt) {
 }
 
 // ---------------- Boucle ----------------
+let rbT = 0;
+function rainbowTick() { rbT += 0.01; const c = new THREE.Color().setHSL(rbT % 1, 0.9, 0.55); for (const k of ORDER) viewModels?.[k]?.traverse(o => { if (o.material?.userData?.rainbow) { o.material.color.copy(c); o.material.emissive.copy(c); } }); }
 function loop() {
+  if (viewModels && skinDone) rainbowTick();
   raf = requestAnimationFrame(loop);
   const dt = Math.min(0.05, clock.getDelta());
   const now = performance.now();
@@ -689,6 +710,12 @@ function renderAgents() {
   const mine = S?.me?.agent;
   hud.agents.innerHTML = `<h2>🦸 Choisissez votre agent</h2><p style="color:#93a0c4;margin:0">Équipe <b style="color:${TEAMCOL[S.me.team]}">${TEAMNAME[S.me.team]}</b> · capacité sur la touche <kbd>E</kbd> · changeable pendant la préparation (touche <kbd>B</kbd>)</p>
     <div class="grid">${Object.entries(ST.agents).map(([k, a]) => `<button data-ag="${k}" class="${mine === k ? 'on' : ''}"><span class="ic">${a.icon}</span><b style="color:${a.color}">${a.name}</b><small><b>${a.ability}</b> (${a.cd} s) : ${a.desc}</small></button>`).join('')}</div>`;
+  if (S?.eco && S.me) {
+    const m = S.me, P = ST.prices, W = ST.weapons;
+    hud.agents.insertAdjacentHTML('beforeend', `<h2 style="margin-top:16px">🛒 Armurerie — 💰 ${m.money} crédits</h2><p style="color:#93a0c4;margin:0">Victoire +3 000 · défaite +1 900 (et plus en cas de défaites d’affilée) · élimination +300. Les survivants gardent leurs armes.</p>
+      <div class="grid">${['smg', 'shotgun', 'rifle', 'rocket', 'rail', 'armor'].map(k => { const own = k === 'armor' ? m.kevlar : m.owned?.includes(k); return `<button data-buy="${k}" class="${own ? 'on' : ''}" ${own || m.money < P[k] ? 'style="opacity:.55"' : ''}><span class="ic">${k === 'armor' ? '🦺' : ICON[k]}</span><b>${k === 'armor' ? 'Gilet (100)' : esc(W[k].name)}</b><small>${own ? '✔ Possédé' : `${P[k]} crédits`}</small></button>`; }).join('')}</div>`);
+    hud.agents.querySelectorAll('[data-buy]').forEach(b => { b.onclick = () => { api.send({ type: 'buy', item: b.dataset.buy }); sfx('reload', 0.6); }; });
+  }
   hud.agents.querySelectorAll('[data-ag]').forEach(b => { b.onclick = () => { api.send({ type: 'agent', agent: b.dataset.ag }); agentsOpen = false; hud.agents.classList.add('hide'); lock(); }; });
 }
 function lock() { audio(); actx.resume?.(); renderer.domElement.requestPointerLock?.(); }
@@ -707,7 +734,8 @@ function renderWeaponHud() {
   hud.wname.textContent = `${ICON[weapon]} ${w.name}`;
   hud.ammo.innerHTML = `${ammo[weapon]}<small> / ${w.mag}</small>`;
   hud.ammo.style.color = ammo[weapon] <= Math.ceil(w.mag / 5) ? '#f87171' : '#fff';
-  hud.slots.innerHTML = ORDER.map((k, i) => `<span class="${k === weapon ? 'on' : ''}">${i + 1} ${ICON[k]}</span>`).join('') + (ST.mode !== 'rounds' ? `<span>G 💣×${S?.me?.nades ?? 2}</span>` : '');
+  const list = weapon === 'claw' ? ['claw'] : S?.eco ? (S.me?.owned || ['pistol']).slice().sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)) : ORDER.filter(k => k !== 'claw' && (k !== 'pistol' || ST.mode !== 'rounds'));
+  hud.slots.innerHTML = list.map((k, i) => `<span class="${k === weapon ? 'on' : ''}">${i + 1} ${ICON[k]}</span>`).join('') + (ST.mode !== 'rounds' ? `<span>G 💣×${S?.me?.nades ?? 2}</span>` : '');
 }
 function feed(html, mine) {
   const d = document.createElement('div'); d.innerHTML = html; if (mine) d.className = 'mine';
@@ -762,11 +790,8 @@ function bindInput() {
     if (document.pointerLockElement !== cv) return;
     keys[e.code] = true;
     if (e.code === 'KeyR') startReload();
-    if (e.code === 'Digit1') selectWeapon('rifle');
-    if (e.code === 'Digit2') selectWeapon('shotgun');
-    if (e.code === 'Digit3') selectWeapon('rail');
-    if (e.code === 'Digit4') selectWeapon('smg');
-    if (e.code === 'Digit5') selectWeapon('rocket');
+    const dg = e.code.match(/^Digit([1-6])$/);
+    if (dg && !(S?.amode === 'infect' && S?.me?.team === 1)) { const list = S?.eco ? (S.me?.owned || []).slice().sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)) : ['rifle', 'shotgun', 'rail', 'smg', 'rocket', 'pistol']; const w = list[+dg[1] - 1]; if (w) selectWeapon(w); else if (S?.eco) pop('Achetez d’autres armes pendant la préparation (touche B)', '#facc15'); }
     if (e.code === 'KeyE') api.send({ type: 'ability' });
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) jumpPressed = true; }
     if ((e.code === 'ControlLeft' || e.code === 'KeyC') && !e.repeat) slidePressed = true;
@@ -781,7 +806,8 @@ function bindInput() {
 
 function updateModes(s) {
   // arme imposée (course aux armes, instagib)
-  if (s.me && s.me.weapon !== weapon && ['gungame', 'instagib'].includes(s.amode)) selectWeapon(s.me.weapon);
+  if (s.me && s.me.weapon !== weapon && (['gungame', 'instagib'].includes(s.amode) || (s.amode === 'infect' && (s.me.weapon === 'claw' || weapon === 'claw')))) selectWeapon(s.me.weapon, true);
+  if (s.amode === 'infect' && s.me) { const inf = s.me.team === 1; hud.lead.innerHTML = `🧍 Survivants : <b>${s.survivors}</b> · 🧟 Infectés : <b>${s.players.length - s.survivors}</b> · vous êtes ${inf ? '<b style="color:#22c55e">INFECTÉ — attrapez-les !</b>' : '<b>SURVIVANT — tenez bon !</b>'}`; }
   // drapeaux
   if (s.flags && !flagMeshes.length) for (const f of s.flags) { const g = new THREE.Group(), col = new THREE.Color(TEAMCOL[f.team]).getHex(); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 8), new THREE.MeshStandardMaterial({ color: 0xe5e7eb })); pole.position.y = 1.3; const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.04), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.8 })); cloth.position.set(0.47, 2.25, 0); g.add(pole, cloth); const base = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.06, 8, 40), new THREE.MeshBasicMaterial({ color: col })); base.rotation.x = Math.PI / 2; base.position.set(f.hx, 0.05, f.hz); scene.add(g, base); flagMeshes.push({ g, cloth }); }
   (s.flags || []).forEach((f, i) => { const m = flagMeshes[i]; if (!m) return; m.g.position.set(f.x, f.carrier ? 1.2 : 0, f.z); m.cloth.rotation.y = Math.sin(performance.now() / 300) * 0.3; });
@@ -803,6 +829,8 @@ function updateModes(s) {
 }
 function updateRounds(s, prev) {
   const m = s.me; if (!m) return;
+  if (s.eco && m.owned && !m.owned.includes(weapon)) selectWeapon(m.weapon, true);
+  if (s.eco && prevOwned !== (m.owned || []).join()) { prevOwned = (m.owned || []).join(); if (m.owned.includes(m.weapon) && weapon !== m.weapon) selectWeapon(m.weapon, true); renderWeaponHud(); if (agentsOpen) renderAgents(); }
   const secs = Math.ceil(s.left / 1000);
   hud.timer.textContent = s.phase === 'buy' ? `⏳ Préparation ${secs}s` : s.phase === 'live' ? `⏱ ${fmt(s.left)}` : s.phase === 'post' ? 'Manche suivante…' : 'Fin';
   hud.lead.innerHTML = `<span style="color:${TEAMCOL[0]}">● ${s.score[0]}</span> — <span style="color:${TEAMCOL[1]}">${s.score[1]} ●</span> · Manche ${s.round} · premier à ${s.toWin}`;
@@ -816,10 +844,10 @@ function updateRounds(s, prev) {
   if (A) hud.ab.innerHTML = `<kbd>E</kbd>${A.icon}${m.abilityIn > 0 ? `<i>${Math.ceil(m.abilityIn / 1000)}</i>` : ''}`;
   // choix d'agent
   if (s.phase === 'buy' && !m.agent && !agentsOpen) { agentsOpen = true; document.exitPointerLock?.(); renderAgents(); hud.agents.classList.remove('hide'); hud.pause.classList.add('hide'); }
-  if (s.phase !== 'buy' && agentsOpen) { agentsOpen = false; hud.agents.classList.add('hide'); }
+  if (s.phase !== 'buy' && agentsOpen) { agentsOpen = false; hud.agents.classList.add('hide'); if (!document.pointerLockElement) hud.pause.classList.remove('hide'); }
   // messages
   const spec = specTarget();
-  if (s.phase === 'buy') hud.msg.innerHTML = `<div style="font-size:18px">Préparation : la manche commence dans ${secs} s</div><div style="font-size:14px;color:#cbd5e1">Touche <kbd>B</kbd> : changer d'agent</div>`;
+  if (s.phase === 'buy') hud.msg.innerHTML = `<div style="font-size:18px">Préparation : la manche commence dans ${secs} s</div><div style="font-size:14px;color:#cbd5e1">Touche <kbd>B</kbd> : ${s.eco ? `<b>acheter des armes</b> (💰 ${m.money} crédits) et changer d’agent` : 'changer d\'agent'}</div>`;
   else if (s.phase === 'post' && s.lastRound) hud.msg.innerHTML = `<div class="big" style="color:${s.lastRound.team != null ? TEAMCOL[s.lastRound.team] : '#fff'}">${s.lastRound.team != null ? `Manche pour les ${TEAMNAME[s.lastRound.team]}` : 'Manche nulle'}</div>${{ elimination: 'Équipe adverse éliminée', zone: 'Zone capturée', time: 'Temps écoulé' }[s.lastRound.why] || ''}`;
   else if (!me.alive && s.phase === 'live') hud.msg.innerHTML = `<div class="big">ÉLIMINÉ</div>${m.killer ? `par ${nameOf(m.killer)}<br>` : ''}${spec ? `👁 Vous regardez ${esc(spec.name)} (clic : changer)` : 'Attendez la prochaine manche'}`;
   else hud.msg.innerHTML = '';
@@ -837,7 +865,7 @@ export default {
   mount(r, a) {
     api = a; ST = a.static; TH = THEMES[ST.theme] || THEMES.neon;
     boxes = []; staticBoxes = []; solidMeshes = []; padMeshes = []; pickupMeshes = {}; remotes.clear(); fx.length = 0; wallMeshes = new Map(); nadeMeshes = new Map(); zoneMesh = null; droneMeshes = new Map(); flagMeshes = []; hillMesh = null; orbMeshes = []; jumps = 1; slideT = 0;
-    lastSpawnN = -1; lastCorrN = -1; S = null; endShown = false; agentsOpen = false; specIdx = 0; dashT = 0;
+    lastSpawnN = -1; lastCorrN = -1; S = null; endShown = false; agentsOpen = false; specIdx = 0; dashT = 0; skinDone = false; prevOwned = '';
     if (!document.getElementById('ar-css')) { const st = document.createElement('style'); st.id = 'ar-css'; st.textContent = CSS; document.head.appendChild(st); }
     root = document.createElement('div'); root.className = 'ar'; r.appendChild(root);
     clock = new THREE.Clock();
@@ -855,12 +883,14 @@ export default {
     const now = performance.now();
     if (s.mode === 'rounds') hud.el.querySelector('.goal').textContent = `première équipe à ${s.toWin} manches · touche E : capacité`;
     else hud.el.querySelector('.fl').textContent = s.fragLimit;
+    if (!skinDone) { skinDone = true; applySkin(s.players.find(p => p.id === api.myId)?.skin); }
     // joueurs distants
     const seen = new Set();
     for (const p of s.players) {
       if (p.id === api.myId) { me.alive = p.alive; continue; }
       seen.add(p.id);
       let rm = remotes.get(p.id);
+      if (rm && rm.team !== p.team && (s.amode === 'infect')) { scene.remove(rm.g); rm = null; }
       if (!rm) { rm = makeRemote(p); remotes.set(p.id, rm); }
       if (!p.alive || !rm.alive) rm.buf = [];
       rm.alive = p.alive;

@@ -210,7 +210,47 @@ function loadPuzzle(s) {
   if (q.t === 'w') { s.white = H; s.black = A; } else { s.white = A; s.black = H; }
   s.hist = [s.board.join('')];
 }
-const VARIANTS = { puzzles: '🧩 Puzzles (mat en 1 ou 2)', classique: 'Classique', '960': 'Fischer 960', hill: 'Roi de la colline', '3check': 'Trois échecs', horde: 'Pions en folie' };
+// ---------------- Elo, analyse, puzzle du jour ----------------
+const AI_ELO = [0, 800, 1200, 1600, 2000];
+const dayOf = now => Math.floor(now / 86400000);
+const expected = (a, b) => 1 / (1 + Math.pow(10, (b - a) / 400));
+function prof(s, id) { return s.prof?.[id]; }
+function rateGame(s, ctx) {
+  if (s.rated || s.puz || !s.prof) return; s.rated = true;
+  const W = s.white, B = s.black, pw = prof(s, W.id), pb = prof(s, B.id);
+  const score = s.result === '1-0' ? 1 : s.result === '0-1' ? 0 : 0.5;
+  const ew = pw ? pw.elo : AI_ELO[s.ai] || 1200, eb = pb ? pb.elo : AI_ELO[s.ai] || 1200;
+  if (s.moves.length < 4) return; // partie trop courte
+  s.deltas = {};
+  const upd = (P, id, mine, opp, sc) => { if (!P) return; const K = P.games < 20 ? 40 : 24, d = Math.round(K * (sc - expected(mine, opp)) * (s.ai ? 0.6 : 1)); P.elo = Math.max(100, P.elo + d); P.peak = Math.max(P.peak || 0, P.elo); P.games++; sc === 1 ? P.w++ : sc === 0 ? P.l++ : P.d++; s.deltas[id] = d; ctx.save?.(id, P); };
+  upd(pw, W.id, ew, eb, score); upd(pb, B.id, eb, ew, 1 - score);
+}
+// analyse : pour chaque coup, écart entre le meilleur coup (recherche courte) et le coup joué
+function analyzeStep(s, budget = 3) {
+  const A = s.analysis; if (!A || A.done) return;
+  const t0 = Date.now();
+  while (A.i < s.snaps.length - 1 && Date.now() - t0 < 120 && budget-- > 0) {
+    const pos = s.snaps[A.i], next = s.snaps[A.i + 1], side = pos.turn;
+    const moves = legal(pos); let best = -Infinity, bestM = null; const ctx = { nodes: 0, q: 0, stop: false, deadline: Date.now() + 400, variant: s.variant };
+    for (const m of order(pos, moves)) { const c = clone(pos); apply(c, m); const v = -search(c, 1, -Infinity, Infinity, ctx); if (v > best) { best = v; bestM = m; } }
+    const c2 = clone(next); const played = -search(c2, 1, -Infinity, Infinity, { nodes: 0, q: 0, stop: false, deadline: Date.now() + 400, variant: s.variant });
+    const loss = Math.max(0, Math.min(1500, best - played));
+    const tag = loss >= 300 ? '??' : loss >= 130 ? '?' : loss >= 60 ? '?!' : '';
+    A.list.push({ i: A.i, side, loss: Math.round(loss), tag, best: bestM && tag ? san(pos, bestM, moves) : null });
+    A.i++;
+  }
+  if (A.i >= s.snaps.length - 1) {
+    A.done = true;
+    for (const side of ['w', 'b']) { const L = A.list.filter(x => x.side === side); const avg = L.length ? L.reduce((a, x) => a + Math.min(400, x.loss), 0) / L.length : 0; A.sum[side] = { acc: Math.max(0, Math.round(100 - avg / 3.2)), blunders: L.filter(x => x.tag === '??').length, mistakes: L.filter(x => x.tag === '?').length, inacc: L.filter(x => x.tag === '?!').length }; }
+  }
+}
+function recordDaily(s, ctx) {
+  const P = s.puz; if (!P || s.variant !== 'daily' || P.recorded) return; P.recorded = true;
+  const ok = P.solved === 1, id = P.human.id, me = prof(s, id);
+  if (me) { const today = dayOf(Date.now()); if (me.dailyDay !== today) { me.dailyStreak = ok ? (me.dailyDay === today - 1 ? (me.dailyStreak || 0) + 1 : 1) : 0; me.dailyDay = today; me.dailyOk = ok; ctx.save?.(id, me); } }
+  if (ok && ctx.shared) { const D = ctx.shared('daily'); if (D.day !== P.day) { D.day = P.day; D.solvers = []; } if (!D.solvers.some(x => x.name === P.human.name)) { D.solvers.push({ name: P.human.name, ms: Date.now() - P.t0 }); D.solvers.sort((a, b) => a.ms - b.ms); D.solvers = D.solvers.slice(0, 100); ctx.saveShared('daily'); } s.dailyBoard = D.solvers.slice(0, 10); s.dailyCount = D.solvers.length; }
+}
+const VARIANTS = { daily: '📅 Puzzle du jour', puzzles: '🧩 Puzzles (mat en 1 ou 2)', classique: 'Classique', '960': 'Fischer 960', hill: 'Roi de la colline', '3check': 'Trois échecs', horde: 'Pions en folie' };
 
 module.exports = {
   id: 'chess',
@@ -234,7 +274,7 @@ module.exports = {
   minPlayers: 1, maxPlayers: 12, tickRate: 4, joinInProgress: true,
 
   create(players, ctx, o) {
-    const aiLevel = o.variant === 'puzzles' ? 3 : o.opponent?.startsWith('ia') ? +o.opponent[2] : players.length < 2 ? 2 : 0;
+    const aiLevel = o.variant === 'puzzles' || o.variant === 'daily' ? 3 : o.opponent?.startsWith('ia') ? +o.opponent[2] : players.length < 2 ? 2 : 0;
     let [a, b] = players;
     if (aiLevel) b = { id: 'ai', name: `🤖 IA ${['', 'Débutant', 'Amateur', 'Confirmé', 'Maître'][aiLevel]}`, color: '#64748b' };
     if ((o.white === 'guest' && !aiLevel) || (o.white === 'random' && Math.random() < 0.5)) [a, b] = [b, a];
@@ -248,8 +288,10 @@ module.exports = {
       clock: base ? { w: base * 60000, b: base * 60000, inc: (inc || 0) * 1000, last: null } : null,
       phase: 'play', result: null, reason: '',
     };
-    s.reps[posKey(s)] = 1; s.hist = [s.board.join('')];
-    if (s.variant === 'puzzles') { s.clock = null; s.puz = { list: U.shuffle(PUZZLES.slice()).slice(0, o.puzzles || 10), i: -1, solved: 0, failed: 0, human: players[0], streak: 0 }; loadPuzzle(s); }
+    s.reps[posKey(s)] = 1; s.hist = [s.board.join('')]; s.snaps = [clone(s)];
+    s.prof = {}; for (const p of players) { const sv = ctx.load?.(p.id); if (sv || !ctx.isGuest?.(p.id)) s.prof[p.id] = { elo: 1200, peak: 1200, games: 0, w: 0, l: 0, d: 0, ...(sv || {}) }; if (ctx.isGuest?.(p.id)) delete s.prof[p.id]; }
+    if (s.variant === 'daily') { const day = dayOf(Date.now()), q = PUZZLES[(day * 7919) % PUZZLES.length]; s.clock = null; s.puz = { list: [q], i: -1, solved: 0, failed: 0, human: players[0], streak: 0, day, t0: Date.now() }; loadPuzzle(s); const D = ctx.shared?.('daily'); s.dailyCount = D?.day === day ? D.solvers.length : 0; s.dailyBoard = D?.day === day ? D.solvers.slice(0, 10) : []; const me = s.prof[players[0].id]; if (me?.dailyDay === day) s.dailyAlready = me.dailyOk ? 'ok' : 'ko'; }
+    else if (s.variant === 'puzzles') { s.clock = null; s.puz = { list: U.shuffle(PUZZLES.slice()).slice(0, o.puzzles || 10), i: -1, solved: 0, failed: 0, human: players[0], streak: 0 }; loadPuzzle(s); }
     return s;
   },
   onJoin(s, p) { s.spectators.push(p.name); },
@@ -260,6 +302,7 @@ module.exports = {
   },
   tick(s, dt, ctx) {
     if (s.puz && s.puz.state && Date.now() > s.puz.nextAt) loadPuzzle(s);
+    if (s.phase === 'over') { if (s.puz) recordDaily(s, ctx); else { rateGame(s, ctx); if (!s.analysis && s.snaps.length > 2) s.analysis = { i: 0, list: [], sum: {}, done: false }; analyzeStep(s); } return; }
     if (s.phase === 'play' && s.ai && !s.puz?.state && s[s.turn === 'w' ? 'white' : 'black'].id === 'ai' && Date.now() > s.aiAt) {
       const m = bestMove(s, s.ai);
       if (m) this.onAction(s, 'ai', { type: 'move', from: m.from, to: m.to, promo: m.promo }, ctx);
@@ -299,7 +342,7 @@ module.exports = {
         s.moves.push(txt); s.last = { from: m.from, to: m.to }; s.drawOffer = null;
         const k = posKey(s); s.reps[k] = (s.reps[k] || 0) + 1;
         ctx.emit({ type: 'moved', cap: cap !== '.', check: chk, castle: !!m.castle });
-        s.hint = null; s.aiAt = Date.now() + 500; s.hist.push(s.board.join(''));
+        s.hint = null; s.aiAt = Date.now() + 500; s.hist.push(s.board.join('')); if (!s.puz && s.snaps.length < 300) s.snaps.push(clone(s));
         if (chk) s.checks[side]++;
         if (s.variant === 'hill' && s.board[m.to].toUpperCase() === 'K' && HILL.includes(m.to)) finish(s, side === 'w' ? '1-0' : '0-1', 'Le roi atteint la colline !');
         else if (s.variant === '3check' && s.checks[side] >= 3) finish(s, side === 'w' ? '1-0' : '0-1', 'Troisième échec !');
@@ -345,6 +388,10 @@ module.exports = {
       moves: s.moves, last: s.last, captured: s.captured, check: s.phase === 'play' && inCheck(s, s.turn) ? kingIdx(s.board, s.turn) : null,
       clock, drawOffer: s.drawOffer, phase: s.phase, result: s.result, reason: s.reason, legal: legalMoves,
       variant: s.variant, variantName: VARIANTS[s.variant], hist: s.phase === 'over' ? s.hist : null,
+      elo: { w: prof(s, s.white.id)?.elo ?? (s.white.id === 'ai' ? AI_ELO[s.ai] : null), b: prof(s, s.black.id)?.elo ?? (s.black.id === 'ai' ? AI_ELO[s.ai] : null) }, deltas: s.deltas || null,
+      myStats: prof(s, id) ? { elo: prof(s, id).elo, peak: prof(s, id).peak, games: prof(s, id).games, w: prof(s, id).w, l: prof(s, id).l, d: prof(s, id).d, streak: prof(s, id).dailyStreak || 0 } : null,
+      analysis: s.analysis && { done: s.analysis.done, pct: Math.round(s.analysis.i / Math.max(1, s.snaps.length - 1) * 100), list: s.analysis.list.filter(x => x.tag), sum: s.analysis.sum },
+      daily: s.variant === 'daily' ? { count: s.dailyCount || 0, board: s.dailyBoard || [], already: s.dailyAlready || null } : null,
       puz: s.puz && { i: s.puz.i + 1, total: s.puz.list.length, solved: s.puz.solved, failed: s.puz.failed, n: s.puz.n, left: s.puz.left, state: s.puz.state, streak: s.puz.streak }, checks: s.checks, ai: s.ai, hints: s.hints, hint: s.hint && s.hint.side === side ? s.hint : null,
     };
   },

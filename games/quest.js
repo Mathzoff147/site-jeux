@@ -4,7 +4,7 @@
 //  monstres par zones, donjon, dragon, quêtes, boutique, butin.
 // =====================================================================
 const U = require('./lib/util');
-const W = 6000, H = 4400, TICK = 20, DY = 3150; // DY : début du donjon (sous la carte)
+const W = 6000, H = 5700, TICK = 20, DY = 3150; // DY : début du donjon (sous la carte)
 
 const CLASSES = {
   guerrier: { name: 'Guerrier', icon: '🛡️', hp: 160, mp: 40, atk: 18, def: 8, speed: 200, range: 70, rate: 0.55, kind: 'melee',
@@ -33,6 +33,8 @@ const MONSTERS = {
   momie:    { name: 'Momie', hp: 640, atk: 44, def: 12, speed: 100, r: 20, xp: 200, gold: [30, 55], aggro: 330, lvl: 16 },
   djinn:    { name: 'Djinn', hp: 480, atk: 46, def: 8, speed: 140, r: 20, xp: 230, gold: [35, 60], aggro: 480, lvl: 17, ranged: 420 },
   ombre:    { name: 'Seigneur des Ombres', hp: 7000, atk: 50, def: 20, speed: 115, r: 44, xp: 3000, gold: [800, 1000], aggro: 750, lvl: 14, boss: true, pos: [5250, 3720], power: 'shadow', icon: '👁️', dungeon: true },
+  titan:    { name: 'Titan du Chaos', hp: 26000, atk: 66, def: 26, speed: 105, r: 70, xp: 7000, gold: [2500, 3200], aggro: 1600, lvl: 20, boss: true, pos: [3600, 5030], power: 'chaos', icon: '🗿', raid: true },
+  cristal:  { name: 'Cristal du Chaos', hp: 1400, atk: 0, def: 10, speed: 0, r: 26, xp: 120, gold: [20, 40], aggro: 0, lvl: 20, static: true },
   pharaon:  { name: 'Pharaon Maudit', hp: 12000, atk: 62, def: 26, speed: 115, r: 48, xp: 3500, gold: [1000, 1300], aggro: 650, lvl: 18, boss: true, pos: [5150, 2300], power: 'sand', icon: '👑' },
 };
 // Zones : rectangle, monstres, nombre
@@ -46,6 +48,7 @@ const ZONES = [
   { name: 'Pics Gelés', x: 4300, y: 100, w: 1600, h: 1350, mobs: [['loupGlace', 7], ['yeti', 5], ['golem', 3], ['reine', 1]], color: 'snow' },
   { name: 'Désert Ardent', x: 4300, y: 1550, w: 1600, h: 1350, mobs: [['scorpion', 7], ['momie', 5], ['djinn', 4], ['pharaon', 1]], color: 'desert' },
   { name: 'Donjon des Ombres', x: 200, y: DY, w: 5600, h: 1150, color: 'dungeon', dungeon: true },
+  { name: 'Arène du Chaos', x: 1800, y: 4450, w: 2400, h: 1150, color: 'lava', raid: true },
 ];
 const QUESTS = [
   { id: 'q1', text: 'Éliminer 6 Gluants', target: 'slime', n: 6, xp: 60, gold: 30 },
@@ -74,14 +77,14 @@ SHOP.reset = { name: 'Oubli des talents', icon: '🔄', price: 0, desc: 'Récup�
 const RARITY = [{ n: 'Commun', c: '#d6d3d1', m: 1 }, { n: 'Peu commun', c: '#4ade80', m: 1.35 }, { n: 'Rare', c: '#60a5fa', m: 1.75 }, { n: 'Épique', c: '#c084fc', m: 2.3 }, { n: 'Légendaire', c: '#fb923c', m: 3.1 }];
 const BASES = { arme: { guerrier: ['Épée', 'Hache', 'Masse', 'Espadon'], mage: ['Bâton', 'Sceptre', 'Grimoire', 'Orbe'], archer: ['Arc', 'Arbalète', 'Arc long', 'Arc court'], clerc: ['Marteau', 'Crosse', 'Relique', 'Fléau'] }, armure: ['Plastron', 'Cotte de mailles', 'Tunique', 'Armure', 'Cuirasse'], bijou: ['Anneau', 'Amulette', 'Talisman', 'Broche'] };
 const SUFFIX = ['du Loup', 'de l’Aube', 'des Ombres', 'du Phénix', 'des Anciens', 'de la Tempête', 'du Dragon', 'de Givre', 'des Sables', 'du Héros', 'de la Lune', 'du Roi'];
-function makeItem(s, cls, lvl, minRar = 0) {
+function makeItem(s, cls, lvl, minRar = 0, slotF) {
   const x = Math.random();
   const r = Math.max(minRar, x < 0.5 ? 0 : x < 0.78 ? 1 : x < 0.93 ? 2 : x < 0.985 ? 3 : 4), R = RARITY[r], L = Math.max(1, Math.round(lvl));
-  const slot = U.pick(['arme', 'armure', 'bijou']), it = { id: s.nid++, slot, rar: r, lvl: L };
+  const slot = slotF || U.pick(['arme', 'armure', 'bijou']), it = { id: s.nid++, slot, rar: r, lvl: L };
   if (slot === 'arme') { it.atk = Math.round((3 + L * 1.6) * R.m); if (r >= 2) it.crit = r * 2; it.name = U.pick(BASES.arme[cls]); }
   if (slot === 'armure') { it.def = Math.round((2 + L * 1.1) * R.m); it.hp = Math.round((10 + L * 6) * R.m); it.name = U.pick(BASES.armure); }
   if (slot === 'bijou') { it.mp = Math.round((8 + L * 4) * R.m); it.crit = 1 + Math.round(r * 1.5); if (r >= 1) it.atk = Math.max(1, Math.round(L * 0.6 * R.m)); it.name = U.pick(BASES.bijou); }
-  if (r >= 1) it.name += ' ' + U.pick(SUFFIX);
+  it.base = it.name; if (r >= 1) it.name += ' ' + U.pick(SUFFIX);
   it.value = Math.round((10 + L * 6) * (1 + r * r));
   return it;
 }
@@ -132,6 +135,9 @@ function makeWorld() {
   obs.push({ x: 0, y: DY - 10, w: 200, h: 1160, kind: 'cliff' }, { x: 5800, y: DY - 10, w: 200, h: 1160, kind: 'cliff' }, { x: 0, y: DY + 1150, w: W, h: 100, kind: 'cliff' });
   for (let k = 1; k < 5; k++) { const X = 200 + k * 1120; obs.push({ x: X - 25, y: DY, w: 50, h: 450, kind: 'dwall' }, { x: X - 25, y: DY + 650, w: 50, h: 500, kind: 'dwall' }); }
   for (let k = 0; k < 5; k++) for (const [dx, dy] of [[300, 250], [800, 250], [300, 900], [800, 900]]) obs.push({ x: 200 + k * 1120 + dx, y: DY + dy, w: 60, h: 60, kind: 'ruin' });
+  // arène du raid (sous le donjon)
+  obs.push({ x: 0, y: 4400, w: 1800, h: 1300, kind: 'cliff' }, { x: 4200, y: 4400, w: 1800, h: 1300, kind: 'cliff' }, { x: 1800, y: 5600, w: 2400, h: 100, kind: 'cliff' });
+  for (const [x, y] of [[2500, 4700], [3500, 4700], [2500, 5300], [3500, 5300]]) obs.push({ x, y, w: 70, h: 70, kind: 'lavarock' });
   obs.forEach(o => { if (!o.kind) o.kind = 'wall'; });
   // décor non bloquant
   for (let k = 0; k < 400; k++) { const z = U.pick(ZONES); deco.push({ x: U.rand(z.x, z.x + z.w), y: U.rand(z.y, z.y + z.h), kind: z.color, r: U.rand(4, 14) }); }
@@ -142,6 +148,12 @@ function makeWorld() {
     { id: 'portal', name: 'Portail du Donjon', x: 420, y: 1400, icon: '🌀', role: 'portal' },
     { id: 'exit', name: 'Sortie du donjon', x: 5650, y: DY + 900, icon: '🚪', role: 'exit' },
     { id: 'entry', name: 'Retour au village', x: 300, y: DY + 900, icon: '🚪', role: 'exit' },
+    { id: 'craft', name: 'Atelier de Brand', x: 980, y: 1560, icon: '⚒️', role: 'craft' },
+    { id: 'pets', name: 'Dresseuse Lila', x: 260, y: 1520, icon: '🧝‍♀️', role: 'pets' },
+    { id: 'ah', name: 'Hôtel des ventes', x: 560, y: 1800, icon: '🏛️', role: 'ah' },
+    { id: 'home', name: 'Quartier résidentiel', x: 720, y: 1800, icon: '🏡', role: 'home' },
+    { id: 'raid', name: 'Autel du Chaos (raid)', x: 1020, y: 1160, icon: '🔮', role: 'raid' },
+    { id: 'rexit', name: 'Retour au village', x: 1950, y: 5450, icon: '🚪', role: 'exit' },
     ...STONES.map(t => ({ id: 'tp_' + t.id, name: 'Pierre de ' + t.name, x: t.x, y: t.y, icon: '🗿', role: 'tp', stone: t.id })),
   ];
   return { obs: obs.filter(o => !npcs.some(n => U.circleRect({ x: n.x, y: n.y, r: 50 }, o))), deco, npcs };
@@ -160,7 +172,7 @@ function newHero(p, cls, s) {
   const C = CLASSES[cls];
   const h = { id: p.id, name: p.name, color: p.color, cls, x: 640 + U.rand(-60, 60), y: 1620 + U.rand(-30, 30), r: 16, a: 0, lvl: 1, xp: 0, gold: 20, potions: 3, ethers: 2,
     weapon: 0, armor: 0, hp: 0, mp: 0, input: {}, atkT: 0, cdQ: 0, cdE: 0, shield: 0, dead: 0, quest: 0, qprog: 0, kills: 0, dash: 0, deaths: 0,
-    inv: [], equip: { arme: null, armure: null, bijou: null }, talents: {}, hasMount: false, mounted: false, tps: ['village'], crit: 0.1, speedMul: 1 };
+    inv: [], equip: { arme: null, armure: null, bijou: null }, talents: {}, hasMount: false, mounted: false, tps: ['village'], crit: 0.1, speedMul: 1, mats: {}, prof: {}, pets: [], pet: null, house: null, buffs: {} };
   for (let l = 1; l < s.startLvl; l++) levelUp(h, null, true);
   recalc(h); h.hp = h.maxHp; h.mp = h.maxMp;
   return h;
@@ -173,21 +185,31 @@ function recalc(h) {
   h.def = Math.round(C.def + L * 1.2 + h.armor * 4 + sum('def'));
   h.crit = 0.08 + sum('crit') / 100 + 0.02 * tr(h, 'agilite') + 0.04 * tr(h, 'precision');
   h.speedMul = 1 + 0.04 * tr(h, 'agilite');
+  // ensembles, élixirs, mobilier
+  const sc = {}; for (const it of gear) if (it.set) sc[it.set] = (sc[it.set] || 0) + 1;
+  const B = { hp: 0, mp: 0, atk: 0, crit: 0, dr: 0, spd: 0, leech: 0 };
+  for (const [k, n] of Object.entries(sc)) { const S = SETS[k]; if (!S) continue; if (n >= 2) for (const [a, v] of Object.entries(S.b2)) B[a] += v; if (n >= 3) for (const [a, v] of Object.entries(S.b3)) B[a] += v; }
+  if (h.buffs?.force > 0) B.atk += 0.2; if (h.buffs?.pierre > 0) B.dr += 0.2; if (hasF(h, 'autel')) B.mp += 0.1;
+  h.maxHp = Math.round(h.maxHp * (1 + B.hp)); h.maxMp = Math.round(h.maxMp * (1 + B.mp)); h.atk = Math.round(h.atk * (1 + B.atk));
+  h.crit += B.crit; h.speedMul *= 1 + B.spd; h.dr = B.dr; h.leech = B.leech; h.sets = sc;
   if (h.hp > h.maxHp) h.hp = h.maxHp; if (h.mp > h.maxMp) h.mp = h.maxMp;
 }
-const SAVE_KEYS = ['cls', 'lvl', 'xp', 'gold', 'potions', 'ethers', 'weapon', 'armor', 'quest', 'qprog', 'kills', 'deaths', 'inv', 'equip', 'talents', 'hasMount', 'tps'];
+const SAVE_KEYS = ['cls', 'lvl', 'xp', 'gold', 'potions', 'ethers', 'weapon', 'armor', 'quest', 'qprog', 'kills', 'deaths', 'inv', 'equip', 'talents', 'hasMount', 'tps', 'mats', 'prof', 'pets', 'pet', 'house'];
 function heroSave(h) { const o = { v: 2 }; for (const k of SAVE_KEYS) o[k] = h[k]; return o; }
 function levelUp(h, ctx, silent) { h.lvl++; recalc(h); h.hp = h.maxHp; h.mp = h.maxMp; if (!silent && ctx) ctx.emit({ type: 'level', id: h.id, lvl: h.lvl, x: h.x, y: h.y }); }
-function giveXp(s, h, xp, ctx) { h.xp += Math.round(xp * s.xpMul); while (h.xp >= xpFor(h.lvl)) { h.xp -= xpFor(h.lvl); levelUp(h, ctx); } }
+function giveXp(s, h, xp, ctx) { h.xp += Math.round(xp * s.xpMul * (1 + (hasF(h, 'lit') ? 0.1 : 0) + (PETS[h.pet]?.xp || 0) + (h.buffs?.sagesse > 0 ? 0.3 : 0))); while (h.xp >= xpFor(h.lvl)) { h.xp -= xpFor(h.lvl); levelUp(h, ctx); } }
 
 function damageMob(s, m, dmg, h, ctx, extra = {}) {
   if (m.hp <= 0) return;
   const M = MONSTERS[m.type];
+  if (m.shielded) { if (Math.random() < 0.3) ctx.emit({ type: 'dmg', x: Math.round(m.x), y: Math.round(m.y - m.r), n: 'Bouclier', crit: false }); return; }
+  if (h && M.boss && hasF(h, 'trophees')) dmg *= 1.08;
   const crit = Math.random() < (h?.crit ?? 0.1);
   if (h) { if (h.hp < h.maxHp / 2) dmg *= 1 + 0.12 * tr(h, 'berserk'); if (extra.kind === 'holy') dmg *= 1 + 0.1 * tr(h, 'lumiere'); }
   const d = Math.max(1, Math.round((dmg * (crit ? 1.8 + 0.1 * tr(h, 'precision') : 1)) * U.rand(0.9, 1.1) - M.def * 0.5 * (m.defMul || 1)));
   if (h && tr(h, 'lumiere') && extra.kind === 'holy') h.hp = Math.min(h.maxHp, h.hp + d * 0.02 * tr(h, 'lumiere'));
   m.hp -= d; m.target = m.target || h?.id;
+  if (h?.leech) h.hp = Math.min(h.maxHp, h.hp + d * h.leech);
   if (extra.stun) m.stun = Math.max(m.stun, extra.stun);
   if (extra.freeze) m.frozen = Math.max(m.frozen, extra.freeze);
   ctx.emit({ type: 'dmg', x: Math.round(m.x), y: Math.round(m.y - m.r), n: d, crit });
@@ -204,7 +226,8 @@ function damageMob(s, m, dmg, h, ctx, extra = {}) {
     if (Math.random() < 0.12 || M.boss) s.drops.push({ id: s.nid++, x: m.x + U.rand(-20, 20), y: m.y + U.rand(-20, 20), kind: Math.random() < 0.6 ? 'potion' : 'ether', t: 40 });
     // équipement : 9 % des monstres, toujours pour les boss (rare minimum)
     const nItems = M.boss ? 3 : Math.random() < 0.09 + (m.dungeon ? 0.1 : 0) ? 1 : 0;
-    for (let k = 0; k < nItems; k++) s.drops.push({ id: s.nid++, x: m.x + U.rand(-50, 50), y: m.y + U.rand(-50, 50), kind: 'item', lvl: M.lvl + (m.lvlUp || 0), minRar: M.boss ? 2 : m.dungeon ? 1 : 0, t: 90 });
+    for (let k = 0; k < nItems; k++) s.drops.push({ id: s.nid++, x: m.x + U.rand(-50, 50), y: m.y + U.rand(-50, 50), kind: 'item', lvl: M.lvl + (m.lvlUp || 0), minRar: M.boss ? 2 : m.dungeon ? 1 : 0, t: 90, set: k === 0 && BOSS_SET[m.type] && m.type !== 'titan' && Math.random() < 0.6 ? BOSS_SET[m.type] : undefined });
+    if (m.type === 'dragon' && Math.random() < 0.3) s.drops.push({ id: s.nid++, x: m.x, y: m.y + 40, kind: 'egg', pet: 'dragonnet', t: 120 });
     ctx.emit({ type: 'mobDie', x: Math.round(m.x), y: Math.round(m.y), t: m.type, gold, by: h?.id });
     if (M.boss) { s.bossKills++; ctx.emit({ type: 'boss', name: M.name }); }
     m.respawn = M.boss ? 180 : U.rand(15, 30);
@@ -213,7 +236,7 @@ function damageMob(s, m, dmg, h, ctx, extra = {}) {
 }
 function damageHero(s, h, dmg, ctx, from) {
   if (h.dead || h.safe) return;
-  const d = Math.max(1, Math.round((dmg * s.diff * nightMul(s, 'atk') * U.rand(0.9, 1.1) - h.def * 0.6) * (h.shield > 0 ? 0.4 : 1) * (1 - 0.06 * tr(h, 'ecorce'))));
+  const d = Math.max(1, Math.round((dmg * s.diff * nightMul(s, 'atk') * U.rand(0.9, 1.1) - h.def * 0.6) * (h.shield > 0 ? 0.4 : 1) * (1 - 0.06 * tr(h, 'ecorce')) * (1 - Math.min(0.5, h.dr || 0))));
   h.hp -= d; h.mounted = false;
   ctx.emit({ type: 'hurt', id: h.id, n: d, x: Math.round(h.x), y: Math.round(h.y - 20) });
   if (h.hp <= 0) { h.hp = 0; h.dead = 6; h.deaths++; const lost = Math.floor(h.gold * 0.1); h.gold -= lost; ctx.emit({ type: 'heroDie', id: h.id, name: h.name, x: h.x, y: h.y, lost }); }
@@ -301,6 +324,234 @@ function invasionTick(s, dt, ctx) {
   }
 }
 
+// ======== Métiers, artisanat, ensembles, familiers, maison, hôtel des ventes, raid ========
+const MATS = { fer: { name: 'Minerai de fer', icon: '🪨' }, mithril: { name: 'Mithril', icon: '💠' }, cristal: { name: 'Cristal de givre', icon: '🔷' }, herbe: { name: 'Herbe médicinale', icon: '🌿' }, fleur: { name: 'Fleur de lune', icon: '🌸' }, lotus: { name: 'Lotus du désert', icon: '🪷' }, chaos: { name: 'Éclat du Chaos', icon: '🟣' } };
+const NODES = [['Plaines Dorées', 'fer', 10], ['Bois des Lucioles', 'herbe', 12], ['Marais Brumeux', 'herbe', 7], ['Marais Brumeux', 'fleur', 5], ['Crypte Oubliée', 'fer', 5], ['Crypte Oubliée', 'mithril', 4], ['Antre du Dragon', 'mithril', 6], ['Pics Gelés', 'cristal', 8], ['Pics Gelés', 'mithril', 3], ['Désert Ardent', 'lotus', 8], ['Désert Ardent', 'fleur', 4]];
+const ORE = new Set(['fer', 'mithril', 'cristal']);
+const profLvl = xp => Math.min(10, 1 + Math.floor(Math.sqrt((xp || 0) / 12)));
+const PROFS = { mine: '⛏️ Minage', herb: '🌿 Herboristerie', forge: '⚒️ Forge', alch: '⚗️ Alchimie' };
+const RECIPES = {
+  potions: { prof: 'alch', lvl: 1, name: 'Lot de 3 potions de vie', icon: '🧪', cost: { herbe: 3 }, xp: 6 },
+  ethers: { prof: 'alch', lvl: 1, name: 'Lot de 3 potions de mana', icon: '💧', cost: { herbe: 2, fleur: 1 }, xp: 6 },
+  force: { prof: 'alch', lvl: 2, name: 'Élixir de force (+20 % d’attaque, 3 min)', icon: '💪', cost: { fleur: 2, lotus: 1 }, xp: 12, buff: ['force', 180] },
+  pierre: { prof: 'alch', lvl: 3, name: 'Élixir de pierre (−20 % de dégâts reçus, 3 min)', icon: '🗿', cost: { herbe: 2, cristal: 1 }, xp: 14, buff: ['pierre', 180] },
+  sagesse: { prof: 'alch', lvl: 4, name: 'Élixir de sagesse (+30 % d’XP, 5 min)', icon: '📘', cost: { lotus: 2, fleur: 2 }, xp: 18, buff: ['sagesse', 300] },
+  fer: { prof: 'forge', lvl: 1, name: 'Équipement forgé (peu commun ou mieux)', icon: '⚒️', cost: { fer: 6 }, xp: 8, item: 1 },
+  gardien: { prof: 'forge', lvl: 2, name: 'Pièce d’ensemble « Gardien de Clairval »', icon: '🛡️', cost: { fer: 8, mithril: 2 }, xp: 14, set: 'gardien' },
+  mith: { prof: 'forge', lvl: 3, name: 'Équipement en mithril (rare ou mieux)', icon: '💠', cost: { mithril: 5, fer: 3 }, xp: 16, item: 2 },
+  givre: { prof: 'forge', lvl: 5, name: 'Pièce d’ensemble « Givre éternel »', icon: '❄️', cost: { cristal: 6, mithril: 4 }, xp: 22, set: 'givre' },
+  titan: { prof: 'forge', lvl: 6, name: 'Pièce d’ensemble « Armure du Titan »', icon: '🗿', cost: { chaos: 3, mithril: 6 }, xp: 30, set: 'titan' },
+  legende: { prof: 'forge', lvl: 7, name: 'Équipement légendaire', icon: '🔥', cost: { mithril: 10, cristal: 4, lotus: 4 }, xp: 35, item: 4 },
+};
+const SETS = {
+  gardien: { name: 'Gardien de Clairval', suf: 'du Gardien', b2: { hp: 0.10 }, b3: { dr: 0.10 }, d2: '+10 % PV', d3: '−10 % de dégâts reçus' },
+  givre: { name: 'Givre éternel', suf: 'de Givre éternel', b2: { mp: 0.15 }, b3: { spd: 0.10, crit: 0.04 }, d2: '+15 % PM', d3: '+10 % vitesse, +4 % critique' },
+  dragon: { name: 'Écailles du Dragon', suf: 'du Dragon Ancien', b2: { atk: 0.10 }, b3: { crit: 0.08 }, d2: '+10 % attaque', d3: '+8 % critique' },
+  pharaon: { name: 'Trésor du Pharaon', suf: 'du Pharaon', b2: { atk: 0.08, hp: 0.05 }, b3: { leech: 0.03 }, d2: '+8 % attaque, +5 % PV', d3: 'Vol de vie 3 %' },
+  ombre: { name: 'Voile des Ombres', suf: 'des Ombres', b2: { crit: 0.06 }, b3: { atk: 0.15 }, d2: '+6 % critique', d3: '+15 % attaque' },
+  titan: { name: 'Armure du Titan', suf: 'du Titan', b2: { hp: 0.15, atk: 0.05 }, b3: { atk: 0.12, dr: 0.12 }, d2: '+15 % PV, +5 % attaque', d3: '+12 % attaque, −12 % de dégâts reçus' },
+};
+const BOSS_SET = { dragon: 'dragon', reine: 'givre', pharaon: 'pharaon', ombre: 'ombre', titan: 'titan' };
+const PETS = {
+  chat: { name: 'Chat de gouttière', icon: '🐈', price: 300, atk: 0.22, desc: 'Griffe vos ennemis (22 % de votre attaque)' },
+  hibou: { name: 'Hibou savant', icon: '🦉', price: 600, atk: 0.12, xp: 0.10, desc: '+10 % d’expérience et petites attaques' },
+  fee: { name: 'Fée des bois', icon: '🧚', price: 900, heal: 0.012, desc: 'Soigne 1,2 % de PV par seconde (vous, et vos alliés proches à moitié)' },
+  louveteau: { name: 'Louveteau', icon: '🐺', price: 1500, atk: 0.45, desc: 'Mord fort (45 % de votre attaque)' },
+  dragonnet: { name: 'Dragonnet', icon: '🐲', egg: 'Dragon Ancien', atk: 0.55, aoe: true, desc: 'Crache du feu en zone' },
+  phenix: { name: 'Phénix', icon: '🐦‍🔥', egg: 'Titan du Chaos (raid)', atk: 0.4, heal: 0.01, desc: 'Brûle vos ennemis et vous soigne' },
+};
+const FURN = {
+  lit: { name: 'Lit douillet', icon: '🛏️', price: 300, desc: '+10 % d’expérience (bien reposé)' },
+  jardin: { name: 'Jardin d’herbes', icon: '🌱', price: 400, desc: 'Produit 1 herbe toutes les 5 min, même hors ligne (20 max)' },
+  coffre: { name: 'Grand coffre', icon: '🧰', price: 400, desc: 'Coffre de la maison : 12 → 36 places' },
+  enclume: { name: 'Enclume et alambic', icon: '🔨', price: 600, desc: '+1 niveau de Forge et d’Alchimie' },
+  trophees: { name: 'Salle des trophées', icon: '🏆', price: 700, desc: '+8 % de dégâts contre les boss' },
+  autel: { name: 'Autel de méditation', icon: '🕯️', price: 800, desc: '+10 % de PM' },
+};
+const HOUSE_PRICE = 1500, GARDEN_MS = 300000;
+const hasF = (h, k) => !!h.house?.furn?.includes(k);
+const craftLvl = (h, p) => profLvl(h.prof?.[p]) + (hasF(h, 'enclume') && (p === 'forge' || p === 'alch') ? 1 : 0);
+function profXp(h, p, n, ctx) { const before = profLvl(h.prof[p]); h.prof[p] = (h.prof[p] || 0) + n; const after = profLvl(h.prof[p]); if (after > before) ctx.emit({ type: 'info', text: `📈 ${PROFS[p]} : niveau ${after} !` }, h.id); }
+function makeSetItem(s, h, set, slot) {
+  if (!['arme', 'armure', 'bijou'].includes(slot)) { const owned = new Set([...h.inv, ...Object.values(h.equip)].filter(it => it?.set === set).map(it => it.slot)); slot = ['arme', 'armure', 'bijou'].find(x => !owned.has(x)) || U.pick(['arme', 'armure', 'bijou']); }
+  const it = makeItem(s, h.cls, h.lvl + 1, 3, slot); it.set = set; it.name = `${it.base} ${SETS[set].suf}`; it.value = Math.round(it.value * 1.3);
+  return it;
+}
+function spawnNodes(s) {
+  s.nodes = [];
+  for (const [zn, mat, n] of NODES) { const z = ZONES.find(z => z.name === zn); for (let k = 0; k < n; k++) { let x, y; for (let t = 0; t < 30; t++) { x = U.rand(z.x + 80, z.x + z.w - 80); y = U.rand(z.y + 80, z.y + z.h - 80); if (!s.world.obs.some(o => U.circleRect({ x, y, r: 34 }, o))) break; } s.nodes.push({ id: s.nid++, x: Math.round(x), y: Math.round(y), mat, t: 0 }); } }
+}
+// ---- Hôtel des ventes (partagé entre toutes les parties du serveur) ----
+function AH(ctx) { if (!ctx?.shared) return null; const a = ctx.shared('ah'); a.list ||= []; a.pay ||= {}; a.ret ||= {}; a.nid ||= 1; return a; }
+function ahSend(s, h, ctx) {
+  const A = AH(ctx); if (!A) return;
+  const uid = ctx.uid(h.id);
+  ctx.emit({ type: 'ah', guest: !uid, list: A.list.slice(-80).reverse().map(l => ({ lid: l.lid, item: l.item, price: l.price, seller: l.name, mine: l.uid === uid, left: Math.max(0, Math.round((l.at + 72 * 3600e3 - ctx.now()) / 3600e3)) })) }, h.id);
+}
+function ahDeliver(s, ctx) {
+  const A = AH(ctx); if (!A) return;
+  let dirty = false;
+  for (const l of A.list.filter(l => ctx.now() - l.at > 72 * 3600e3)) { (A.ret[l.uid] ||= []).push(l.item); dirty = true; }
+  if (dirty) A.list = A.list.filter(l => ctx.now() - l.at <= 72 * 3600e3);
+  for (const h of s.players) {
+    const uid = ctx.uid(h.id); if (!uid) continue;
+    if (A.pay[uid]) { h.gold += A.pay[uid]; ctx.emit({ type: 'info', text: `💰 Hôtel des ventes : vous recevez ${A.pay[uid]} or de vos ventes !` }, h.id); delete A.pay[uid]; dirty = true; }
+    const R = A.ret[uid]; if (R?.length) { while (R.length && h.inv.length < 24) h.inv.push(R.shift()); if (!R.length) delete A.ret[uid]; ctx.emit({ type: 'info', text: '📦 Des objets invendus vous ont été rendus.' }, h.id); dirty = true; }
+  }
+  if (dirty) ctx.saveShared('ah');
+}
+// ---- Raid : Titan du Chaos ----
+const RAID_ALTAR = { x: 1020, y: 1160 }, RAID_EXIT = { x: 1950, y: 5450 };
+function startRaid(s, ctx, heroes) {
+  s.mobs = s.mobs.filter(m => !m.raid); s.marks = [];
+  s.raid = { active: true, cd: 0, idle: 0, phase: 1, t1: 4, t2: 6, t3: 3, t4: 14, members: heroes.map(h => h.id), won: false, end: 15 };
+  const T = scaledMob(s, 'titan', 3600, 5030, 'raid'); const k = 0.55 + 0.3 * heroes.length; T.hp = T.maxHp = Math.round(T.maxHp * k); T.summoned = true;
+  heroes.forEach((h, i) => { ctx.emit({ type: 'blink', x: h.x, y: h.y }); h.x = 2100 + (i % 4) * 50; h.y = 4950 + Math.floor(i / 4) * 60; h.mounted = false; });
+  ctx.emit({ type: 'info', text: `🗿 RAID : ${heroes.length} héros affrontent le Titan du Chaos dans l’Arène du Chaos !` });
+  ctx.emit({ type: 'raidPhase', ph: 1 });
+}
+function endRaid(s) {
+  s.raid = { active: false, cd: 90, idle: 0, phase: 0, members: [] };
+  s.mobs = s.mobs.filter(m => !m.raid); s.marks = [];
+  for (const h of s.players) if (h.y > 4400) { h.x = 1000 + U.rand(-40, 40); h.y = 1250; }
+}
+function raidTick(s, dt, ctx) {
+  const R = s.raid; if (R.cd > 0) R.cd -= dt;
+  for (const k of s.marks) { k.t -= dt; if (k.t <= 0) { k.done = true; for (const h of s.players) if (!h.dead && U.dist(h.x, h.y, k.x, k.y) < k.r) damageHero(s, h, k.dmg, ctx); ctx.emit({ type: 'boom', x: Math.round(k.x), y: Math.round(k.y), big: 1 }); } }
+  s.marks = s.marks.filter(k => !k.done);
+  if (!R.active) return;
+  const T = s.mobs.find(m => m.type === 'titan' && m.hp > 0);
+  const inside = s.players.filter(h => !h.dead && h.y > 4400);
+  R.idle = inside.length || s.players.some(h => h.dead && R.members.includes(h.id)) ? 0 : R.idle + dt;
+  if (!T) {
+    if (!R.won) {
+      R.won = true;
+      for (const h of s.players) if (R.members.includes(h.id)) {
+        giveItem(s, h, makeSetItem(s, h, 'titan'), ctx); h.mats.chaos = (h.mats.chaos || 0) + 2; h.gold += 800; giveXp(s, h, 3000, ctx);
+        if (Math.random() < 0.3 && !h.pets.includes('phenix')) { h.pets.push('phenix'); ctx.emit({ type: 'info', text: `🐦‍🔥 ${h.name} obtient un œuf de Phénix !` }); }
+      }
+      ctx.emit({ type: 'info', text: '🏆 RAID RÉUSSI ! Le Titan du Chaos est vaincu : pièce d’ensemble du Titan, éclats du Chaos et 800 or pour chaque participant !' });
+    }
+    if ((R.end -= dt) <= 0) endRaid(s);
+    return;
+  }
+  if (R.idle > 20) { endRaid(s); ctx.emit({ type: 'info', text: '💀 Le raid a échoué… le Titan du Chaos retourne dans le néant.' }); return; }
+  const f = T.hp / T.maxHp, ph = f > 0.66 ? 1 : f > 0.33 ? 2 : 3, atk = MONSTERS.titan.atk * (T.atkMul || 1);
+  if (ph > R.phase) {
+    R.phase = ph; ctx.emit({ type: 'raidPhase', ph });
+    if (ph === 2) { for (const [dx, dy] of [[-650, -380], [650, -380], [-650, 380], [650, 380]]) scaledMob(s, 'cristal', 3000 + dx, 5025 + dy, 'raid').summoned = true; ctx.emit({ type: 'info', text: '🔷 Phase 2 : le Titan s’entoure de 4 cristaux. Détruisez-les pour briser son bouclier !' }); }
+    if (ph === 3) { T.atkMul = (T.atkMul || 1) * 1.35; T.enraged = true; ctx.emit({ type: 'info', text: '🔥 Phase 3 : le Titan entre en FURIE ! Esquivez les météores (cercles rouges) !' }); }
+  }
+  T.shielded = s.mobs.some(m => m.type === 'cristal' && m.hp > 0);
+  R.t1 -= dt; R.t2 -= dt; R.t3 -= dt; R.t4 -= dt;
+  if (R.t1 <= 0) { R.t1 = ph === 3 ? 3.4 : 4.6; const n = 26, off = Math.random(); for (let k = 0; k < n; k++) { const a = (k + off) / n * 6.283; s.shots.push({ id: s.nid++, x: T.x, y: T.y, vx: Math.cos(a) * 310, vy: Math.sin(a) * 310, life: 2.4, dmg: atk * 0.4, enemy: true, kind: 'shadow' }); } ctx.emit({ type: 'roar', x: T.x, y: T.y }); }
+  if (R.t2 <= 0 && inside.length) { R.t2 = ph === 1 ? 6 : 8; const tg = U.pick(inside); s.marks.push({ x: tg.x, y: tg.y, r: 170, t: 1.4, max: 1.4, dmg: atk * 1.3 }); }
+  if (ph === 3 && R.t3 <= 0) { R.t3 = 2.3; for (const h of inside) s.marks.push({ x: h.x + U.rand(-90, 90), y: h.y + U.rand(-90, 90), r: 115, t: 1.5, max: 1.5, dmg: atk * 0.9 }); }
+  if (ph >= 2 && R.t4 <= 0) { R.t4 = 16; if (s.mobs.filter(m => m.raid && m.hp > 0).length < 10) for (let k = 0; k < 2; k++) scaledMob(s, 'golem', T.x + U.rand(-200, 200), T.y + U.rand(-200, 200), 'raid').summoned = true; }
+}
+function questExtraActions(s, h, a, ctx) {
+  const id = h.id, near = role => s.world.npcs.some(n => n.role === role && U.dist(n.x, n.y, h.x, h.y) < 170);
+  switch (a.type) {
+    case 'gather': {
+      if (h.dead) return true;
+      const n = s.nodes.filter(n => n.t <= 0 && U.dist(n.x, n.y, h.x, h.y) < 75).sort((a, b) => U.dist(a.x, a.y, h.x, h.y) - U.dist(b.x, b.y, h.x, h.y))[0];
+      if (!n) return true;
+      const p = ORE.has(n.mat) ? 'mine' : 'herb', L = profLvl(h.prof[p]), q = 1 + (Math.random() < 0.08 * L ? 1 : 0) + (L >= 8 && Math.random() < 0.3 ? 1 : 0);
+      h.mats[n.mat] = (h.mats[n.mat] || 0) + q; n.t = 45; profXp(h, p, 3, ctx);
+      ctx.emit({ type: 'gather', id, x: n.x, y: n.y, mat: n.mat, n: q });
+      return true;
+    }
+    case 'craft': {
+      const R = RECIPES[a.r]; if (!R) return true;
+      if (!near('craft')) return { error: 'Allez à l’atelier du village' };
+      if (craftLvl(h, R.prof) < R.lvl) return { error: `${PROFS[R.prof]} niveau ${R.lvl} requis` };
+      for (const [m, n] of Object.entries(R.cost)) if ((h.mats[m] || 0) < n) return { error: `Il manque : ${MATS[m].name}` };
+      if ((R.item || R.set) && h.inv.length >= 24) return { error: 'Votre sac est plein' };
+      for (const [m, n] of Object.entries(R.cost)) h.mats[m] -= n;
+      if (a.r === 'potions') h.potions += 3; if (a.r === 'ethers') h.ethers += 3;
+      if (R.buff) { h.buffs[R.buff[0]] = R.buff[1]; recalc(h); }
+      if (R.item) giveItem(s, h, makeItem(s, h.cls, h.lvl + (R.item >= 4 ? 1 : 0), R.item), ctx);
+      if (R.set) giveItem(s, h, makeSetItem(s, h, R.set, a.slot), ctx);
+      profXp(h, R.prof, R.xp, ctx);
+      ctx.emit({ type: 'crafted', id, name: R.name, icon: R.icon, x: Math.round(h.x), y: Math.round(h.y) });
+      return true;
+    }
+    case 'petBuy': {
+      const P = PETS[a.k]; if (!P || P.egg || h.pets.includes(a.k)) return true;
+      if (!near('pets')) return { error: 'Allez voir la dresseuse' };
+      if (h.gold < P.price) return { error: "Pas assez d'or" };
+      h.gold -= P.price; h.pets.push(a.k); h.pet = a.k; ctx.emit({ type: 'bought' }, id); return true;
+    }
+    case 'petSet': if (a.k === null || h.pets.includes(a.k)) { h.pet = a.k || null; ctx.emit({ type: 'bought' }, id); } return true;
+    case 'houseBuy': {
+      if (h.house) return true; if (!near('home')) return { error: 'Allez au quartier résidentiel' };
+      if (h.gold < HOUSE_PRICE) return { error: `Il faut ${HOUSE_PRICE} or` };
+      h.gold -= HOUSE_PRICE; h.house = { furn: [], chest: [], garden: ctx.now() }; ctx.emit({ type: 'info', text: '🏡 Félicitations, vous êtes propriétaire !' }, id); return true;
+    }
+    case 'furnBuy': {
+      const F = FURN[a.k]; if (!F || !h.house || hasF(h, a.k)) return true; if (!near('home')) return { error: 'Rentrez chez vous' };
+      if (h.gold < F.price) return { error: "Pas assez d'or" };
+      h.gold -= F.price; h.house.furn.push(a.k); if (a.k === 'jardin') h.house.garden = ctx.now(); recalc(h); ctx.emit({ type: 'bought' }, id); return true;
+    }
+    case 'chestPut': case 'chestTake': {
+      if (!h.house || !near('home')) return true;
+      const cap = hasF(h, 'coffre') ? 36 : 12, from = a.type === 'chestPut' ? h.inv : h.house.chest, to = a.type === 'chestPut' ? h.house.chest : h.inv;
+      if (to.length >= (a.type === 'chestPut' ? cap : 24)) return { error: 'Plus de place' };
+      const i = from.findIndex(it => it.id === a.id); if (i < 0) return true;
+      to.push(from.splice(i, 1)[0]); return true;
+    }
+    case 'harvest': {
+      if (!hasF(h, 'jardin') || !near('home')) return true;
+      const n = Math.min(20, Math.floor((ctx.now() - h.house.garden) / GARDEN_MS)); if (n <= 0) return { error: 'Rien à récolter pour le moment' };
+      h.mats.herbe = (h.mats.herbe || 0) + n; h.house.garden = n >= 20 ? ctx.now() : h.house.garden + n * GARDEN_MS;
+      ctx.emit({ type: 'info', text: `🌱 Récolte du jardin : +${n} herbes médicinales` }, id); return true;
+    }
+    case 'home': {
+      if (h.dead) return true; if ((h.homeCd || 0) > s.time) return { error: `Pierre de foyer : encore ${Math.ceil(h.homeCd - s.time)} s` };
+      h.homeCd = s.time + 90; ctx.emit({ type: 'blink', x: h.x, y: h.y }); h.x = 720 + U.rand(-30, 30); h.y = 1720; h.mounted = false; ctx.emit({ type: 'blink', x: h.x, y: h.y }); return true;
+    }
+    case 'ahOpen': ahSend(s, h, ctx); return true;
+    case 'ahList': {
+      const A = AH(ctx), uid = ctx.uid?.(id); if (!A) return true;
+      if (!uid) return { error: 'Créez un compte pour vendre à l’hôtel des ventes' };
+      if (!near('ah')) return { error: 'Allez à l’hôtel des ventes' };
+      const price = Math.round(+a.price); if (!(price >= 1 && price <= 999999)) return { error: 'Prix invalide' };
+      if (A.list.filter(l => l.uid === uid).length >= 8) return { error: '8 objets en vente maximum' };
+      const i = h.inv.findIndex(it => it.id === a.id); if (i < 0) return true;
+      const item = h.inv.splice(i, 1)[0];
+      A.list.push({ lid: A.nid++, uid, name: h.name, item, price, at: ctx.now() }); ctx.saveShared('ah');
+      ctx.emit({ type: 'info', text: `🏛️ ${item.name} mis en vente pour ${price} or` }, id); ahSend(s, h, ctx); return true;
+    }
+    case 'ahBuy': {
+      const A = AH(ctx), uid = ctx.uid?.(id); if (!A) return true;
+      if (!near('ah')) return { error: 'Allez à l’hôtel des ventes' };
+      const l = A.list.find(l => l.lid === a.lid); if (!l) { ahSend(s, h, ctx); return { error: 'Cet objet n’est plus en vente' }; }
+      if (uid && l.uid === uid) return true;
+      if (h.gold < l.price) return { error: "Pas assez d'or" };
+      if (h.inv.length >= 24) return { error: 'Votre sac est plein' };
+      A.list = A.list.filter(x => x !== l); h.gold -= l.price; l.item.id = s.nid++; h.inv.push(l.item);
+      A.pay[l.uid] = (A.pay[l.uid] || 0) + Math.floor(l.price * 0.95); ctx.saveShared('ah');
+      ctx.emit({ type: 'item', id, name: l.item.name, rar: l.item.rar, x: Math.round(h.x), y: Math.round(h.y) }, id); ahSend(s, h, ctx); return true;
+    }
+    case 'ahCancel': {
+      const A = AH(ctx), uid = ctx.uid?.(id); if (!A || !uid) return true;
+      const l = A.list.find(l => l.lid === a.lid && l.uid === uid); if (!l) return true;
+      if (h.inv.length >= 24) return { error: 'Votre sac est plein' };
+      A.list = A.list.filter(x => x !== l); l.item.id = s.nid++; h.inv.push(l.item); ctx.saveShared('ah'); ahSend(s, h, ctx); return true;
+    }
+    case 'raid': {
+      if (U.dist(h.x, h.y, RAID_ALTAR.x, RAID_ALTAR.y) > 180 || h.dead) return true;
+      if (s.raid.active) { if (s.raid.won) return { error: 'Le raid se termine…' }; if (!s.raid.members.includes(id)) s.raid.members.push(id); ctx.emit({ type: 'blink', x: h.x, y: h.y }); h.x = 2100; h.y = 5025; h.mounted = false; return true; }
+      if (s.raid.cd > 0) return { error: `L’autel se recharge (${Math.ceil(s.raid.cd)} s)` };
+      const group = s.players.filter(p => !p.dead && U.dist(p.x, p.y, RAID_ALTAR.x, RAID_ALTAR.y) < 450);
+      if (group.length < s.raidMin) return { error: `Il faut ${s.raidMin} héros autour de l’autel (${group.length} présent${group.length > 1 ? 's' : ''})` };
+      if (group.some(p => p.lvl < 10) && s.raidMin >= 4) ctx.emit({ type: 'info', text: '⚠️ Conseil : le Titan est très puissant, niveau 14+ recommandé.' });
+      startRaid(s, ctx, group); return true;
+    }
+  }
+  return false;
+}
+
 module.exports = {
   id: 'quest',
   name: 'Fantasy Quest',
@@ -312,6 +563,9 @@ module.exports = {
     <li>Gagnez de l’expérience, montez de niveau, explorez les zones de plus en plus dangereuses…</li>
     <li><kbd>I</kbd> inventaire (équipement à raretés) · <kbd>T</kbd> talents · <kbd>M</kbd> cheval · <kbd>F</kbd> pierres de téléportation et portail du <b>Donjon des Ombres</b>. Votre héros est <b>sauvegardé</b> dans votre compte !</li>
     <li>La nuit, les monstres frappent plus fort mais donnent plus d’expérience. Défendez le village lors des <b>invasions</b>.</li>
+    <li><b>Métiers</b> : récoltez minerais et plantes (<kbd>F</kbd>), fabriquez potions, élixirs et équipements à l’<b>atelier</b> (<kbd>P</kbd> : métiers). <b>Ensembles</b> d’équipement à 2 et 3 pièces.</li>
+    <li><b>Familiers</b> (<kbd>O</kbd>) chez la dresseuse, <b>maison</b> avec coffre, meubles et jardin, <b>hôtel des ventes</b> partagé entre toutes les parties, pierre de foyer <kbd>H</kbd>.</li>
+    <li><b>Raid</b> : réunissez 4 héros à l’Autel du Chaos pour affronter le <b>Titan du Chaos</b> (3 phases, cristaux-boucliers, météores).</li>
     <li>Trois boss légendaires : le <b>Dragon Ancien</b>, la <b>Reine des Glaces</b> (Pics Gelés) et le <b>Pharaon Maudit</b> (Désert Ardent). L’expérience est partagée entre alliés proches.</li></ul>`,
   settings: [
     { key: 'difficulty', label: 'Difficulté', type: 'select', default: 1, options: [{ v: 0.7, l: 'Facile' }, { v: 1, l: 'Normale' }, { v: 1.4, l: 'Difficile' }, { v: 2, l: 'Héroïque' }] },
@@ -319,13 +573,15 @@ module.exports = {
     { key: 'startLvl', label: 'Niveau de départ', type: 'select', default: 1, options: [{ v: 1, l: '1' }, { v: 3, l: '3' }, { v: 5, l: '5' }, { v: 8, l: '8' }] },
     { key: 'boss', label: 'Puissance des boss', type: 'select', default: 1, options: [{ v: 0.6, l: 'Faible' }, { v: 1, l: 'Normale' }, { v: 1.8, l: 'Légendaire' }] },
     { key: 'pvp', label: 'Combat entre joueurs', type: 'toggle', default: false },
+    { key: 'raidMin', label: 'Héros requis pour le raid', type: 'select', default: 4, options: [{ v: 1, l: '1 (entraînement)' }, { v: 2, l: '2' }, { v: 3, l: '3' }, { v: 4, l: '4 (normal)' }], help: 'Nombre de héros à réunir autour de l’Autel du Chaos pour affronter le Titan.' },
   ],
   minPlayers: 1, maxPlayers: 12, tickRate: TICK,
 
   create(players, ctx, o) {
-    const s = { world: makeWorld(), players: [], pending: players.map(p => ({ ...p, save: ctx.load?.(p.id) || null })), doors: [], dg: { active: false, cooldown: 0, idle: 0, done: false }, inv: { next: 480, active: false, until: 0 }, mobs: [], shots: [], drops: [], nid: 1, time: 0, diff: o.difficulty || 1, xpMul: o.xp || 1.5, startLvl: o.startLvl || 1, bossMul: o.boss || 1, pvp: !!o.pvp, bossKills: 0, chat: [] };
+    const s = { world: makeWorld(), players: [], pending: players.map(p => ({ ...p, save: ctx.load?.(p.id) || null })), doors: [], dg: { active: false, cooldown: 0, idle: 0, done: false }, inv: { next: 480, active: false, until: 0 }, mobs: [], shots: [], drops: [], nid: 1, time: 0, diff: o.difficulty || 1, xpMul: o.xp || 1.5, startLvl: o.startLvl || 1, bossMul: o.boss || 1, pvp: !!o.pvp, bossKills: 0, chat: [], raidMin: o.raidMin || 4, raid: { active: false, cd: 0, idle: 0, phase: 0, members: [] }, marks: [], ahT: 2 };
     for (const z of ZONES) for (const [t, n] of z.mobs || []) for (let k = 0; k < n; k++) spawnMob(s, t, z);
     for (let k = 1; k < 5; k++) s.doors.push({ x: 200 + k * 1120 - 25, y: DY + 450, w: 50, h: 200, open: false });
+    spawnNodes(s);
     return s;
   },
   onJoin(s, p, ctx) { s.pending.push({ ...p, save: ctx?.load?.(p.id) || null }); },
@@ -339,12 +595,13 @@ module.exports = {
       if (!load && !CLASSES[a.cls]) return;
       s.pending = s.pending.filter(x => x.id !== id);
       const h = newHero(p, load ? p.save.cls : a.cls, s);
-      if (load) { for (const k of SAVE_KEYS) if (p.save[k] !== undefined) h[k] = p.save[k]; h.inv ||= []; h.equip ||= { arme: null, armure: null, bijou: null }; h.talents ||= {}; h.tps ||= ['village']; recalc(h); h.hp = h.maxHp; h.mp = h.maxMp; }
+      if (load) { for (const k of SAVE_KEYS) if (p.save[k] !== undefined) h[k] = p.save[k]; h.inv ||= []; h.equip ||= { arme: null, armure: null, bijou: null }; h.talents ||= {}; h.tps ||= ['village']; h.mats ||= {}; h.prof ||= {}; h.pets ||= []; h.pet ??= null; h.house ??= null; h.buffs = {}; recalc(h); h.hp = h.maxHp; h.mp = h.maxMp; }
       s.players.push(h);
       ctx.emit({ type: 'joined', name: p.name, cls: h.cls, lvl: h.lvl, loaded: !!load });
       return;
     }
     const h = s.players.find(p => p.id === id); if (!h) return;
+    const ex = questExtraActions(s, h, a, ctx); if (ex) return ex === true ? undefined : ex;
     switch (a.type) {
       case 'in': h.input = U.readInput(a); return;
       case 'ab': ability(s, h, a.k === 'e' ? 'e' : 'q', ctx, +a.x || h.x, +a.y || h.y); return;
@@ -391,7 +648,7 @@ module.exports = {
         h.x = 350 + U.rand(-40, 40); h.y = DY + 560 + U.rand(-40, 40); h.mounted = false;
         ctx.emit({ type: 'blink', x: h.x, y: h.y }); return;
       }
-      case 'exit': if (h.y > DY - 50 && (U.dist(h.x, h.y, 5650, DY + 900) < 170 || U.dist(h.x, h.y, 300, DY + 900) < 170)) { h.x = 520 + U.rand(-30, 30); h.y = 1420; ctx.emit({ type: 'blink', x: h.x, y: h.y }); } return;
+      case 'exit': if (h.y > DY - 50 && (U.dist(h.x, h.y, 5650, DY + 900) < 170 || U.dist(h.x, h.y, 300, DY + 900) < 170 || U.dist(h.x, h.y, RAID_EXIT.x, RAID_EXIT.y) < 170)) { h.x = 520 + U.rand(-30, 30); h.y = 1420; ctx.emit({ type: 'blink', x: h.x, y: h.y }); } return;
       case 'say': { const t = String(a.text || '').trim().slice(0, 140); if (t) { s.chat.push({ name: h.name, color: h.color, text: t, x: h.x, y: h.y, t: s.time, id: h.id }); if (s.chat.length > 40) s.chat.shift(); } return; }
     }
   },
@@ -419,25 +676,39 @@ module.exports = {
       const nearWell = U.dist(h.x, h.y, 640, 1560) < 140;
       h.hp = Math.min(h.maxHp, h.hp + h.maxHp * (nearWell ? 0.12 : inV ? 0.03 : 0.006) * dt);
       h.mp = Math.min(h.maxMp, h.mp + h.maxMp * (nearWell ? 0.12 : 0.02) * dt);
+      for (const k in h.buffs) { h.buffs[k] -= dt; if (h.buffs[k] <= 0) { delete h.buffs[k]; recalc(h); } }
+      const PT = PETS[h.pet];
+      if (PT) {
+        if (PT.heal) for (const o of s.players) if (!o.dead && U.dist(o.x, o.y, h.x, h.y) < 240) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * PT.heal * dt * (o === h ? 1 : 0.5));
+        h.petT = (h.petT || 0) - dt;
+        if (PT.atk && h.petT <= 0 && !inV) {
+          let best = null, bd = 320;
+          for (const m of s.mobs) { if (m.hp <= 0 || m.shielded) continue; const d = U.dist(h.x, h.y, m.x, m.y); if (d < bd && (m.target || d < 200)) { bd = d; best = m; } }
+          if (best) { h.petT = 1.1; ctx.emit({ type: 'pet', id: h.id, x: Math.round(best.x), y: Math.round(best.y), k: h.pet }); if (PT.aoe) { for (const m2 of s.mobs) if (m2.hp > 0 && U.dist(best.x, best.y, m2.x, m2.y) < 90) damageMob(s, m2, h.atk * PT.atk, h, ctx); } else damageMob(s, best, h.atk * PT.atk, h, ctx); }
+        }
+      }
       for (const d of s.drops) {
         if (d.taken || U.dist(h.x, h.y, d.x, d.y) > (d.kind === 'chest' ? 60 : 32)) continue;
         if (d.kind === 'chest') { if ((d.claimed ||= []).includes(h.id)) continue; d.claimed.push(h.id); const L = h.lvl; for (let k = 0; k < 2; k++) giveItem(s, h, makeItem(s, h.cls, L + 1, 2 + (Math.random() < 0.3 ? 1 : 0)), ctx); h.gold += 250 + L * 20; ctx.emit({ type: 'chest', id: h.id, gold: 250 + L * 20 }, h.id); continue; }
-        if (d.kind === 'item') { if (h.inv.length >= 24) continue; d.taken = true; giveItem(s, h, makeItem(s, h.cls, d.lvl, d.minRar), ctx); continue; }
+        if (d.kind === 'item') { if (h.inv.length >= 24) continue; d.taken = true; giveItem(s, h, d.set ? makeSetItem(s, h, d.set) : makeItem(s, h.cls, d.lvl, d.minRar), ctx); continue; }
+        if (d.kind === 'egg') { if (h.pets.includes(d.pet)) continue; d.taken = true; h.pets.push(d.pet); ctx.emit({ type: 'info', text: `🥚 ${h.name} a trouvé un œuf : ${PETS[d.pet].name} ${PETS[d.pet].icon} !` }); continue; }
         d.taken = true; if (d.kind === 'potion') h.potions++; else h.ethers++; ctx.emit({ type: 'loot', kind: d.kind }, h.id);
       }
     }
     s.drops = s.drops.filter(d => !d.taken && (d.t -= dt) > 0);
-    dungeonTick(s, dt, ctx); invasionTick(s, dt, ctx);
+    dungeonTick(s, dt, ctx); invasionTick(s, dt, ctx); raidTick(s, dt, ctx);
+    for (const n of s.nodes) if (n.t > 0) n.t -= dt;
+    if ((s.ahT -= dt) <= 0) { s.ahT = 4; try { ahDeliver(s, ctx); } catch (e) { } }
     // monstres
     for (const m of s.mobs) {
       const M = MONSTERS[m.type];
       if (m.hp <= 0) { m.respawn -= dt; if (m.respawn <= 0) { const z = ZONES.find(z => z.name === m.zone); m.hp = m.maxHp; m.x = m.hx; m.y = m.hy; m.target = null; m.phase = 0; } continue; }
       m.stun -= dt; m.frozen -= dt; m.atkT -= dt;
       let tgt = s.players.find(p => p.id === m.target && !p.dead && !p.safe);
-      if (tgt && !m.dungeon && !m.invasion && U.dist(m.x, m.y, m.hx, m.hy) > (M.boss ? 900 : 700)) { tgt = null; m.target = null; }
+      if (tgt && !m.dungeon && !m.invasion && !m.raid && U.dist(m.x, m.y, m.hx, m.hy) > (M.boss ? 900 : 700)) { tgt = null; m.target = null; }
       if (tgt && (tgt.y > DY - 100) !== (m.y > DY - 100)) { tgt = null; m.target = null; } // laisse tomber trop loin
       if (!tgt) { let best = M.aggro; for (const p of s.players) { if (p.dead || p.safe) continue; const d = U.dist(m.x, m.y, p.x, p.y); if (d < best) { best = d; tgt = p; } } m.target = tgt?.id || null; }
-      if (m.stun > 0 || m.frozen > 0) continue;
+      if (m.stun > 0 || m.frozen > 0 || M.static) continue;
       let mx = 0, my = 0;
       if (tgt) {
         const d = U.dist(m.x, m.y, tgt.x, tgt.y), a = Math.atan2(tgt.y - m.y, tgt.x - m.x); m.a = a;
@@ -449,7 +720,7 @@ module.exports = {
           if (M.ranged) { s.shots.push({ id: s.nid++, x: m.x, y: m.y, vx: Math.cos(a) * 480, vy: Math.sin(a) * 480, life: 1.2, dmg: M.atk * (m.atkMul || 1), enemy: true, kind: m.type === 'sorcier' ? 'shadow' : 'arrowE' }); }
           else { damageHero(s, tgt, M.atk * (m.atkMul || 1), ctx, m); ctx.emit({ type: 'bite', x: Math.round(tgt.x), y: Math.round(tgt.y), t: m.type }); }
         }
-        if (M.boss && M.power !== 'fire') { // Reine des Glaces / Pharaon Maudit
+        if (M.boss && M.power !== 'fire' && M.power !== 'chaos') { // Reine des Glaces / Pharaon Maudit
           m.sp1 -= dt; m.sp2 -= dt; m.sp3 = (m.sp3 ?? 7) - dt;
           const ice = M.power === 'ice', shadow = M.power === 'shadow';
           if (m.sp1 <= 0) { m.sp1 = U.rand(4.5, 6.5); const n = ice ? 18 : 12; for (let k = 0; k < n; k++) { const aa = k / n * 6.283 + (ice ? 0 : s.time * 2); s.shots.push({ id: s.nid++, x: m.x, y: m.y, vx: Math.cos(aa) * (ice ? 360 : 300), vy: Math.sin(aa) * (ice ? 360 : 300), life: 1.6, dmg: M.atk * 0.45 * (m.atkMul || 1), enemy: true, kind: ice ? 'ice' : shadow ? 'shadow' : 'sand' }); } ctx.emit({ type: 'roar', x: m.x, y: m.y }); }
@@ -499,14 +770,20 @@ module.exports = {
       t: s.time, picking: s.pending.some(p => p.id === id), saved: (() => { const p = s.pending.find(p => p.id === id); return p?.save ? { cls: p.save.cls, lvl: p.save.lvl } : null; })(), bossKills: s.bossKills, pvp: s.pvp,
       night: U.r2(nightOf(s)), doors: s.doors.map(d => d.open ? 1 : 0), event: s.inv.active ? { left: s.mobs.filter(m => m.invasion && m.hp > 0).length, n: s.inv.n, t: Math.ceil(s.inv.until - s.time) } : null,
       dungeon: { active: s.dg.active, cooldown: Math.ceil(Math.max(0, s.dg.cooldown)), done: s.dg.done },
-      heroes: s.players.map(h => ({ id: h.id, name: h.name, color: h.color, cls: h.cls, x: U.r1(h.x), y: U.r1(h.y), a: U.r2(h.a), lvl: h.lvl, hp: Math.ceil(h.hp), maxHp: h.maxHp, dead: h.dead > 0, moving: !!h.moving, shield: h.shield > 0, atk: h.atkT > CLASSES[h.cls].rate - 0.2, weapon: h.weapon, armor: h.armor, mounted: h.mounted, rar: h.equip.arme?.rar ?? -1 })),
-      mobs: s.mobs.filter(m => m.hp > 0 && near(m.x, m.y)).map(m => ({ id: m.id, t: m.type, x: U.r1(m.x), y: U.r1(m.y), a: U.r2(m.a), hp: Math.round(m.hp / m.maxHp * 100), frozen: m.frozen > 0, stun: m.stun > 0, aggro: !!m.target, lv: MONSTERS[m.type].lvl + (m.lvlUp || 0), elite: !!(m.dungeon || m.invasion) })),
+      raid: { active: s.raid.active, phase: s.raid.phase, cd: Math.ceil(Math.max(0, s.raid.cd)), n: s.raid.members?.length || 0, need: s.raidMin, won: !!s.raid.won },
+      nodes: s.nodes.filter(n => near(n.x, n.y)).map(n => [n.id, n.x, n.y, n.mat, n.t > 0 ? 1 : 0]),
+      marks: s.marks.filter(k => near(k.x, k.y)).map(k => [Math.round(k.x), Math.round(k.y), k.r, U.r2(1 - k.t / k.max)]),
+      heroes: s.players.map(h => ({ id: h.id, name: h.name, color: h.color, cls: h.cls, x: U.r1(h.x), y: U.r1(h.y), a: U.r2(h.a), lvl: h.lvl, hp: Math.ceil(h.hp), maxHp: h.maxHp, dead: h.dead > 0, moving: !!h.moving, shield: h.shield > 0, atk: h.atkT > CLASSES[h.cls].rate - 0.2, weapon: h.weapon, armor: h.armor, mounted: h.mounted, rar: h.equip.arme?.rar ?? -1, pet: h.pet || null })),
+      mobs: s.mobs.filter(m => m.hp > 0 && near(m.x, m.y)).map(m => ({ id: m.id, t: m.type, x: U.r1(m.x), y: U.r1(m.y), a: U.r2(m.a), hp: Math.round(m.hp / m.maxHp * 100), frozen: m.frozen > 0, stun: m.stun > 0, aggro: !!m.target, lv: MONSTERS[m.type].lvl + (m.lvlUp || 0), elite: !!(m.dungeon || m.invasion || m.raid), sh: !!m.shielded, en: !!m.enraged })),
       shots: s.shots.filter(p => near(p.x, p.y)).map(p => [p.id, Math.round(p.x), Math.round(p.y), p.kind, U.r2(Math.atan2(p.vy, p.vx))]),
       drops: s.drops.filter(d => near(d.x, d.y)).map(d => [d.id, Math.round(d.x), Math.round(d.y), d.kind, d.minRar || 0, d.claimed?.includes(id) ? 1 : 0]),
-      boss: (() => { const bs = s.mobs.filter(m => MONSTERS[m.type].boss).sort((a, b) => U.dist(a.x, a.y, cx, cy) - U.dist(b.x, b.y, cx, cy)), b = bs[0]; return b ? { name: MONSTERS[b.type].name, type: b.type, hp: Math.max(0, b.hp), max: b.maxHp, alive: b.hp > 0, near: U.dist(b.x, b.y, cx, cy) < 900, respawn: Math.ceil(Math.max(0, b.respawn || 0)) } : null; })(),
+      boss: (() => { const bs = s.mobs.filter(m => MONSTERS[m.type].boss).sort((a, b) => U.dist(a.x, a.y, cx, cy) - U.dist(b.x, b.y, cx, cy)), b = bs[0]; return b ? { name: MONSTERS[b.type].name, type: b.type, hp: Math.max(0, b.hp), max: b.maxHp, alive: b.hp > 0, near: U.dist(b.x, b.y, cx, cy) < 900, respawn: Math.ceil(Math.max(0, b.respawn || 0)), shield: !!b.shielded, phase: b.type === 'titan' ? s.raid.phase : 0 } : null; })(),
       bosses: s.mobs.filter(m => MONSTERS[m.type].boss).map(m => [m.type, m.hp > 0 ? 1 : 0]),
       chat: s.chat.filter(c => s.time - c.t < 30).map(c => ({ name: c.name, color: c.color, text: c.text, id: c.id, age: s.time - c.t })),
       me: me && { hp: Math.ceil(me.hp), maxHp: me.maxHp, mp: Math.floor(me.mp), maxMp: me.maxMp, lvl: me.lvl, xp: me.xp, next: xpFor(me.lvl), gold: me.gold, potions: me.potions, ethers: me.ethers, atk: me.atk, def: me.def, weapon: me.weapon, armor: me.armor,
+        mats: me.mats, prof: Object.fromEntries(Object.keys(PROFS).map(p => [p, { lvl: craftLvl(me, p), xp: me.prof[p] || 0 }])), pets: me.pets, pet: me.pet, sets: me.sets || {},
+        buffs: Object.fromEntries(Object.entries(me.buffs).map(([k, v]) => [k, Math.ceil(v)])), homeCd: Math.max(0, Math.ceil((me.homeCd || 0) - s.time)),
+        house: me.house && { furn: me.house.furn, chest: me.house.chest, garden: hasF(me, 'jardin') ? Math.min(20, Math.floor((Date.now() - me.house.garden) / GARDEN_MS)) : null },
         inv: me.inv, equip: me.equip, talents: me.talents, tp: tpLeft(me), crit: Math.round(me.crit * 100), hasMount: me.hasMount, mounted: me.mounted, tps: me.tps,
         cdQ: U.r1(Math.max(0, me.cdQ)), cdE: U.r1(Math.max(0, me.cdE)), dead: Math.ceil(Math.max(0, me.dead)), cls: me.cls, kills: me.kills, quest: QUESTS[me.quest] ? { text: QUESTS[me.quest].text, n: QUESTS[me.quest].n, p: me.qprog } : null, safe: me.safe,
         zone: (ZONES.find(z => me.x > z.x && me.x < z.x + z.w && me.y > z.y && me.y < z.y + z.h) || { name: 'Terres sauvages' }).name },
@@ -514,6 +791,7 @@ module.exports = {
   },
   staticData(s) {
     return { W, H, world: s.world, zones: ZONES.map(z => ({ name: z.name, x: z.x, y: z.y, w: z.w, h: z.h, color: z.color, lvl: z.mobs ? Math.min(...z.mobs.map(([t]) => MONSTERS[t].lvl)) + '-' + Math.max(...z.mobs.map(([t]) => MONSTERS[t].lvl)) : null })),
-      classes: CLASSES, monsters: MONSTERS, shop: SHOP, quests: QUESTS, rarity: RARITY, talents: TALENTS, stones: STONES, DY };
+      classes: CLASSES, monsters: MONSTERS, shop: SHOP, quests: QUESTS, rarity: RARITY, talents: TALENTS, stones: STONES, DY,
+      mats: MATS, recipes: RECIPES, sets: SETS, pets: PETS, furn: FURN, profs: PROFS, housePrice: HOUSE_PRICE };
   },
 };

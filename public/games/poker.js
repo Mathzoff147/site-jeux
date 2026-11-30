@@ -97,7 +97,7 @@ function render() {
   if (S.board.length !== lastBoard) { if (S.board.length > lastBoard) sfx.play('deal'); lastBoard = S.board.length; }
   ui.pot.innerHTML = `<span class="chip"></span> Pot : ${S.pot}`;
   ui.street.textContent = { preflop: 'Pré-flop', flop: 'Flop', turn: 'Turn', river: 'River' }[S.street] || '';
-  sh.bar.innerHTML = `Main n°${S.handNo} · Blindes ${S.sb}/${S.bb}`;
+  sh.bar.innerHTML = S.sng ? `🏆 Sit & Go · niveau ${S.sng.level} · blindes <b>${S.sb}/${S.bb}</b>${S.sng.next ? ` → ${S.sng.next[0]}/${S.sng.next[1]} dans ${Math.floor(S.sng.nextIn / 60000)}:${String(Math.floor(S.sng.nextIn / 1000) % 60).padStart(2, '0')}` : ''} · ${S.sng.left}/${S.sng.size} en lice · 💰 ${S.sng.prizes.map((p, i) => `${i + 1}er ${p}`.replace('2er', '2e').replace('3er', '3e')).join(' · ')}` : `Main n°${S.handNo} · Blindes ${S.sb}/${S.bb}`;
   // commandes
   const myTurn = S.turn >= 0 && S.players[S.turn]?.id === api.myId;
   const SU = { s: '♠', h: '♥', d: '♦', c: '♣' }, RN2 = { 11: 'V', 12: 'D', 13: 'R', 14: 'A' }, cs = c => `<b style="color:${'hd'.includes(c.slice(-1)) ? '#f87171' : '#e5e7eb'}">${RN2[parseInt(c)] || parseInt(c)}${SU[c.slice(-1)]}</b>`;
@@ -129,7 +129,7 @@ function render() {
   if (S.phase === 'over' && !endShown) {
     endShown = true;
     const w = S.players.find(p => p.id === S.winner);
-    endScreen(sh.main, api, { title: `🏆 ${esc(w?.name || '?')} rafle tout !`, sub: `${S.handNo} mains jouées`, valueLabel: 'Jetons',
+    endScreen(sh.main, api, { title: `🏆 ${esc(w?.name || '?')} ${S.sng ? 'remporte le Sit & Go' : 'rafle tout'} !`, sub: S.sng ? `${S.handNo} mains · votre place : ${S.winner === api.myId ? '1re 🥇' : (S.sng.places[api.myId] || '?') + 'e'}` : `${S.handNo} mains jouées`, valueLabel: 'Jetons',
       rows: S.players.slice().sort((a, b) => b.chips - a.chips).map(p => ({ name: p.name, color: p.color, value: p.chips, me: p.id === api.myId })) });
   }
 }
