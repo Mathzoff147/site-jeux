@@ -138,7 +138,7 @@ const MAP_NAMES = { city: 'Ville en ruine', forest: 'Forêt maudite', lab: 'Labo
 const CLASSES = {
   soldat:    { name: 'Soldat', icon: '🎖️', ability: 'Frappe aérienne', desc: 'Commence avec une mitraillette. E : 5 explosions là où vous visez.', cd: 40 },
   medecin:   { name: 'Médecin', icon: '⚕️', ability: 'Soin de zone', desc: 'Réanime 2× plus vite, +2 trousses. E : soigne et relève les alliés proches.', cd: 32 },
-  ingenieur: { name: 'Ingénieur', icon: '🔧', ability: 'Tourelle express', desc: 'Tourelles et barricades renforcées. E : pose une tourelle gratuite.', cd: 38 },
+  ingenieur: { name: 'Ingénieur', icon: '🔧', ability: 'Tourelle express', desc: 'Tourelles et barricades renforcées. E : pose une tourelle gratuite.', cd: 40 },
   eclaireur: { name: 'Éclaireur', icon: '👟', ability: 'Sprint', desc: '+12 % de vitesse, plus de butin. E : sprint invulnérable 3 s.', cd: 18 },
   pyromane:  { name: 'Pyromane', icon: '🔥', ability: 'Nova de feu', desc: 'Commence avec 3 molotovs, feu +30 %. E : anneau de flammes autour de vous.', cd: 24 },
 };
@@ -315,13 +315,29 @@ function applyLabo(p) { // améliorations permanentes au départ
   const w = [null, 'revolver', 'smg', 'fusil'][u.arsenal || 0];
   if (w && !p.owned.includes(w)) { p.owned.push(w); p.wl[w] = 1; p.ammo[w] = { mag: WEAPONS[w].mag, res: WEAPONS[w].reserve }; p.weapon = w; }
 }
+// Réglages des tourelles (équilibrage)
+const TURRET = {
+  hp: 220,          // PV (avant : 400)
+  ammo: 150,        // munitions (avant : 400)
+  life: 30,         // secondes avant autodestruction (avant : illimité)
+  fireDelay: 0.2,   // secondes entre deux tirs (avant : 0.12)
+  dmg: 12,          // dégâts de base (avant : 20)
+  dmgPerWave: 0.5,  // dégâts en plus par vague (avant : 1)
+  range: 400,       // portée (avant : 520)
+  turn: 5,          // vitesse de rotation rad/s (avant : 8)
+  spread: 0.08,     // imprécision en radians (avant : 0)
+};
+function makeTurret(s, p, x, y, eng) {
+  const ammo = Math.round(TURRET.ammo * eng), life = TURRET.life * eng;
+  return { id: s.nid++, x, y, a: p.a, hp: TURRET.hp * eng, ammo, maxAmmo: ammo, life, maxLife: life, dmgMul: eng, cd: 0, owner: p.id, color: p.color };
+}
 function useAbility(s, p, ctx, tx, ty) {
   if (!p.cls || p.abT > 0 || !p.alive || p.down || p.car) return;
   p.abT = CLASSES[p.cls].cd;
   const X = U.clamp(+tx || p.x, 0, W), Y = U.clamp(+ty || p.y, 0, H);
   if (p.cls === 'soldat') { s.strikes.push(...Array.from({ length: 5 }, (_, k) => ({ x: X + U.rand(-90, 90), y: Y + U.rand(-90, 90), t: 1 + k * 0.25, owner: p.id }))); ctx.emit({ type: 'strike', x: X, y: Y }); }
   if (p.cls === 'medecin') { for (const q of s.players) if (q.alive && U.dist(q.x, q.y, p.x, p.y) < 220) { if (q.down) { q.down = false; q.hp = Math.round(q.maxHp * 0.5); q.inv = 2; ctx.emit({ type: 'revived', id: q.id, by: p.id }); } else q.hp = Math.min(q.maxHp, q.hp + q.maxHp * 0.5); } ctx.emit({ type: 'healzone', x: p.x, y: p.y }); }
-  if (p.cls === 'ingenieur') { const eng = 1.5; s.turrets.push({ id: s.nid++, x: p.x + Math.cos(p.a) * 40, y: p.y + Math.sin(p.a) * 40, a: p.a, hp: 400 * eng, ammo: 600, maxAmmo: 600, dmgMul: eng, cd: 0, owner: p.id, color: p.color }); ctx.emit({ type: 'place' }); }
+  if (p.cls === 'ingenieur') { s.turrets.push(makeTurret(s, p, p.x + Math.cos(p.a) * 40, p.y + Math.sin(p.a) * 40, 1.25)); ctx.emit({ type: 'place' }); }
   if (p.cls === 'eclaireur') { p.sprint = 3; p.inv = Math.max(p.inv, 3); ctx.emit({ type: 'sprint', id: p.id, x: p.x, y: p.y }); }
   if (p.cls === 'pyromane') { for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283; s.hazards.push({ id: s.nid++, x: p.x + Math.cos(a) * 110, y: p.y + Math.sin(a) * 110, r: 55, kind: 'napalm', t: 6, dps: 55, team: 'p', owner: p.id }); } ctx.emit({ type: 'boom', x: Math.round(p.x), y: Math.round(p.y), r: 120 }); }
 }
@@ -772,8 +788,8 @@ module.exports = {
         if (!able || p.turrets <= 0) return;
         const pos = { x: p.x + Math.cos(p.a) * 40, y: p.y + Math.sin(p.a) * 40, r: 18 };
         if (s._map.obs.some(o => U.circleRect(pos, o))) return { error: 'Pas de place ici' };
-        const eng = 1 + 0.5 * perk(p, 'ingenieur');
-        p.turrets--; s.turrets.push({ id: s.nid++, x: pos.x, y: pos.y, a: p.a, hp: 400 * eng, ammo: Math.round(400 * eng), maxAmmo: Math.round(400 * eng), dmgMul: eng, cd: 0, owner: p.id, color: p.color });
+        const eng = 1 + 0.25 * perk(p, 'ingenieur');
+        p.turrets--; s.turrets.push(makeTurret(s, p, pos.x, pos.y, eng));
         ctx.emit({ type: 'place' }); return;
       }
       case 'barricade': {
@@ -1055,19 +1071,20 @@ module.exports = {
     s.mines = s.mines.filter(m => !m.done);
     // ---- tourelles ----
     for (const t of s.turrets) {
-      t.cd -= dt;
-      let tgt = null, best = 520;
+      t.cd -= dt; t.life -= dt;
+      let tgt = null, best = TURRET.range;
       for (const z of s.zombies) { if (z.under || z.dead) continue; const d = U.dist(t.x, t.y, z.x, z.y); if (d < best && U.los(t.x, t.y, z.x, z.y, s._map.obs)) { best = d; tgt = z; } }
       if (tgt) {
-        const want = Math.atan2(tgt.y - t.y, tgt.x - t.x); t.a += U.clamp(U.angDiff(t.a, want), -8 * dt, 8 * dt);
+        const want = Math.atan2(tgt.y - t.y, tgt.x - t.x); t.a += U.clamp(U.angDiff(t.a, want), -TURRET.turn * dt, TURRET.turn * dt);
         if (t.cd <= 0 && Math.abs(U.angDiff(t.a, want)) < 0.2) {
-          t.cd = 0.12; t.ammo--;
-          s.bullets.push({ id: s.nid++, x: t.x + Math.cos(t.a) * 20, y: t.y + Math.sin(t.a) * 20, vx: Math.cos(t.a) * 1600, vy: Math.sin(t.a) * 1600, life: 0.4, dmg: (20 + s.wave) * t.dmgMul, owner: t.owner, pierce: 1, hit: [], kind: 'b', w: 'turret' });
+          t.cd = TURRET.fireDelay; t.ammo--;
+          const sa = t.a + U.rand(-TURRET.spread, TURRET.spread);
+          s.bullets.push({ id: s.nid++, x: t.x + Math.cos(sa) * 20, y: t.y + Math.sin(sa) * 20, vx: Math.cos(sa) * 1600, vy: Math.sin(sa) * 1600, life: 0.4, dmg: (TURRET.dmg + s.wave * TURRET.dmgPerWave) * t.dmgMul, owner: t.owner, pierce: 1, hit: [], kind: 'b', w: 'turret' });
           ctx.emit({ type: 'tshot', x: t.x, y: t.y, a: t.a });
         }
       }
     }
-    s.turrets = s.turrets.filter(t => t.hp > 0 && t.ammo > 0);
+    s.turrets = s.turrets.filter(t => t.hp > 0 && t.ammo > 0 && t.life > 0);
     // ---- drones ----
     for (const d of s.drones) {
       const o = s.players.find(p => p.id === d.owner); if (!o) { d.hp = 0; continue; }
@@ -1117,7 +1134,7 @@ module.exports = {
       rings: s.rings.map(r => [r.id, Math.round(r.x), Math.round(r.y), Math.round(r.r), r.max]),
       mines: s.mines.map(m => [m.id, Math.round(m.x), Math.round(m.y), m.arm <= 0 ? 1 : 0]),
       drones: s.drones.map(d => [d.id, Math.round(d.x), Math.round(d.y), U.r2(d.a), d.color, Math.round(d.hp / d.max * 100)]),
-      turrets: s.turrets.map(t => ({ id: t.id, x: t.x, y: t.y, a: U.r2(t.a), hp: t.hp, ammo: t.ammo / t.maxAmmo, color: t.color })),
+      turrets: s.turrets.map(t => ({ id: t.id, x: t.x, y: t.y, a: U.r2(t.a), hp: t.hp, ammo: Math.min(t.ammo / t.maxAmmo, t.life / t.maxLife), color: t.color })),
       barricades: s.barricades.map(b => ({ id: b.id, x: b.x, y: b.y, a: b.a, k: b.hp / b.max, big: !!b.big })),
       drops: s.drops.map(d => ({ id: d.id, kind: d.kind, x: Math.round(d.x), y: Math.round(d.y), t: d.t })),
       crate: s.crate && { x: s.crate.x, y: s.crate.y, fall: U.r1(s.crate.fall) },
