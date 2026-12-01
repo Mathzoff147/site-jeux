@@ -9,6 +9,7 @@ export const ART = gameArt;
 const NEW = [
   ['tcg', '2026-12-01', 'Nouveau ! Jeu de cartes à collectionner : 66 cartes, 4 factions, boosters, artisanat, decks et duels. Collection sauvegardée.'],
   ['mine', '2026-12-01', 'Nouveau ! Jeu idle : puits, ascenseur, entrepôt, managers, 5 mines et prestige. Vos gains continuent hors ligne.'],
+  ['bastion', '2026-12-01', 'Nouveau ! Bâtissez votre village, formez votre armée et pillez les autres joueurs. Campagne de 20 repaires.'],
   ['loupgarou', '2026-11-30', 'Nouveau ! Le village s’endort… 9 rôles, narrateur vocal, chats de la meute et des morts, bots.'],
   ['quest', '2026-11-30', 'Héros sauvegardé dans votre compte, butin à raretés, talents, Donjon des Ombres, invasions, cheval et téléporteurs.'],
   ['zombie', '2026-11-30', '5 classes de survivant, labo permanent, objectifs, coffres, voitures, mode Horde.'],
