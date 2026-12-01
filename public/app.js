@@ -123,7 +123,7 @@ $('#authForm').onsubmit = async e => {
 };
 export async function logout() { try { await callApi('logout', { token: token() }); } catch { } localStorage.removeItem('token'); setMe(null); toast('Vous êtes déconnecté.'); location.hash = '#/'; }
 hub.logout = logout;
-let pendingAfterName = null;
+let pendingAfterName = null, joinAfterMe = null;
 function runAfter() { const f = pendingAfterName || afterAuth; pendingAfterName = null; afterAuth = null; f?.(); }
 function needName(fn) { if (hub.me || guestName) fn(); else { pendingAfterName = fn; openAuth('register'); } }
 
@@ -135,7 +135,7 @@ function connect() {
     sendRaw({ t: 'hello', token: token(), name: guestName || 'Invité' });
     sendRaw({ t: 'list' });
     const code = new URLSearchParams(location.search).get('salon') || wasInRoom;
-    if (code) needName(() => sendRaw({ t: 'join', code }));
+    if (code) { if (token() && !hub.me) joinAfterMe = code; else needName(() => sendRaw({ t: 'join', code })); }
   };
   ws.onclose = () => {
     setStatus(false);
@@ -148,7 +148,7 @@ function connect() {
     const m = JSON.parse(ev.data);
     switch (m.t) {
       case 'welcome': hub.myId = m.id; hub.games = m.games; route(); break;
-      case 'me': if (!m.user && token()) localStorage.removeItem('token'); setMe(m.user); if (hub.me && !hub.friends) loadFriends(); break;
+      case 'me': if (!m.user && token()) localStorage.removeItem('token'); setMe(m.user); if (hub.me && !hub.friends) loadFriends(); if (joinAfterMe) { const c = joinAfterMe; joinAfterMe = null; needName(() => sendRaw({ t: 'join', code: c })); } break;
       case 'api': { const p = pending.get(m.id); if (p) { pending.delete(m.id); m.ok ? p.res(m.data) : p.rej(new Error(m.error)); } break; }
       case 'list': hub.rooms = m.rooms; hub.emit('rooms', m.rooms); break;
       case 'room': onRoom(m.room); break;
