@@ -464,6 +464,18 @@ const adminCtx = {
     const r = rooms.get(code); const c = r?.players.get(pid); if (!c) throw new Error('Joueur introuvable');
     send(c.ws, { t: 'error', msg: 'Vous avez été exclu du salon par la modération' }); leaveRoom(c); send(c.ws, { t: 'left' });
   },
+  leaveGame(uid, gameId, msg) { for (const c of [...(online.get(uid) || [])]) if (c.room?.gameId === gameId) { send(c.ws, { t: 'error', msg }); leaveRoom(c); send(c.ws, { t: 'left' }); } },
+  cleanShared(gameId, uid) { // retire le joueur des données partagées du jeu (classement, tournoi, marché…)
+    const pre = gameId + ':'; const keys = new Set([...SHARED.keys()].filter(k => k.startsWith(pre)));
+    for (const r of P.db.prepare('SELECT game FROM game_saves WHERE uid = -1 AND game LIKE ?').all(pre + '%')) keys.add(r.game);
+    for (const k of keys) {
+      const o = sharedGet(k); let ch = false; const id = String(uid);
+      if (o[id] !== undefined) { delete o[id]; ch = true; }
+      for (const f of ['list', 'pay', 'ret']) { const v = o[f]; if (Array.isArray(v)) { const n = v.filter(x => x?.uid !== uid && x?.uid !== id); if (n.length !== v.length) { o[f] = n; ch = true; } } else if (v && typeof v === 'object' && v[id] !== undefined) { delete v[id]; ch = true; } }
+      if (Array.isArray(o.rank)) { const n = o.rank.filter(x => x?.uid !== uid); if (n.length !== o.rank.length) { o.rank = n; ch = true; } }
+      if (ch) sharedSave(k);
+    }
+  },
   broadcast(msg) { for (const c of clients) send(c.ws, msg); },
   gamesChanged() { const list = gameList(); for (const c of clients) send(c.ws, { t: 'games', games: list }); },
 };
