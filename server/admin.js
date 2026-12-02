@@ -187,6 +187,28 @@ function api(uid, m, a, ctx) {
       log(uid, 'remise à zéro de jeu', t.name, games.map(g => C.GAMES[g] || g).join(', ') + (a.records ? ' (+ records)' : ''));
       return userDetail(t.id);
     }
+    case 'admin.gameGifts': must(uid, 'admin'); return ctx.gameAdminList();
+    case 'admin.gameGive': { // donner de l'argent, des armes, des objets… dans un jeu
+      must(uid, 'admin');
+      const t = q('SELECT * FROM users WHERE id = ?').get(+a.id); if (!t) throw new Error('Compte introuvable');
+      const G = ctx.gameAdmin(String(a.game)), gname = C.GAMES[a.game] || a.game; if (!G) throw new Error('Ce jeu ne propose pas de bonus');
+      const vals = {}, raw = a.values || {};
+      for (const f of G.fields) { let x = raw[f.k]; if (f.type === 'num') { x = Number(String(x ?? '').replace(/\s/g, '').replace(',', '.')); if (!isFinite(x) || x < 0) x = 0; } else if (f.type === 'bool') x = !!x; else x = String(x ?? ''); vals[f.k] = x; }
+      let out = null, where = '';
+      for (const L of ctx.liveFor(t.id, a.game)) { const o = G.live(L.room.state, L.pid); if (!o) continue; out = G.apply(o, vals, L.room.state) || []; ctx.persistNow(L.room, L.pid); where = 'live'; break; }
+      if (!where) {
+        if (!G.saved) throw new Error(`${t.name} doit être en train de jouer à ${gname} pour recevoir ce bonus (ce jeu ne garde pas de progression entre les parties).`);
+        let sv = P.loadSave(t.id, a.game);
+        if (!sv) { if (G.fresh) sv = G.fresh(); else if (G.prepare) sv = null; else throw new Error(G.noSave || 'Aucune progression pour ce jeu'); }
+        if (G.prepare) sv = G.prepare(sv);
+        out = G.apply(sv, vals, null) || []; P.writeSave(t.id, a.game, sv); where = 'save';
+      }
+      const skipped = where === 'save' ? G.fields.filter(f => f.live && (f.type === 'bool' ? vals[f.k] : vals[f.k] > 0)).map(f => f.label) : [];
+      if (!out.length) throw new Error(skipped.length ? `Ces bonus ne marchent qu’en partie : ${skipped.join(', ')}. ${t.name} doit être en train de jouer.` : 'Rien à donner : remplissez au moins un champ');
+      ctx.notify(t.id, [{ type: 'gameGift', game: gname, list: out }]);
+      log(uid, 'bonus de jeu', t.name, `${gname} : ${out.join(', ')}`);
+      return { done: out, live: where === 'live', skipped };
+    }
     // ---- jeux et salons ----
     case 'admin.toggleGame': {
       must(uid, 'admin');
