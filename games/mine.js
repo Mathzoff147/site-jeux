@@ -505,3 +505,32 @@ module.exports = {
       crea: CREA, streak: STREAK, ach: ACH.map(a => ({ id: a.id, name: a.name, desc: a.desc, gems: a.gems })), weekRw: [0, 1, 3, 10].map(WEEK_RW) };
   },
 };
+
+// ---------------- Bonus d'administration (panneau admin → Comptes) ----------------
+module.exports.admin = {
+  saved: true,
+  fields: [
+    { k: 'cash', label: '💰 Argent', type: 'num' }, { k: 'cashH', label: '💰 Heures de revenu (toutes mines)', type: 'num' },
+    { k: 'gems', label: '💎 Gemmes', type: 'num' }, { k: 'nug', label: '🔶 Pépites', type: 'num' },
+    { k: 'chb', label: '🟫 Coffres de bronze', type: 'num' }, { k: 'chs', label: '⬜ Coffres d’argent', type: 'num' }, { k: 'chg', label: '🟨 Coffres d’or', type: 'num' },
+    { k: 'warp4', label: '⌛ Distorsions 4 h', type: 'num' }, { k: 'scroll', label: '📜 Parchemins de promotion', type: 'num' }, { k: 'dyn', label: '🧨 Dynamites', type: 'num' },
+    { k: 'mines', label: 'Débloquer les 16 mines', type: 'bool' }, { k: 'mythic', label: 'Managers Mythiques partout', type: 'bool' },
+    { k: 'hats', label: 'Tous les casques', type: 'bool' }, { k: 'relics', label: 'Toutes les reliques niveau 5', type: 'bool' }, { k: 'lab', label: 'Laboratoire au maximum', type: 'bool' },
+  ],
+  prepare: sv => migrate(sv, Date.now()),
+  live: (s, id) => s.users?.[id]?.sv || null,
+  apply(sv, v) {
+    const out = [], now = Date.now(), n = k => Math.max(0, +v[k] || 0);
+    if (n('cash')) { sv.cash += n('cash'); sv.total += n('cash'); out.push(`+${n('cash')} 💰`); }
+    if (n('cashH')) { const g = totalInc(sv, now) * 3600 * n('cashH'); sv.cash += g; sv.total += g; out.push(`+${n('cashH')} h de revenu`); }
+    if (n('gems')) { sv.gems += n('gems'); out.push(`+${n('gems')} 💎`); } if (n('nug')) { sv.nug += n('nug'); out.push(`+${n('nug')} 🔶`); }
+    for (const [f, k] of [['chb', 'b'], ['chs', 's'], ['chg', 'g']]) if (n(f)) { sv.chests[k] = (sv.chests[k] || 0) + n(f); out.push(`+${n(f)} ${CHESTS[k].name}`); }
+    for (const k of ['warp4', 'scroll', 'dyn']) if (n(k)) { sv.items[k] = (sv.items[k] || 0) + n(k); out.push(`+${n(k)} ${ITEMS[k].name}`); }
+    if (v.mines) { for (const d of MINES) if (!sv.mines[d.id]) sv.mines[d.id] = newMineState(d.id); out.push('16 mines'); }
+    if (v.mythic) { for (const m of Object.values(sv.mines)) for (const k of ['elev', 'ware', ...m.shafts.map((_, i) => 's' + i)]) m.mgr[k] = { r: 4, name: m.mgr[k]?.name || U.pick(MGR_NAMES) }; out.push('managers Mythiques'); }
+    if (v.hats) { sv.hats = Object.keys(HATS); out.push('tous les casques'); }
+    if (v.relics) { for (const k of Object.keys(RELICS)) sv.relics[k] = 5; out.push('reliques max'); }
+    if (v.lab) { for (const [k, R] of Object.entries(RESEARCH)) sv.lab[k] = R.max; out.push('labo max'); }
+    return out;
+  },
+};
