@@ -65,7 +65,8 @@ function userDetail(id) {
   const pub = P.publicUser(u, true);
   return { ...pub, role: u.role, banned: !!u.banned, banReason: u.ban_reason, banUntil: u.ban_until, mutedUntil: u.muted_until, lastSeen: u.last_seen,
     history: q('SELECT game, at, place, total, win FROM history WHERE user_id = ? ORDER BY at DESC LIMIT 15').all(id),
-    sessions: q('SELECT COUNT(*) n FROM sessions WHERE user_id = ?').get(id).n };
+    sessions: q('SELECT COUNT(*) n FROM sessions WHERE user_id = ?').get(id).n,
+    saves: q('SELECT game, at, length(data) size FROM game_saves WHERE uid = ? ORDER BY at DESC').all(id).map(r => ({ ...r, name: C.GAMES[r.game] || r.game })) };
 }
 function listUsers(search = '', page = 0) {
   return q(`SELECT id, name, role, banned, muted_until, xp, coins, games, rating, created, last_seen FROM users WHERE name LIKE ? ORDER BY last_seen DESC LIMIT 50 OFFSET ?`).all(`%${search}%`, page * 50)
@@ -170,6 +171,20 @@ function api(uid, m, a, ctx) {
       for (const sql of ['DELETE FROM game_stats WHERE user_id = ?', 'DELETE FROM records WHERE user_id = ?', 'DELETE FROM history WHERE user_id = ?', 'DELETE FROM tour_entries WHERE user_id = ?']) q(sql).run(t.id);
       q('UPDATE users SET games = 0, wins = 0, rating = 1000, peak = 1000, rated = 0 WHERE id = ?').run(t.id);
       log(uid, 'remise à zéro des stats', t.name);
+      return userDetail(t.id);
+    }
+    case 'admin.resetGameSave': { // remettre à zéro la progression d'un joueur dans un jeu
+      must(uid, 'admin');
+      const t = q('SELECT * FROM users WHERE id = ?').get(+a.id); if (!t) throw new Error('Compte introuvable');
+      const games = a.game === '*' ? q('SELECT game FROM game_saves WHERE uid = ?').all(t.id).map(r => r.game) : [String(a.game)];
+      if (!games.length) throw new Error('Aucune progression sauvegardée pour ce compte');
+      for (const g of games) {
+        ctx.leaveGame(t.id, g, `Votre progression dans ${C.GAMES[g] || g} a été remise à zéro par un administrateur.`); // sort le joueur de la partie (sinon il réécrirait sa sauvegarde)
+        q('DELETE FROM game_saves WHERE uid = ? AND game = ?').run(t.id, g);
+        ctx.cleanShared(g, t.id); // classements et marchés propres au jeu
+        if (a.records) q('DELETE FROM records WHERE user_id = ? AND key LIKE ?').run(t.id, g + ':%');
+      }
+      log(uid, 'remise à zéro de jeu', t.name, games.map(g => C.GAMES[g] || g).join(', ') + (a.records ? ' (+ records)' : ''));
       return userDetail(t.id);
     }
     // ---- jeux et salons ----
