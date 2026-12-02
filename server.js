@@ -476,6 +476,10 @@ const adminCtx = {
       if (ch) sharedSave(k);
     }
   },
+  gameAdmin: id => GAMES[id]?.admin || null,
+  gameAdminList: () => Object.values(GAMES).filter(g => g.admin).sort((x, y) => (x.admin.saved ? 0 : 1) - (y.admin.saved ? 0 : 1) || x.name.localeCompare(y.name)).map(g => ({ id: g.id, name: g.name, icon: g.icon, saved: !!g.admin.saved, fields: g.admin.fields })),
+  liveFor(uid, gameId) { const out = []; for (const c of online.get(uid) || []) if (c.room?.gameId === gameId && c.room.state) out.push({ room: c.room, pid: c.id }); return out; },
+  persistNow(room, pid) { persist(room, pid); broadcastState(room); },
   broadcast(msg) { for (const c of clients) send(c.ws, msg); },
   gamesChanged() { const list = gameList(); for (const c of clients) send(c.ws, { t: 'games', games: list }); },
 };
