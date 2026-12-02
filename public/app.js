@@ -36,6 +36,7 @@ function showNotifs(list) {
   if (list.some(n => n.type === 'friend' || n.type === 'friendOk')) hub.loadFriends?.();
   for (const n of list) {
     if (n.type === 'result') toast(`🏁 <b>${esc(hub.games.find(g => g.id === n.game)?.name || '')}</b> : ${n.win ? 'Victoire ! ' : ''}${ORD(n.place)}/${n.total} · <b>+${n.xp} XP</b> · <b>+${n.coins} 🪙</b>${n.delta != null ? ` · cote ${n.delta >= 0 ? '+' : ''}${n.delta}` : ''}`, 'ok', true, 6000);
+    if (n.type === 'gameGift') toast(`🎁 Un administrateur vous a donné dans <b>${esc(n.game)}</b> : ${n.list.map(esc).join(', ')}`, 'gold', true, 8000);
     if (n.type === 'level') toast(`⭐ <b>Niveau ${n.level} !</b> +${n.coins} 🪙`, 'gold', true, 6000);
     if (n.type === 'achievement') toast(`🏆 Succès débloqué : <b>${n.icon} ${esc(n.name)}</b>${n.coins ? ` (+${n.coins} 🪙)` : ''}`, 'gold', true, 7000);
     if (n.type === 'challenge') toast(`✅ Défi réussi : <b>${esc(n.name)}</b> — récupérez la récompense dans votre profil !`, 'ok', true, 7000);
