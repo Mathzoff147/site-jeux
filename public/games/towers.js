@@ -14,7 +14,7 @@ css('td-css', `
 .td-sel h3 { margin:0 0 6px; } .td-sel .row { display:flex; justify-content:space-between; font-size:14px; padding:2px 0; }
 .td-sel .acts { display:flex; flex-direction:column; gap:6px; margin-top:10px; } .td-sel .seg { display:flex; gap:4px; flex-wrap:wrap; }
 .td-sel .seg button { flex:1; padding:5px; font-size:12px; }
-.td-banner { position:absolute; left:50%; top:30%; transform:translateX(-50%); font-family:'Space Grotesk'; font-size:46px; font-weight:700; text-shadow:0 4px 14px #000; animation: tdin .5s; pointer-events:none; }
+.td-banner { position:absolute; left:50%; top:30%; transform:translateX(-50%); font-family:'Figtree'; font-size:46px; font-weight:700; text-shadow:0 4px 14px #000; animation: tdin .5s; pointer-events:none; }
 @keyframes tdin { from { transform:translateX(-50%) scale(1.5); opacity:0; } }
 .td-team { position:absolute; left:12px; top:112px; display:flex; flex-direction:column; gap:4px; font-size:13px; }
 .td-team div { background:rgba(0,0,0,.5); padding:3px 10px; border-radius:8px; }

@@ -17,7 +17,7 @@ css('lg-css', `
 .lg-sky i { position:absolute; width:2px; height:2px; background:#fff; border-radius:50%; opacity:.7; animation: lgtw 3s infinite; } .day .lg-sky i { display:none; }
 @keyframes lgtw { 50% { opacity:.15; } }
 .lg-head { position:relative; z-index:2; text-align:center; padding:14px 10px 4px; }
-.lg-head h2 { margin:0; font-family:'Sora','Space Grotesk',sans-serif; font-size:28px; text-shadow:0 3px 12px #000a; }
+.lg-head h2 { margin:0; font-family:'Figtree','Figtree', sans-serif; font-size:28px; text-shadow:0 3px 12px #000a; }
 .lg-head .t { font-size:15px; color:#e5e7eb; text-shadow:0 2px 6px #000; } .lg-head .tm { font-weight:800; color:#fde68a; }
 .lg-ring { position:relative; flex:1; min-height:360px; }
 .lg-p { position:absolute; transform:translate(-50%,-50%); width:118px; text-align:center; cursor:pointer; transition: transform .2s; }
@@ -33,7 +33,7 @@ css('lg-css', `
 .lg-p .heart { position:absolute; top:-4px; left:8px; font-size:16px; }
 .lg-center { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(340px,46%); text-align:center; z-index:2; }
 .lg-card { border-radius:18px; padding:14px; background:rgba(10,8,22,.78); border:2px solid #a855f7; backdrop-filter:blur(8px); box-shadow:0 20px 50px #000a; }
-.lg-card .ic { font-size:46px; } .lg-card b { font-size:20px; font-family:'Sora',sans-serif; } .lg-card p { margin:6px 0 0; font-size:13px; color:#c4b5fd; }
+.lg-card .ic { font-size:46px; } .lg-card b { font-size:20px; font-family:'Figtree',sans-serif; } .lg-card p { margin:6px 0 0; font-size:13px; color:#c4b5fd; }
 .lg-card.loup { border-color:#ef4444; } .lg-card.loup p { color:#fca5a5; }
 .lg-act { margin-top:10px; padding:10px; border-radius:14px; background:rgba(0,0,0,.55); font-size:14px; } .lg-act .row { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:8px; }
 .lg-side { background:rgba(5,5,14,.82); border-left:1px solid rgba(255,255,255,.08); display:flex; flex-direction:column; min-height:0; padding:10px; gap:8px; }

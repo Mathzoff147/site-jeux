@@ -18,7 +18,7 @@ css('fq-css', `
 .fq-sk.nomp { border-color:#1d4ed8; filter:grayscale(.6); }
 .fq-quest { position:absolute; right:12px; top:270px; width:230px; font-size:13px; }
 .fq-quest h4 { margin:0 0 4px; color:#fde68a; font-size:13px; }
-.fq-zone { position:absolute; left:50%; top:90px; transform:translateX(-50%); font-family:'Space Grotesk'; font-size:30px; font-weight:700; color:#fde68a; text-shadow:0 3px 10px #000; pointer-events:none; animation: fqz 3.5s forwards; }
+.fq-zone { position:absolute; left:50%; top:90px; transform:translateX(-50%); font-family:'Figtree'; font-size:30px; font-weight:700; color:#fde68a; text-shadow:0 3px 10px #000; pointer-events:none; animation: fqz 3.5s forwards; }
 @keyframes fqz { 0% { opacity:0; transform:translateX(-50%) translateY(10px); } 15%,75% { opacity:1; transform:translateX(-50%); } 100% { opacity:0; } }
 .fq-mini { position:absolute; right:12px; top:60px; border-radius:12px; border:2px solid #78716c; }
 .fq-chat { position:absolute; left:12px; bottom:84px; width:330px; pointer-events:auto; }
@@ -129,7 +129,7 @@ function drawHero(g, h, t, chat) {
   D.text(g, `${h.name} · Nv ${h.lvl}`, h.x, h.y - 58, { size: 12, color: h.id === api.myId ? '#fde68a' : '#fff' });
   D.bar(g, h.x - 22, h.y - 50, 44, 5, h.hp / h.maxHp, '#22c55e');
   const c = chat.find(m => m.id === h.id);
-  if (c) { g.font = '600 13px Inter'; const w = Math.min(240, g.measureText(c.text).width + 18); g.globalAlpha = c.age > 6 ? Math.max(0, 1 - (c.age - 6) / 2) : 1; if (g.globalAlpha > 0) { D.rrect(g, h.x - w / 2, h.y - 92, w, 26, 10, 'rgba(255,255,255,.95)'); D.text(g, c.text.length > 32 ? c.text.slice(0, 31) + '…' : c.text, h.x, h.y - 79, { size: 13, color: '#111', stroke: false, weight: 600 }); } g.globalAlpha = 1; }
+  if (c) { g.font = '600 13px Figtree, sans-serif'; const w = Math.min(240, g.measureText(c.text).width + 18); g.globalAlpha = c.age > 6 ? Math.max(0, 1 - (c.age - 6) / 2) : 1; if (g.globalAlpha > 0) { D.rrect(g, h.x - w / 2, h.y - 92, w, 26, 10, 'rgba(255,255,255,.95)'); D.text(g, c.text.length > 32 ? c.text.slice(0, 31) + '…' : c.text, h.x, h.y - 79, { size: 13, color: '#111', stroke: false, weight: 600 }); } g.globalAlpha = 1; }
 }
 function drawMob(g, m, t) {
   const M = ST.monsters[m.t], r = M.r;

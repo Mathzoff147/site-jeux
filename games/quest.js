@@ -795,3 +795,28 @@ module.exports = {
       mats: MATS, recipes: RECIPES, sets: SETS, pets: PETS, furn: FURN, profs: PROFS, housePrice: HOUSE_PRICE };
   },
 };
+
+// ---------------- Bonus d'administration (panneau admin → Comptes) ----------------
+module.exports.admin = {
+  saved: true,
+  fields: [
+    { k: 'gold', label: '🪙 Or', type: 'num' }, { k: 'potions', label: '❤️ Potions de vie', type: 'num' }, { k: 'ethers', label: '💧 Éthers', type: 'num' },
+    { k: 'levels', label: '⬆️ Niveaux en plus', type: 'num' }, { k: 'mats', label: '🪨 Matériaux (de chaque sorte)', type: 'num' },
+    { k: 'items', label: '⚔️ Objets d’équipement', type: 'num' }, { k: 'rar', label: 'Rareté des objets', type: 'select', options: RARITY.map((r, i) => [i, r.n]) },
+    { k: 'mount', label: '🐴 Cheval', type: 'bool' }, { k: 'pets', label: '🐾 Tous les familiers', type: 'bool' }, { k: 'tps', label: '🌀 Tous les téléporteurs', type: 'bool' },
+  ],
+  noSave: 'Ce joueur n’a pas encore de héros : il doit d’abord en créer un dans Fantasy Quest.',
+  live(s, id) { return s.players?.find(h => h.id === id) || s.pending?.find(p => p.id === id)?.save || null; },
+  apply(h, v, s) {
+    const out = [], n = k => Math.max(0, Math.floor(+v[k] || 0)), isLive = h.maxHp != null;
+    for (const [k, l] of [['gold', '🪙 or'], ['potions', '❤️ potions'], ['ethers', '💧 éthers']]) if (n(k)) { h[k] = (h[k] || 0) + n(k); out.push(`+${n(k)} ${l}`); }
+    if (n('levels')) { const L = Math.min(200, n('levels')); for (let i = 0; i < L; i++) { if (isLive) levelUp(h, null, true); else h.lvl = (h.lvl || 1) + 1; } out.push(`+${L} niveaux`); }
+    if (n('mats')) { h.mats ||= {}; for (const k of Object.keys(MATS)) h.mats[k] = (h.mats[k] || 0) + n('mats'); out.push(`+${n('mats')} de chaque matériau`); }
+    if (n('items')) { h.inv ||= []; const sl = s?.nid != null ? s : { nid: Date.now() }; for (let i = 0; i < Math.min(30, n('items')); i++) h.inv.push(makeItem(sl, h.cls, h.lvl || 1, Math.min(4, +v.rar || 0))); out.push(`+${Math.min(30, n('items'))} objets ${RARITY[Math.min(4, +v.rar || 0)].n}`); }
+    if (v.mount) { h.hasMount = true; out.push('cheval'); }
+    if (v.pets) { h.pets = [...new Set([...(h.pets || []), ...Object.keys(PETS)])]; out.push('tous les familiers'); }
+    if (v.tps) { h.tps = STONES.map(t => t.id); out.push('tous les téléporteurs'); }
+    if (isLive) { recalc(h); h.hp = h.maxHp; h.mp = h.maxMp; }
+    return out;
+  },
+};

@@ -292,3 +292,15 @@ module.exports = {
   },
   staticData(s) { return { C, COLS, ROWS, W, H, path: s.path.pts, cells: [...s.path.cells], towers: TOWERS, enemies: ENEMIES, maps: Object.fromEntries(Object.entries(MAPS).map(([k, m]) => [k, { name: m.name, pts: m.pts.map(([x, y]) => ({ x: x * C + C / 2, y: y * C + C / 2 })), cells: [...buildPath(k).cells] }])) }; },
 };
+
+// ---------------- Bonus d'administration (en partie uniquement) ----------------
+module.exports.admin = {
+  fields: [{ k: 'money', label: '💰 Or', type: 'num' }, { k: 'lives', label: '❤️ Vies de la base', type: 'num' }],
+  live: (s, id) => { const p = s.players?.find(q => q.id === id); return p ? { p, s } : null; },
+  apply(o, v) {
+    const out = [], n = k => Math.max(0, Math.floor(+v[k] || 0));
+    if (n('money')) { o.p.money += n('money'); out.push(`+${n('money')} or`); }
+    if (n('lives')) { o.s.lives += n('lives'); o.s.maxLives = Math.max(o.s.maxLives || 0, o.s.lives); out.push(`+${n('lives')} vies`); }
+    return out;
+  },
+};

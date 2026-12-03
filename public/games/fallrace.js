@@ -6,9 +6,9 @@ import { shell, endScreen, sfx, esc, css, Stage, Input, InputSender, Interp, Par
 const WIDTH = 1000;
 css('fr-css', `
 .fr-hud .tl { position:absolute; left:14px; top:62px; } .fr-hud .tr { position:absolute; right:14px; top:62px; text-align:right; }
-.fr-big { position:absolute; left:50%; top:34%; transform:translate(-50%,-50%); font-family:'Space Grotesk'; font-weight:700; text-align:center; color:#fff; text-shadow:0 6px 0 #be185d, 0 10px 30px rgba(0,0,0,.4); pointer-events:none; animation: frin .45s; }
+.fr-big { position:absolute; left:50%; top:34%; transform:translate(-50%,-50%); font-family:'Figtree'; font-weight:700; text-align:center; color:#fff; text-shadow:0 6px 0 #be185d, 0 10px 30px rgba(0,0,0,.4); pointer-events:none; animation: frin .45s; }
 @keyframes frin { from { transform:translate(-50%,-50%) scale(2.2) rotate(-8deg); opacity:0; } }
-.fr-q { font-family:'Space Grotesk'; font-size:30px; font-weight:700; } .fr-prog { width:220px; height:10px; border-radius:5px; background:rgba(0,0,0,.4); overflow:hidden; margin-top:6px; } .fr-prog b { display:block; height:100%; background:linear-gradient(90deg,#f472b6,#facc15); }
+.fr-q { font-family:'Figtree'; font-size:30px; font-weight:700; } .fr-prog { width:220px; height:10px; border-radius:5px; background:rgba(0,0,0,.4); overflow:hidden; margin-top:6px; } .fr-prog b { display:block; height:100%; background:linear-gradient(90deg,#f472b6,#facc15); }
 .fr-res { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(30,10,40,.9); border-radius:22px; padding:20px 28px; min-width:320px; text-align:center; pointer-events:none; }
 .fr-res h2 { margin:0 0 10px; } .fr-res .l { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; max-width:480px; }
 .fr-res .l span { padding:4px 10px; border-radius:999px; font-weight:700; font-size:13px; }
@@ -34,8 +34,8 @@ function renderFloor() {
   g.fillStyle = '#9d174d'; g.fillRect(-14, top, 14, C.length + 400 - top); g.fillRect(WIDTH, top, 14, C.length + 400 - top);
   // ligne d'arrivée
   if (!C.survival) { for (let x = 0; x < WIDTH; x += 25) for (let k = 0; k < 3; k++) { g.fillStyle = ((x / 25 + k) % 2) ? '#111' : '#fff'; g.fillRect(x, C.finish - 25 + k * 25 - 40, 25, 25); }
-  g.font = '800 64px Space Grotesk'; g.textAlign = 'center'; g.fillStyle = '#be185d'; g.fillText('ARRIVÉE', WIDTH / 2, C.finish - 120); }
-  else { g.font = '800 54px Space Grotesk'; g.textAlign = 'center'; g.fillStyle = '#be185d'; g.fillText('🧊 SURVIE', WIDTH / 2, 90); }
+  g.font = '800 64px Figtree, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#be185d'; g.fillText('ARRIVÉE', WIDTH / 2, C.finish - 120); }
+  else { g.font = '800 54px Figtree, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#be185d'; g.fillText('🧊 SURVIE', WIDTH / 2, 90); }
   // trous (vide)
   for (const v of C.voids) { g.clearRect(v.x - 1, v.y, v.w + 2, v.h); }
   for (const b of C.belts) {

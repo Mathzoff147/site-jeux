@@ -41,8 +41,8 @@ css('cards-css', `
 .card { width:110px; height:160px; border-radius:14px; background:#fff; padding:6px; box-shadow:0 6px 16px rgba(0,0,0,.45); user-select:none; position:relative; }
 .card .in { position:absolute; inset:6px; border-radius:10px; background:var(--cc); overflow:hidden; display:grid; place-items:center; }
 .card .in::before { content:''; position:absolute; inset:14% 10%; border-radius:50%; background:rgba(255,255,255,.95); transform:rotate(-20deg) scaleY(1.05); clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%); }
-.card .big { position:relative; font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:46px; color:var(--cc); text-shadow: 2px 2px 0 rgba(0,0,0,.15); }
-.card .cn { position:absolute; font-weight:800; font-size:17px; color:#fff; text-shadow:1px 1px 0 rgba(0,0,0,.4); font-family:'Space Grotesk',sans-serif; }
+.card .big { position:relative; font-family:'Figtree', sans-serif; font-weight:800; font-size:46px; color:var(--cc); text-shadow: 2px 2px 0 rgba(0,0,0,.15); }
+.card .cn { position:absolute; font-weight:800; font-size:17px; color:#fff; text-shadow:1px 1px 0 rgba(0,0,0,.4); font-family:'Figtree', sans-serif; }
 .card .cn.tl { top:6px; left:8px; } .card .cn.br { bottom:6px; right:8px; transform:rotate(180deg); }
 .card.wild .in { background:conic-gradient(#ef4444 0 25%, #3b82f6 0 50%, #22c55e 0 75%, #facc15 0); }
 .card.wild .in::before { background:#111827; }

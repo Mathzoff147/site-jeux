@@ -7,6 +7,8 @@
 //    export default { mount(root, api), update(state), event(e), unmount() }
 //    api = { myId, room, settings, static, send, leave, backToLobby, isHost, chat, onChat, toast }
 // =====================================================================
+import { ico, iconify } from './icons.js';
+import { music, GAME_MOOD } from './lib/kit.js';
 import { renderPage, ART, avatarHTML, nameHTML } from './pages.js';
 import { Voice } from './voice.js';
 
@@ -35,16 +37,17 @@ const ORD = n => n === 1 ? '1er' : `${n}e`;
 function showNotifs(list) {
   if (list.some(n => n.type === 'friend' || n.type === 'friendOk')) hub.loadFriends?.();
   for (const n of list) {
-    if (n.type === 'result') toast(`🏁 <b>${esc(hub.games.find(g => g.id === n.game)?.name || '')}</b> : ${n.win ? 'Victoire ! ' : ''}${ORD(n.place)}/${n.total} · <b>+${n.xp} XP</b> · <b>+${n.coins} 🪙</b>${n.delta != null ? ` · cote ${n.delta >= 0 ? '+' : ''}${n.delta}` : ''}`, 'ok', true, 6000);
+    if (n.type === 'result') toast(`🏁 <b>${esc(hub.games.find(g => g.id === n.game)?.name || '')}</b> : ${n.win ? 'Victoire ' : ''}${ORD(n.place)}/${n.total} · <b>+${n.xp} XP</b> · <b>+${n.coins} 🪙</b>${n.delta != null ? ` · cote ${n.delta >= 0 ? '+' : ''}${n.delta}` : ''}`, 'ok', true, 6000);
+    if (n.type === 'gameGift') toast(`🎁 Un administrateur vous a donné dans <b>${esc(n.game)}</b> : ${n.list.map(esc).join(', ')}`, 'gold', true, 8000);
     if (n.type === 'level') toast(`⭐ <b>Niveau ${n.level} !</b> +${n.coins} 🪙`, 'gold', true, 6000);
     if (n.type === 'achievement') toast(`🏆 Succès débloqué : <b>${n.icon} ${esc(n.name)}</b>${n.coins ? ` (+${n.coins} 🪙)` : ''}`, 'gold', true, 7000);
-    if (n.type === 'challenge') toast(`✅ Défi réussi : <b>${esc(n.name)}</b> — récupérez la récompense dans votre profil !`, 'ok', true, 7000);
-    if (n.type === 'record') toast(`📈 Nouveau record ! <b>${esc(n.label)}</b> : ${esc(n.value)}`, 'gold', true, 7000);
+    if (n.type === 'challenge') toast(`✅ Défi réussi : <b>${esc(n.name)}</b> — récupérez la récompense dans votre profil`, 'ok', true, 7000);
+    if (n.type === 'record') toast(`📈 Nouveau record <b>${esc(n.label)}</b> : ${esc(n.value)}`, 'gold', true, 7000);
     if (n.type === 'friend') toast(`👋 <b>${esc(n.name)}</b> vous demande en ami <button class="btn primary small" data-go="#/amis">Voir</button>`, '', true, 9000);
-    if (n.type === 'friendOk') toast(`🤝 <b>${esc(n.name)}</b> est maintenant votre ami !`, 'ok', true);
+    if (n.type === 'friendOk') toast(`🤝 <b>${esc(n.name)}</b> est maintenant votre ami`, 'ok', true);
     if (n.type === 'gift') toast(`🎁 Cadeau de l’administration : ${[n.coins ? `+${n.coins} 🪙` : '', n.xp ? `+${n.xp} XP` : '', n.item ? esc(n.item) : ''].filter(Boolean).join(' · ')}`, 'gold', true, 8000);
     if (n.type === 'muted') toast(`🔇 Vous êtes en sourdine jusqu’à ${new Date(n.until).toLocaleTimeString('fr-FR')}`, 'err', true, 8000);
-    if (n.type === 'passTier') toast(`🎟️ Passe de saison : <b>palier ${n.tier}</b> atteint ! <button class="btn gold small" data-go="#/passe">Récupérer</button>`, 'gold', true, 8000);
+    if (n.type === 'passTier') toast(`🎟️ Passe de saison : <b>palier ${n.tier}</b> atteint <button class="btn gold small" data-go="#/passe">Récupérer</button>`, 'gold', true, 8000);
     if (n.type === 'season') toast(`🏅 Nouvelle saison ! Récompense du rang <b>${esc(n.rank)}</b> : +${n.coins} 🪙`, 'gold', true, 9000);
   }
   document.querySelectorAll('#toasts [data-go]').forEach(b => { b.onclick = () => { location.hash = b.dataset.go; }; });
@@ -79,7 +82,7 @@ function setMe(u) {
   const box = $('#profileBtn');
   $('#loginBtn').classList.toggle('hidden', !!u || !!guestName);
   $('#coins').classList.toggle('hidden', !u);
-  $('#adminLink').classList.toggle('hidden', !(u && (u.role === 'admin' || u.role === 'mod')));
+  for (const id of ['#adminLink', '#adminLink2']) $(id).classList.toggle('hidden', !(u && (u.role === 'admin' || u.role === 'mod')));
   if (u) { $('#coins b').textContent = u.coins; $('#myName').innerHTML = `${esc(u.name)} <small>Nv ${u.level}</small>`; $('#myAvatar').innerHTML = avatarHTML(u, 30); box.classList.remove('hidden'); }
   else if (guestName) { $('#myName').innerHTML = `${esc(guestName)} <small>invité</small>`; $('#myAvatar').innerHTML = avatarHTML({ name: guestName }, 30); box.classList.remove('hidden'); }
   else box.classList.add('hidden');
@@ -97,7 +100,7 @@ function openAuth(mode = 'login', then) {
   $('#authPass').required = mode !== 'guest';
   $('#authPass').autocomplete = mode === 'register' ? 'new-password' : 'current-password';
   $('#authSubmit').textContent = { login: 'Se connecter', register: 'Créer mon compte', guest: 'Jouer en invité' }[mode];
-  $('#authHelp').textContent = { login: 'Retrouvez votre progression, vos amis et vos pièces.', register: 'Gratuit : sauvegardez vos records, gagnez de l’XP, des pièces et des succès !', guest: 'Jouez tout de suite. Votre progression ne sera pas sauvegardée.' }[mode];
+  $('#authHelp').textContent = { login: 'Retrouvez votre progression, vos amis et vos pièces.', register: 'Gratuit : sauvegardez vos records, gagnez de l’XP, des pièces et des succès', guest: 'Jouez tout de suite. Votre progression ne sera pas sauvegardée.' }[mode];
   $('#authErr').textContent = '';
   if (!d.open) d.showModal();
   if (!$('#authName').value) $('#authName').value = guestName;
@@ -167,7 +170,7 @@ function connect() {
       }
       case 'dm': hub.emit('dm', m); if (!(hub.page === 'amis' && hub.openChat === m.msg.from)) { hub.unread++; badge(); toast(`💬 <b>${esc(m.name)}</b> : ${esc(m.msg.text)}`, '', true, 5000); notify(`💬 ${m.name}`, m.msg.text, () => { location.hash = '#/amis'; }); } break;
       case 'clan': hub.emit('clan', m.msg); break;
-      case 'presence': hub.emit('presence', m); if (hub.friends) { const f = hub.friends.friends.find(x => x.id === m.id); if (f) { if (m.on && !f.online) notify(`🟢 ${f.name} est en ligne`, 'Invitez-le à jouer !', () => { location.hash = '#/amis'; }); f.online = m.on; renderInviteList(); } } break;
+      case 'presence': hub.emit('presence', m); if (hub.friends) { const f = hub.friends.friends.find(x => x.id === m.id); if (f) { if (m.on && !f.online) notify(`🟢 ${f.name} est en ligne`, 'Invitez-le à jouer', () => { location.hash = '#/amis'; }); f.online = m.on; renderInviteList(); } } break;
       case 'voice': voice.onSignal(m); break;
       case 'games': hub.games = m.games; if (hub.page === 'jeux' || hub.page === 'accueil' || hub.page === 'admin') route(); break;
       case 'announce': {
@@ -188,7 +191,8 @@ hub.badge = badge;
 function route() {
   const [, page = '', param = ''] = location.hash.split('/');
   hub.page = page || 'accueil';
-  document.querySelectorAll('#links a').forEach(a => a.classList.toggle('on', a.dataset.page === hub.page || (hub.page === 'profil' && false)));
+  document.querySelectorAll('#links a, #tabbar a, #morebox a').forEach(a => a.classList.toggle('on', a.dataset.page === hub.page));
+  $('#moreTab').classList.toggle('on', !!document.querySelector('#morebox a.on'));
   document.body.classList.remove('menu-open');
   if (game) return; // en jeu : on ne quitte pas l'écran de jeu
   show('pages');
@@ -197,6 +201,9 @@ function route() {
 }
 window.addEventListener('hashchange', route);
 $('#burger').onclick = () => document.body.classList.toggle('menu-open');
+$('#moreTab').onclick = e => { e.preventDefault(); document.body.classList.toggle('menu-open'); };
+document.querySelectorAll('[data-ico]').forEach(a => a.insertAdjacentHTML('afterbegin', ico(a.dataset.ico, 18)));
+iconify();
 $('#roombarBack').onclick = () => { if (hub.room) { show('lobby'); renderLobby(true); } };
 
 // Notifications du navigateur (seulement quand l'onglet est caché)
@@ -267,8 +274,8 @@ function renderLobby(full) {
   if (full) scrollTo(0, 0);
   if (full || $('#lobbyBanner').dataset.g !== r.game) { $('#lobbyBanner').dataset.g = r.game; $('#lobbyBanner').style.setProperty('--c', g.color); $('#lobbyArt').innerHTML = ART(r.game, g.color); }
   $('#lobbyGame').textContent = `${g.icon} ${r.gameName}`;
-  $('#lobbyCode').textContent = r.code;
-  $('#rules').innerHTML = g.rules || '<p class="muted">Amusez-vous bien !</p>';
+  $('#lobbyCode').innerHTML = [...r.code].map(c => `<i>${esc(c)}</i>`).join('');
+  $('#rules').innerHTML = g.rules || '<p class="muted">Amusez-vous bien</p>';
   $('#playerCount').textContent = `${r.players.length}/${r.max}`;
   const slots = Math.max(0, Math.min(r.max, Math.max(r.min, 4)) - r.players.length);
   $('#lobbyPlayers').innerHTML = r.players.map(p => `
@@ -293,8 +300,8 @@ function renderLobby(full) {
   start.classList.toggle('hidden', !host);
   start.disabled = !enough;
   const msg = $('#lobbyInfo'); msg.className = '';
-  if (host && !enough) { msg.textContent = `Il faut au moins ${r.min} joueurs. Invitez vos amis !`; msg.className = 'waiting'; }
-  else if (host) msg.textContent = 'Réglez les paramètres puis lancez la partie !';
+  if (host && !enough) { msg.textContent = `Il faut au moins ${r.min} joueurs. Invitez vos amis`; msg.className = 'waiting'; }
+  else if (host) msg.textContent = 'Réglez les paramètres puis lancez la partie';
   else { msg.textContent = `En attente que ${r.players.find(p => p.id === r.host)?.name || "l'hôte"} lance la partie`; msg.className = 'waiting'; }
   renderInviteList(); voice.render();
 }
@@ -303,7 +310,7 @@ function renderInviteList() {
   const box = $('#inviteList'); if (!box) return;
   if (!hub.me) { box.innerHTML = `<p class="muted">Connectez-vous pour inviter vos amis.</p><button class="btn ghost small" data-login>Se connecter</button>`; box.querySelector('[data-login]').onclick = () => openAuth('login'); return; }
   const fr = (hub.friends?.friends || []).filter(f => f.online && !hub.room?.players.some(p => p.uid === f.id));
-  box.innerHTML = fr.length ? fr.map(f => `<div class="mini-row">${avatarHTML(f, 28)}<span>${esc(f.name)}</span><button class="btn primary small" data-inv="${f.id}">Inviter</button></div>`).join('') : '<p class="muted">Aucun ami en ligne pour le moment. Partagez le lien du salon !</p>';
+  box.innerHTML = fr.length ? fr.map(f => `<div class="mini-row">${avatarHTML(f, 28)}<span>${esc(f.name)}</span><button class="btn primary small" data-inv="${f.id}">Inviter</button></div>`).join('') : '<p class="muted">Aucun ami en ligne pour le moment. Partagez le lien du salon</p>';
   box.querySelectorAll('[data-inv]').forEach(b => { b.onclick = async () => { try { await callApi('invite', { to: +b.dataset.inv }); b.textContent = 'Envoyé ✔'; b.disabled = true; } catch (e) { toast(e.message, 'err'); } }; });
 }
 
@@ -391,13 +398,16 @@ async function startGame(m) {
     myId: hub.myId, room: hub.room, settings: { ...(hub.room.settings || {}) }, static: m.static,
     send: a => sendRaw({ t: 'action', a }), leave: () => sendRaw({ t: 'leave' }), backToLobby: () => sendRaw({ t: 'lobby' }),
     isHost: () => hub.room?.host === hub.myId, chat: text => sendRaw({ t: 'chat', text }), onChat: h => chatHandlers.push(h), toast,
+    rules: hub.games.find(x => x.id === m.game)?.rules || '',
   });
+  music.start(GAME_MOOD[m.game]);
   if (pendingState) { game.update(pendingState); pendingState = null; }
   voiceFab();
 }
 function unmountGame() {
   if (!game) return;
   try { game.unmount(); } catch (e) { console.error(e); }
+  music.stop();
   game = null; pendingState = null; chatHandlers = []; $('#game').innerHTML = '';
   document.body.classList.remove('in-game'); voiceFab();
 }

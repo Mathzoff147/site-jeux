@@ -293,3 +293,10 @@ module.exports = {
   },
   _test: { best, eval5 },
 };
+
+// ---------------- Bonus d'administration (en partie uniquement) ----------------
+module.exports.admin = {
+  fields: [{ k: 'chips', label: '🪙 Jetons', type: 'num' }],
+  live: (s, id) => s.players?.find(p => p.id === id) || null,
+  apply(p, v) { const n = Math.max(0, Math.floor(+v.chips || 0)); if (!n) return []; p.chips += n; return [`+${n} jetons`]; },
+};

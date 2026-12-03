@@ -5,6 +5,7 @@
 //  - 2D temps réel : canvas, caméra, entrées (clavier/souris/tactile),
 //    interpolation, particules, textes flottants
 // =====================================================================
+import { ico } from '../icons.js';
 export const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -17,21 +18,30 @@ export const avatar = (name, color, size = 32) => `<span class="avatar" style="d
 export function shell(root, api, { title, icon = '🎮', overlay = false } = {}) {
   const el = h(`<div class="gk-shell ${overlay ? 'overlay' : ''}">
     <header class="gk-top">
-      <div class="gk-title">${icon} <b>${esc(title)}</b></div>
+      <div class="gk-title"><b>${esc(title)}</b></div>
       <div class="gk-bar"></div>
       <div class="gk-actions">
-        <button class="gk-btn ghost" data-sound title="Son">🔊</button>
-        ${api.isHost() ? '<button class="gk-btn ghost" data-lobby title="Revenir au salon pour changer les paramètres">⟲ Salon</button>' : ''}
-        <button class="gk-btn ghost" data-quit>Quitter</button>
+        ${api.rules ? `<button class="gk-btn ghost gk-ib" data-help title="Comment jouer" aria-label="Comment jouer">${ico('help', 18)}</button>` : ''}
+        <button class="gk-btn ghost gk-ib" data-music title="Musique" aria-label="Musique"></button>
+        <button class="gk-btn ghost gk-ib" data-sound title="Bruitages" aria-label="Bruitages"></button>
+        ${document.fullscreenEnabled ? `<button class="gk-btn ghost gk-ib gk-fs" data-fs title="Plein écran" aria-label="Plein écran">${ico('expand', 18)}</button>` : ''}
+        ${api.isHost() ? `<button class="gk-btn ghost" data-lobby title="Revenir au salon pour changer les paramètres">${ico('arrowLeft')}<span class="gk-lbl">Salon</span></button>` : ''}
+        <button class="gk-btn ghost" data-quit>${ico('logout')}<span class="gk-lbl">Quitter</span></button>
       </div>
     </header>
     <div class="gk-main"></div></div>`);
   root.appendChild(el);
   el.querySelector('[data-quit]').onclick = () => { if (confirm('Quitter la partie ?')) api.leave(); };
   el.querySelector('[data-lobby]')?.addEventListener('click', () => { if (confirm('Arrêter la partie et revenir au salon ?')) api.backToLobby(); });
-  const sb = el.querySelector('[data-sound]');
-  const upd = () => { sb.textContent = sfx.muted ? '🔇' : '🔊'; };
+  el.querySelector('[data-help]')?.addEventListener('click', () => {
+    const m = h(`<div class="gk-end gk-help"><div class="gk-end-box"><h1>Comment jouer</h1><div class="gk-rules">${api.rules}</div><div class="gk-end-actions"><button class="gk-btn primary" data-ok>Compris</button></div></div></div>`);
+    m.onclick = e => { if (e.target === m || e.target.closest('[data-ok]')) m.remove(); }; el.appendChild(m);
+  });
+  el.querySelector('[data-fs]')?.addEventListener('click', () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); });
+  const sb = el.querySelector('[data-sound]'), mb = el.querySelector('[data-music]');
+  const upd = () => { sb.innerHTML = ico(sfx.muted ? 'volumeOff' : 'volume', 18); mb.innerHTML = ico(music.on ? 'music' : 'musicOff', 18); };
   sb.onclick = () => { sfx.muted = !sfx.muted; localStorage.setItem('mute', sfx.muted ? '1' : ''); upd(); };
+  mb.onclick = () => { music.toggle(); upd(); };
   upd();
   return { el, main: el.querySelector('.gk-main'), bar: el.querySelector('.gk-bar') };
 }
@@ -39,19 +49,31 @@ export function shell(root, api, { title, icon = '🎮', overlay = false } = {})
 // Écran de fin : rows = [{ name, color, value, me }]
 export function endScreen(root, api, { title, sub = '', rows = [], valueLabel = 'Score' }) {
   root.querySelector('.gk-end')?.remove();
+  const pod = rows.slice(0, 3), order = [1, 0, 2].filter(i => pod[i]);
   const el = h(`<div class="gk-end"><div class="gk-end-box">
     <h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}
-    ${rows.length ? `<table><tr><th>#</th><th>Joueur</th><th>${esc(valueLabel)}</th></tr>${rows.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${avatar(r.name, r.color, 24)} ${esc(r.name)}</td><td>${esc(r.value)}</td></tr>`).join('')}</table>` : ''}
+    ${pod.length > 1 ? `<div class="gk-podium">${order.map(i => `<div class="gk-pod p${i + 1} ${pod[i].me ? 'me' : ''}" style="--d:${(2 - i) * 120}ms">${avatar(pod[i].name, pod[i].color, i ? 36 : 48)}<b>${esc(pod[i].name)}</b><small>${esc(pod[i].value)}</small><i>${i + 1}</i></div>`).join('')}</div>` : ''}
+    ${rows.length ? `<table><tr><th>#</th><th>Joueur</th><th>${esc(valueLabel)}</th></tr>${rows.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td>${i + 1}</td><td>${avatar(r.name, r.color, 24)} ${esc(r.name)}</td><td>${esc(r.value)}</td></tr>`).join('')}</table>` : ''}
     <div class="gk-end-actions">
-      ${api.isHost() ? '<button class="gk-btn primary" data-again>🔁 Rejouer</button>' : '<p class="gk-muted">L’hôte peut relancer une partie.</p>'}
-      <button class="gk-btn ghost" data-see>👁 Voir le plateau</button><button class="gk-btn ghost" data-quit>Quitter</button>
+      ${api.isHost() ? `<button class="gk-btn primary" data-again>${ico('refresh')} Rejouer</button>` : '<p class="gk-muted">L’hôte peut relancer une partie</p>'}
+      <button class="gk-btn ghost" data-see>${ico('eye')} Voir le plateau</button><button class="gk-btn ghost" data-quit>Quitter</button>
     </div></div></div>`);
+  if (rows[0]?.me || (!rows.length)) confetti(el);
   el.querySelector('[data-see]').onclick = () => el.remove();
   el.querySelector('[data-again]')?.addEventListener('click', () => api.backToLobby());
   el.querySelector('[data-quit]').onclick = () => api.leave();
   root.appendChild(el);
-  sfx.play('win');
+  sfx.play(rows.length && !rows[0].me ? 'good' : 'win');
   return el;
+}
+// Confettis (DOM, courts, sans boucle infinie)
+function confetti(el) {
+  const cols = ['#e0a84a', '#efe9de', '#4cc38a', '#e5484d', '#60a5fa'];
+  for (let i = 0; i < 60; i++) {
+    const c = document.createElement('i'); c.className = 'gk-conf';
+    c.style.cssText = `left:${Math.random() * 100}%;background:${cols[i % cols.length]};animation-delay:${Math.random() * 0.4}s;animation-duration:${1.6 + Math.random() * 1.4}s;--x:${(Math.random() - 0.5) * 160}px;--r:${Math.random() * 720}deg`;
+    el.appendChild(c);
+  }
 }
 
 // Panneau de discussion réutilisable
@@ -130,6 +152,60 @@ export const sfx = {
   },
 };
 
+// ---------------- Musique générative (une ambiance par jeu) ----------------
+// Chaque mesure : un accord de la progression, basse sur les temps, nappe douce,
+// mélodie tirée au hasard dans la gamme (jamais deux fois la même boucle).
+const MOODS = {
+  casino:    { bpm: 92,  root: 50, scale: [0, 2, 3, 5, 7, 9, 10], prog: [0, 3, 4, 0], lead: 'triangle', swing: 0.2, drums: 'brush', dens: 0.45 },
+  cards:     { bpm: 108, root: 55, scale: [0, 2, 4, 7, 9], prog: [0, 5, 3, 4], lead: 'square', swing: 0.1, drums: 'light', dens: 0.5 },
+  action:    { bpm: 128, root: 45, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 3, 6], lead: 'sawtooth', swing: 0, drums: 'drive', dens: 0.55 },
+  tension:   { bpm: 76,  root: 43, scale: [0, 1, 3, 5, 7, 8, 10], prog: [0, 1, 0, 6], lead: 'sine', swing: 0, drums: 'pulse', dens: 0.25 },
+  adventure: { bpm: 100, root: 50, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 4, 5, 3], lead: 'triangle', swing: 0, drums: 'march', dens: 0.5 },
+  calm:      { bpm: 72,  root: 52, scale: [0, 2, 4, 7, 9, 11], prog: [0, 5, 3, 4], lead: 'sine', swing: 0, drums: null, dens: 0.3 },
+  party:     { bpm: 116, root: 53, scale: [0, 2, 4, 5, 7, 9], prog: [0, 4, 5, 3], lead: 'square', swing: 0.12, drums: 'light', dens: 0.55 },
+  mystic:    { bpm: 84,  root: 48, scale: [0, 2, 3, 5, 7, 8, 11], prog: [0, 5, 3, 4], lead: 'triangle', swing: 0, drums: 'pulse', dens: 0.35 },
+};
+export const GAME_MOOD = { poker: 'casino', blackjack: 'casino', cards: 'cards', empire: 'cards', arena: 'action', tactical: 'action', royale: 'action', fallrace: 'party',
+  zombie: 'tension', loupgarou: 'tension', quest: 'adventure', towers: 'adventure', chess: 'calm', mine: 'calm', impostor: 'party', draw: 'party', tcg: 'mystic' };
+export const music = {
+  on: localStorage.getItem('music') !== '0', mood: null, timer: null, out: null,
+  start(mood) {
+    this.mood = mood; this.stopLoop(); if (!this.on || !MOODS[mood]) return;
+    const a = sfx.init(); if (!a) return;
+    const M = MOODS[mood], beat = 60 / M.bpm, step = beat / 2, hz = n => 440 * Math.pow(2, (n - 69) / 12);
+    const out = this.out = a.createGain(); out.gain.value = 0; out.gain.linearRampToValueAtTime(0.32, a.currentTime + 2); out.connect(a.destination);
+    const note = (f, t, dur, type, g0, lpf = 2400) => { const o = a.createOscillator(), g = a.createGain(), fl = a.createBiquadFilter(); o.type = type; o.frequency.value = f; fl.frequency.value = lpf;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(g0, t + Math.min(0.04, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(fl).connect(g).connect(out); o.start(t); o.stop(t + dur + 0.05); };
+    const hit = (t, freq, g0, dur, type = 'highpass') => { const n = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); n.buffer = sfx.noise; f.type = type; f.frequency.value = freq;
+      g.gain.setValueAtTime(g0, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); n.connect(f).connect(g).connect(out); n.start(t); n.stop(t + dur + 0.02); };
+    const kick = t => { const o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.18); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22); o.connect(g).connect(out); o.start(t); o.stop(t + 0.25); };
+    const sc = k => { const o = Math.floor(k / M.scale.length); return M.root + 12 * o + M.scale[((k % M.scale.length) + M.scale.length) % M.scale.length]; };
+    let t0 = a.currentTime + 0.1, i = 0, mel = 7;
+    const tick = () => {
+      while (t0 < a.currentTime + 0.25) {
+        const bar = Math.floor(i / 8), pos = i % 8, deg = M.prog[bar % M.prog.length], t = t0 + (pos % 2 ? step * M.swing : 0);
+        if (pos === 0) { for (const k of [0, 2, 4]) note(hz(sc(deg + k) + 12), t, beat * 4, 'sine', 0.035, 1200); }
+        if (pos % 4 === 0) note(hz(sc(deg) - 12), t, beat * 1.6, 'triangle', 0.16, 600);
+        if (pos === 6 && M.drums !== null) note(hz(sc(deg + 4) - 12), t, beat * 0.8, 'triangle', 0.1, 600);
+        if (Math.random() < M.dens) { mel = Math.max(4, Math.min(13, mel + [-2, -1, -1, 1, 1, 2, 0][Math.floor(Math.random() * 7)])); if (pos === 0) mel = deg + 7;
+          note(hz(sc(mel) + 12), t, step * (Math.random() < 0.3 ? 3 : 1.6), M.lead, M.lead === 'sine' ? 0.07 : M.lead === 'sawtooth' ? 0.03 : 0.05, M.lead === 'sawtooth' ? 1800 : 2600); }
+        const d = M.drums;
+        if (d === 'drive') { if (pos % 2 === 0) kick(t); hit(t, 7000, pos % 2 ? 0.08 : 0.04, 0.05); if (pos === 2 || pos === 6) hit(t, 1800, 0.14, 0.12, 'bandpass'); }
+        else if (d === 'light') { if (pos === 0 || pos === 4) kick(t); if (pos % 2) hit(t, 8000, 0.05, 0.04); }
+        else if (d === 'brush') { hit(t, 4000, pos % 2 ? 0.05 : 0.025, 0.12, 'bandpass'); if (pos === 0) kick(t); }
+        else if (d === 'pulse') { if (pos === 0) kick(t); if (pos === 4) hit(t, 900, 0.05, 0.3, 'bandpass'); }
+        else if (d === 'march') { if (pos === 0 || pos === 4) kick(t); if (pos === 2 || pos === 6 || pos === 7) hit(t, 2200, 0.07, 0.08, 'bandpass'); }
+        i++; t0 += step;
+      }
+    };
+    tick(); this.timer = setInterval(tick, 60);
+    if (a.state === 'suspended') { const go = () => { a.resume(); removeEventListener('pointerdown', go); removeEventListener('keydown', go); }; addEventListener('pointerdown', go); addEventListener('keydown', go); }
+  },
+  stopLoop() { clearInterval(this.timer); this.timer = null; const o = this.out; if (o && sfx.ctx) { o.gain.setTargetAtTime(0, sfx.ctx.currentTime, 0.3); setTimeout(() => o.disconnect(), 1500); } this.out = null; },
+  stop() { this.stopLoop(); this.mood = null; },
+  toggle() { this.on = !this.on; localStorage.setItem('music', this.on ? '1' : '0'); if (this.on && this.mood) this.start(this.mood); else this.stopLoop(); },
+};
+
 // =====================================================================
 //  2D temps réel
 // =====================================================================
@@ -161,15 +237,18 @@ export class Stage {
     const g = this.g;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     g.fillStyle = this.bg; g.fillRect(0, 0, this.w, this.h);
-    this.cam.shake *= Math.pow(0.001, dt);
-    const sx = (Math.random() - 0.5) * this.cam.shake, sy = (Math.random() - 0.5) * this.cam.shake;
+    // tremblement « trauma » : l'amplitude suit le carré du trauma, bruit continu (pas de saccades)
+    this.cam.shake = Math.max(0, this.cam.shake - dt * 2.2);
+    const k = this.cam.shake * this.cam.shake * 18, tt = performance.now() / 1000;
+    const sx = k * Math.sin(tt * 41.3) * Math.cos(tt * 13.7), sy = k * Math.sin(tt * 37.1 + 1.3) * Math.cos(tt * 17.9);
     g.translate(this.w / 2 + sx, this.h / 2 + sy); g.scale(this.cam.zoom, this.cam.zoom); g.translate(-this.cam.x, -this.cam.y);
   }
   screen() { this.g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); }
   toWorld(sx, sy) { return { x: (sx - this.w / 2) / this.cam.zoom + this.cam.x, y: (sy - this.h / 2) / this.cam.zoom + this.cam.y }; }
   toScreen(x, y) { return { x: (x - this.cam.x) * this.cam.zoom + this.w / 2, y: (y - this.cam.y) * this.cam.zoom + this.h / 2 }; }
   view() { const hw = this.w / 2 / this.cam.zoom, hh = this.h / 2 / this.cam.zoom; return { x0: this.cam.x - hw, y0: this.cam.y - hh, x1: this.cam.x + hw, y1: this.cam.y + hh }; }
-  shake(v) { this.cam.shake = Math.max(this.cam.shake, v); }
+  // v en pixels (ancienne API) → trauma 0..1 ; les gros chocs ajoutent une micro-pause et une vibration
+  shake(v) { const tr = clamp(v / 22, 0, 1); this.cam.shake = clamp(this.cam.shake + tr * 0.6, 0, 1); if (tr > 0.45) { hitstop(Math.min(90, tr * 80)); navigator.vibrate?.(Math.round(tr * 40)); } }
   destroy() { this.ro.disconnect(); this.canvas.remove(); }
 }
 
@@ -198,7 +277,7 @@ export class Input {
     if (touch && matchMedia('(pointer: coarse)').matches) this.addTouch(stage.canvas.parentElement, on);
   }
   addTouch(parent, on) {
-    const pad = h(`<div class="gk-touch"><div class="gk-joy"><i></i></div><div class="gk-fire">🎯</div></div>`);
+    const pad = h(`<div class="gk-touch"><div class="gk-joy"><i></i></div><div class="gk-fire"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></div></div>`);
     parent.appendChild(pad); this.pad = pad;
     const joy = pad.querySelector('.gk-joy'), knob = joy.querySelector('i'), fire = pad.querySelector('.gk-fire');
     let jid = null, fid = null, c0;
@@ -311,13 +390,14 @@ export class Particles {
 // Textes flottants (dégâts, argent…)
 export class Floaters {
   constructor() { this.list = []; }
-  add(x, y, text, color = '#fff', size = 16) { this.list.push({ x, y, text, color, size, life: 1 }); }
-  update(dt) { for (let i = this.list.length - 1; i >= 0; i--) { const f = this.list[i]; f.life -= dt; f.y -= 40 * dt; if (f.life <= 0) this.list.splice(i, 1); } }
+  add(x, y, text, color = '#fff', size = 16) { this.list.push({ x, y, text, color, size, life: 1, vy: -110, vx: (Math.random() - 0.5) * 40 }); }
+  update(dt) { for (let i = this.list.length - 1; i >= 0; i--) { const f = this.list[i]; f.life -= dt; f.vy += 220 * dt; f.y += f.vy * dt; f.x += f.vx * dt; if (f.life <= 0) this.list.splice(i, 1); } }
   draw(g) {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const f of this.list) {
       g.globalAlpha = Math.min(1, f.life * 2);
-      g.font = `800 ${f.size}px Inter, sans-serif`;
+      const age = 1 - f.life, pop = age < 0.12 ? 0.6 + age / 0.12 * 0.65 : age < 0.25 ? 1.25 - (age - 0.12) / 0.13 * 0.25 : 1;
+      g.font = `700 ${Math.round(f.size * pop)}px Figtree, sans-serif`;
       g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText(f.text, f.x, f.y);
       g.fillStyle = f.color; g.fillText(f.text, f.x, f.y);
     }
@@ -325,10 +405,13 @@ export class Floaters {
   }
 }
 
+// Micro-pause (« hit-stop ») : les animations locales se figent quelques ms sur un gros impact
+let stopUntil = 0;
+export function hitstop(ms) { stopUntil = Math.max(stopUntil, performance.now() + ms); }
 // Boucle d'animation
 export function loop(fn) {
   let raf, last = performance.now(), alive = true;
-  const step = now => { if (!alive) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; try { fn(dt, now); } catch (e) { console.error(e); } raf = requestAnimationFrame(step); };
+  const step = now => { if (!alive) return; let dt = Math.min(0.05, (now - last) / 1000); last = now; if (now < stopUntil) dt *= 0.08; try { fn(dt, now); } catch (e) { console.error(e); } raf = requestAnimationFrame(step); };
   raf = requestAnimationFrame(step);
   return () => { alive = false; cancelAnimationFrame(raf); };
 }
@@ -338,7 +421,7 @@ export const D = {
   circle(g, x, y, r, fill, stroke, lw = 2) { g.beginPath(); g.arc(x, y, r, 0, 6.283); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); } },
   rrect(g, x, y, w, h, r, fill, stroke, lw = 2) { g.beginPath(); g.roundRect(x, y, w, h, r); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); } },
   bar(g, x, y, w, h, k, color, bg = 'rgba(0,0,0,.55)') { D.rrect(g, x, y, w, h, h / 2, bg); if (k > 0) D.rrect(g, x, y, w * clamp(k, 0, 1), h, h / 2, color); },
-  text(g, t, x, y, { size = 14, color = '#fff', align = 'center', weight = 700, stroke = true, base = 'middle', font = 'Inter' } = {}) {
+  text(g, t, x, y, { size = 14, color = '#fff', align = 'center', weight = 700, stroke = true, base = 'middle', font = 'Figtree' } = {}) {
     g.font = `${weight} ${size}px ${font}, sans-serif`; g.textAlign = align; g.textBaseline = base;
     if (stroke) { g.lineWidth = Math.max(2, size / 5); g.strokeStyle = 'rgba(0,0,0,.65)'; g.lineJoin = 'round'; g.strokeText(t, x, y); }
     g.fillStyle = color; g.fillText(t, x, y);

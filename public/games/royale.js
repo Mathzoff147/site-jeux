@@ -11,7 +11,7 @@ css('br-css', `
 .br-hud .feed { position:absolute; right:14px; top:62px; display:flex; flex-direction:column; gap:4px; align-items:flex-end; }
 .br-hud .feed div { background:rgba(0,0,0,.6); padding:4px 10px; border-radius:8px; font-size:13px; animation: brin .2s; }
 @keyframes brin { from { transform: translateX(20px); opacity:0; } }
-.br-big { font-family:'Space Grotesk'; font-size:30px; font-weight:700; }
+.br-big { font-family:'Figtree'; font-size:30px; font-weight:700; }
 .br-hud .bl { position:absolute; left:14px; bottom:14px; width:280px; }
 .br-hud .br { position:absolute; right:14px; bottom:14px; text-align:right; }
 .br-bar { height:16px; border-radius:8px; background:rgba(0,0,0,.6); overflow:hidden; margin-top:6px; position:relative; border:1px solid rgba(255,255,255,.15); }
@@ -19,10 +19,10 @@ css('br-css', `
 .br-slots { display:flex; gap:8px; justify-content:flex-end; }
 .br-slot { width:120px; padding:8px; border-radius:12px; background:rgba(0,0,0,.6); border:2px solid rgba(255,255,255,.12); text-align:left; }
 .br-slot.on { border-color:#facc15; } .br-slot b { display:block; font-size:13px; } .br-slot small { color:#cbd5e1; }
-.br-ammo { font-family:'Space Grotesk'; font-size:38px; font-weight:700; margin-top:6px; } .br-ammo small { font-size:16px; opacity:.6; }
+.br-ammo { font-family:'Figtree'; font-size:38px; font-weight:700; margin-top:6px; } .br-ammo small { font-size:16px; opacity:.6; }
 .br-meds { display:flex; gap:10px; margin-top:8px; font-size:14px; font-weight:700; }
 .br-center { position:absolute; left:50%; top:24%; transform:translateX(-50%); text-align:center; text-shadow:0 2px 10px #000; }
-.br-center .big { font-family:'Space Grotesk'; font-size:46px; font-weight:700; }
+.br-center .big { font-family:'Figtree'; font-size:46px; font-weight:700; }
 .br-pick { position:absolute; left:50%; bottom:140px; transform:translateX(-50%); background:rgba(0,0,0,.7); padding:8px 16px; border-radius:12px; font-weight:700; }
 .br-mini { position:absolute; right:14px; bottom:130px; border-radius:12px; border:1px solid rgba(255,255,255,.25); }
 .br-heal { position:absolute; left:50%; top:58%; transform:translateX(-50%); width:160px; height:8px; border-radius:4px; background:rgba(0,0,0,.6); overflow:hidden; }

@@ -12,7 +12,7 @@ css('chess-css', `
 .ch-player.turn { box-shadow: inset 0 0 0 2px #facc15; }
 .ch-player .nm { font-weight:700; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .ch-player .cap { font-size:18px; letter-spacing:-3px; color:#e7e5e4; opacity:.85; }
-.ch-clock { font-family:'Space Grotesk',monospace; font-size:22px; font-weight:700; padding:4px 12px; border-radius:8px; background:#1c1917; min-width:92px; text-align:center; }
+.ch-clock { font-family:'Figtree', sans-serif; font-size:22px; font-weight:700; padding:4px 12px; border-radius:8px; background:#1c1917; min-width:92px; text-align:center; }
 .ch-clock.run { background:#f5f5f4; color:#111; } .ch-clock.low { background:#dc2626; color:#fff; }
 .ch-board { --bs: min(calc(100vh - 210px), calc(100vw - 380px), 720px); width:var(--bs); height:var(--bs); display:grid; grid-template:repeat(8,1fr)/repeat(8,1fr);
   border-radius:8px; overflow:hidden; box-shadow:0 0 0 10px #3f2a14, 0 0 0 12px #1c1208, 0 30px 70px #000c; user-select:none; touch-action:none; }
@@ -35,7 +35,7 @@ css('chess-css', `
 .ch-pc.drag { position:fixed; pointer-events:none; z-index:100; transform:translate(-50%,-55%) scale(1.15); }
 .ch-side { background:rgba(10,8,5,.6); border-left:1px solid rgba(255,255,255,.08); padding:14px; display:flex; flex-direction:column; gap:12px; min-height:0; }
 .ch-side h4 { margin:0; font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:#d6b98c; }
-.ch-moves { display:grid; grid-template-columns: 36px 1fr 1fr; gap:2px 6px; font-family:'Space Grotesk',monospace; font-size:14px; max-height:34vh; overflow:auto; align-content:start; }
+.ch-moves { display:grid; grid-template-columns: 36px 1fr 1fr; gap:2px 6px; font-family:'Figtree', sans-serif; font-size:14px; max-height:34vh; overflow:auto; align-content:start; }
 .ch-an { background:rgba(0,0,0,.25); border-radius:10px; padding:8px 10px; font-size:13px; } .ch-an .acc { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px; } .ch-an .acc b { font-size:20px; }
 .ch-moves .t1 { color:#ef4444; font-weight:800; } .ch-moves .t2 { color:#f97316; font-weight:800; } .ch-moves .t3 { color:#facc15; font-weight:800; }
 .ch-moves .n { color:#a8a29e; } .ch-moves .m { padding:2px 6px; border-radius:4px; } .ch-moves .m.cur { background:#facc1533; }

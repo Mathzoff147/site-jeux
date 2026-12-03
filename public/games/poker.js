@@ -17,7 +17,7 @@ css('poker-css', `
 .pk-board { display:flex; gap:8px; min-height:92px; }
 .pk-pot { background:rgba(0,0,0,.45); padding:6px 16px; border-radius:999px; font-weight:800; font-size:18px; display:flex; gap:8px; align-items:center; }
 .pk-street { font-size:12px; text-transform:uppercase; letter-spacing:.1em; color:#bbf7d0; }
-.pc { width:64px; height:90px; border-radius:9px; background:linear-gradient(160deg,#fff,#eef0f4); color:#111; box-shadow:0 4px 10px rgba(0,0,0,.45); position:relative; font-family:'Space Grotesk',sans-serif; animation: pkdeal .35s ease-out both; }
+.pc { width:64px; height:90px; border-radius:9px; background:linear-gradient(160deg,#fff,#eef0f4); color:#111; box-shadow:0 4px 10px rgba(0,0,0,.45); position:relative; font-family:'Figtree', sans-serif; animation: pkdeal .35s ease-out both; }
 .pc.red { color:#dc2626; }
 .pc .r { position:absolute; top:4px; left:7px; font-size:22px; font-weight:800; line-height:1; }
 .pc .s1 { position:absolute; top:28px; left:8px; font-size:16px; }

@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Salle de Jeux</title>
   <meta name="description" content="Jouez entre amis en ligne, directement dans le navigateur : 14 jeux multijoueur, profils, classements, tournois.">
-  <meta name="theme-color" content="#07060f">
+  <meta name="theme-color" content="#161513">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23e0a84a'/><path d='M9 11h14a6 6 0 0 1 6 6v1a5 5 0 0 1-9 3l-1-1h-6l-1 1a5 5 0 0 1-9-3v-1a6 6 0 0 1 6-6z' fill='%231a1408'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="platform.css">
   <script type="importmap">
@@ -25,7 +25,7 @@
   </script>
 </head>
 <body>
-  <div class="bg" aria-hidden="true"><i></i><i></i><i></i><i></i><b class="noise"></b></div>
+  <div class="bg" aria-hidden="true"></div>
 
   <!-- Barre du haut -->
   <header class="nav" id="nav">
@@ -36,12 +36,12 @@
       <a href="#/nouveautes" data-page="nouveautes">Nouveautés</a>
       <a href="#/classement" data-page="classement">Classement</a>
       <a href="#/tournois" data-page="tournois">Tournois</a>
-      <a href="#/passe" data-page="passe">Passe 🎟️</a>
+      <a href="#/passe" data-page="passe">Passe</a>
       <a href="#/boutique" data-page="boutique">Boutique</a>
       <a href="#/amis" data-page="amis">Amis <b class="badge hidden" id="friendBadge"></b></a>
       <a href="#/actus" data-page="actus">Actus</a>
       <a href="#/support" data-page="support">Aide</a>
-      <a href="#/admin" data-page="admin" id="adminLink" class="hidden admin-link">🛡️ Admin</a>
+      <a href="#/admin" data-page="admin" id="adminLink" class="hidden admin-link">Admin</a>
     </nav>
     <div class="nav-right">
       <span class="status" id="status" title="Connexion au serveur"><i></i><span>Connexion…</span></span>
@@ -71,7 +71,7 @@
         <div class="invite">
           <div class="code-box"><span class="muted">Code du salon</span><div class="big-code" id="lobbyCode"></div></div>
           <div class="invite-actions">
-            <button class="btn primary" id="copyLink">🔗 Copier le lien d'invitation</button>
+            <button class="btn primary" id="copyLink">🔗 Copier le lien d’invitation</button>
             <button class="btn ghost" id="copyCode">Copier le code</button>
             <button class="btn ghost hidden" id="shareBtn">📤 Partager</button>
           </div>
@@ -94,7 +94,7 @@
         <section class="panel"><h3>Comment jouer</h3><div id="rules" class="rules"></div></section>
         <section class="panel chat">
           <h3>Discussion</h3>
-          <div class="chat-log" id="chatLog"><p class="muted empty">Dites bonjour 👋</p></div>
+          <div class="chat-log" id="chatLog"><p class="muted empty">Aucun message pour l’instant</p></div>
           <form class="chat-form" id="chatForm" autocomplete="off"><input id="chatInput" maxlength="200" placeholder="Écrire un message…"><button class="btn primary" aria-label="Envoyer">➤</button></form>
         </section>
       </aside>
@@ -119,6 +119,24 @@
     </form>
   </dialog>
 
+  <!-- Téléphone : onglets en bas + menu « Plus » -->
+  <nav class="tabbar" id="tabbar" aria-label="Navigation">
+    <a href="#/" data-page="accueil" data-ico="gamepad">Accueil</a>
+    <a href="#/jeux" data-page="jeux" data-ico="dice">Jeux</a>
+    <a href="#/classement" data-page="classement" data-ico="trophy">Classement</a>
+    <a href="#/amis" data-page="amis" data-ico="users">Amis</a>
+    <a href="#" id="moreTab" data-ico="menu">Plus</a>
+  </nav>
+  <nav class="morebox" id="morebox" aria-label="Autres pages">
+    <a href="#/nouveautes" data-page="nouveautes" data-ico="news">Nouveautés</a>
+    <a href="#/tournois" data-page="tournois" data-ico="medal">Tournois</a>
+    <a href="#/passe" data-page="passe" data-ico="ticket">Passe</a>
+    <a href="#/boutique" data-page="boutique" data-ico="bag">Boutique</a>
+    <a href="#/actus" data-page="actus" data-ico="news">Actus</a>
+    <a href="#/support" data-page="support" data-ico="help">Aide</a>
+    <a href="#/profil" data-page="profil" data-ico="user">Mon profil</a>
+    <a href="#/admin" data-page="admin" data-ico="shield" class="hidden" id="adminLink2">Admin</a>
+  </nav>
   <div id="toasts" aria-live="polite"></div>
   <script type="module" src="app.js"></script>
 </body>

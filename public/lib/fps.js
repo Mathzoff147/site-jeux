@@ -188,7 +188,7 @@ function markerTexture() {
 function labelSprite(text, color) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
   const g = c.getContext('2d');
-  g.font = 'bold 34px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = 'bold 34px Figtree, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 6; g.strokeStyle = '#000a'; g.strokeText(text, 128, 32); g.fillStyle = color; g.fillText(text, 128, 32);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false, transparent: true }));
   s.scale.set(1.8, 0.45, 1);

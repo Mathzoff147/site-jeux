@@ -385,6 +385,7 @@ module.exports = function makeFps(cfg) {
 
   // ---------------- Module de jeu ----------------
   return {
+    admin: FPS_ADMIN,
     id: cfg.id, name: cfg.name, description: cfg.description, category: cfg.category, icon: cfg.icon, color: cfg.color, order: cfg.order,
     tags: cfg.tags, rules: cfg.rules, settings: cfg.settings,
     minPlayers: cfg.minPlayers ?? 1, maxPlayers: cfg.maxPlayers ?? 16, tickRate: TICK, joinInProgress: true,
@@ -559,3 +560,17 @@ module.exports = function makeFps(cfg) {
 };
 module.exports.WEAPONS = WEAPONS;
 module.exports.AGENTS = AGENTS;
+
+// ---------------- Bonus d'administration (Arène, Tactical : en partie uniquement) ----------------
+const FPS_ADMIN = {
+  fields: [{ k: 'money', label: '💵 Crédits (mode économie)', type: 'num' }, { k: 'weapons', label: '🔫 Toutes les armes achetées (mode économie)', type: 'bool' }, { k: 'heal', label: '❤️ Soin complet + gilet', type: 'bool' }, { k: 'ammo', label: '🔄 Munitions pleines', type: 'bool' }],
+  live: (s, id) => s.players?.find(p => p.id === id) || null,
+  apply(p, v) {
+    const out = [], n = Math.max(0, Math.floor(+v.money || 0));
+    if (n) { p.money = (p.money || 0) + n; out.push(`+${n} crédits`); }
+    if (v.weapons) { p.owned = Object.keys(WEAPONS); p.ammo = Object.fromEntries(Object.entries(WEAPONS).map(([k, w]) => [k, w.mag])); out.push('toutes les armes'); }
+    if (v.heal) { p.hp = 100; p.armor = 100; p.kevlar = 1; out.push('soin + gilet'); }
+    if (v.ammo) { p.ammo = Object.fromEntries(Object.entries(WEAPONS).map(([k, w]) => [k, w.mag])); out.push('munitions'); }
+    return out;
+  },
+};

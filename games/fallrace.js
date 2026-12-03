@@ -284,3 +284,12 @@ function botRun(s, r, dt) {
   if (Math.random() > r.skill + 0.25) inp.u = false;
   r.input = inp;
 }
+
+// ---------------- Bonus d'administration (panneau admin → Comptes) ----------------
+module.exports.admin = {
+  saved: true,
+  fields: [{ k: 'crowns', label: '👑 Couronnes (victoires en finale)', type: 'num' }],
+  fresh: () => ({ crowns: 0, races: 0 }),
+  live: (s, id) => s.racers?.find(r => r.id === id)?.prog || null,
+  apply(o, v) { const n = Math.max(0, Math.floor(+v.crowns || 0)); if (n) { o.crowns = (o.crowns || 0) + n; return [`+${n} couronnes (costume 👑 débloqué)`]; } return []; },
+};

@@ -6,9 +6,9 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const hashStr = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
 const GAMES = { cards: 'Couleurs Express', empire: 'Empire Immobilier', impostor: 'Imposteur', loupgarou: 'Loup-Garou', chess: 'Échecs', fallrace: 'Fall Race', royale: 'Mini Battle Royale', tactical: 'Tactical Strike',
-  draw: 'Draw & Guess', quest: 'Fantasy Quest', zombie: 'Zombie Survival', poker: 'Poker Hold’em', blackjack: 'Blackjack', towers: 'Tower Defense', arena: 'Arène Néon', tcg: 'Arcanes', mine: 'Mine d’Or', bastion: 'Bastion' };
+  draw: 'Draw & Guess', quest: 'Fantasy Quest', zombie: 'Zombie Survival', poker: 'Poker Hold’em', blackjack: 'Blackjack', towers: 'Tower Defense', arena: 'Arène Néon', tcg: 'Arcanes', mine: 'Mine d’Or' };
 const CATEGORY = { cards: 'cartes', empire: 'cartes', poker: 'cartes', blackjack: 'cartes', impostor: 'fete', loupgarou: 'fete', draw: 'fete', chess: 'reflexion', towers: 'reflexion', fallrace: 'course',
-  royale: 'action', tactical: 'action', zombie: 'action', arena: 'action', quest: 'monde', tcg: 'cartes', mine: 'reflexion', bastion: 'reflexion' };
+  royale: 'action', tactical: 'action', zombie: 'action', arena: 'action', quest: 'monde', tcg: 'cartes', mine: 'reflexion' };
 const RANKED = ['tcg', 'chess', 'cards', 'poker', 'blackjack', 'tactical', 'royale', 'fallrace', 'arena', 'impostor', 'draw', 'empire', 'loupgarou'];
 
 const RANKS = [
@@ -75,8 +75,7 @@ const REC = {
   'impostor:score': ['Imposteur', 'Points en une partie', 'max', v => `${v} pts`],
   'empire:worth': ['Empire Immobilier', 'Patrimoine final', 'max', v => `${v} €`],
   'tcg:rating': ['Arcanes', 'Cote de duel', 'max', v => `${v} Elo`],
-  'mine:total': ['Mine d’Or', 'Argent gagné au total', 'max', v => v >= 1e12 ? `${(v / 1e12).toFixed(1)} T` : v >= 1e9 ? `${(v / 1e9).toFixed(1)} B` : v >= 1e6 ? `${(v / 1e6).toFixed(1)} M` : `${v}`],
-  'bastion:trophies': ['Bastion', 'Trophées', 'max', v => `🏆 ${v}`],
+  'mine:total': ['Mine d’Or', 'Argent gagné au total', 'max', v => { if (v < 1e6) return `${Math.floor(v)}`; const S = ['', 'K', 'M', 'B', 'T']; for (let a = 0; a < 26; a++) for (let b = 0; b < 26; b++) S.push(String.fromCharCode(97 + a, 97 + b)); let k = 0; while (v >= 1000 && k < S.length - 1) { v /= 1000; k++; } return `${v.toFixed(1)} ${S[k]}`; }],
   'fallrace:crowns': ['Fall Race', 'Couronnes gagnées (total)', 'max', v => `${v} 👑`],
 };
 const fmtTime = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '0')}`;
@@ -166,7 +165,8 @@ function pastTournaments(k) {
 }
 
 const NEWS = [
-  { date: '2026-12-01', tag: 'Nouveaux jeux', title: 'Arcanes, Mine d’Or et Bastion !', text: 'Trois nouveaux jeux dont la progression est sauvegardée dans votre compte : Arcanes, un jeu de cartes à collectionner (boosters, decks, duels contre vos amis ou l’IA) ; Mine d’Or, un jeu idle où vos managers travaillent même quand vous êtes déconnecté ; et Bastion, où vous bâtissez un village fortifié et pillez celui des autres joueurs.' },
+  { date: '2026-12-02', tag: 'Mise à jour géante', title: 'Mine d’Or 2.0 : 16 mines animées !', text: 'La mine est entièrement redessinée et animée : ciel jour/nuit en temps réel, 6 régions (vallée, désert, neige, volcan, cristal, base lunaire), mineurs qui creusent, ascenseur, camions et particules. 16 mines, créatures des profondeurs à chasser, coffres, distorsions temporelles, dynamite, managers mythiques, commandes, casques à collectionner, bonus quotidien en série et tournoi de la semaine !' },
+  { date: '2026-12-01', tag: 'Nouveaux jeux', title: 'Arcanes et Mine d’Or !', text: 'Deux nouveaux jeux dont la progression est sauvegardée dans votre compte : Arcanes, un jeu de cartes à collectionner (boosters, échanges, marché, arène, duels contre vos amis ou l’IA) et Mine d’Or, un jeu idle où vos managers travaillent même quand vous êtes déconnecté.' },
   { date: '2026-11-30', tag: 'Nouveau jeu', title: 'Loup-Garou : le village s’endort…', text: 'Le célèbre jeu de rôles caché arrive avec un narrateur vocal : loups-garous, voyante, sorcière, chasseur, cupidon, salvateur, petite fille et idiot du village. Bots pour compléter la table !' },
   { date: '2026-11-30', tag: 'Mise à jour géante', title: 'Passe de saison, raid, défense de base, infection et éditeur de cartes', text: 'Passe de saison à 30 paliers, bouton « Jouer maintenant », application installable, notifications, profils avec vitrine et comparaison. Fantasy Quest : métiers, artisanat, ensembles, familiers, maison, hôtel des ventes et raid du Titan du Chaos. Zombie : défense de base, défi de la semaine, boss à 3 phases avec point faible, bâtiments à fouiller. Arène : mode Infection, skins d’armes, éditeur de cartes. Tactical : économie d’achat. Et aussi : Téléphone arabe, mots personnalisés, Elo et analyse aux échecs, puzzle du jour, Sit & Go, costumes et manches survie à Fall Race, tournoi à élimination et cartes inédites !' },
   { date: '2026-11-30', tag: 'Énorme mise à jour', title: 'Héros sauvegardés, donjon, classes de survivant et modes d’arène', text: 'Fantasy Quest sauvegarde votre héros dans votre compte (équipement à raretés, talents, cheval, téléporteurs, Donjon des Ombres, invasions et nuits dangereuses). Zombie Survival gagne 5 classes, un labo d’améliorations permanentes, des objectifs, des coffres, des voitures et le mode Horde. L’Arène propose 6 modes (équipes, capture du drapeau, roi de la colline, course aux armes, instagib), des grenades, le double saut et des séries d’éliminations. Et aussi : héros au Tower Defense, coffres et buggys en Battle Royale, puzzles d’échecs, historiques au Poker et au Blackjack.' },

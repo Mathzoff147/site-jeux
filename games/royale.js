@@ -376,3 +376,21 @@ module.exports = {
   },
   staticData(s) { return { S: s.S, obs: s.map.obs, deco: s.map.deco, weapons: WEAPONS, items: ITEMS, names: Object.fromEntries(s.players.map(p => [p.id, { name: p.name, color: p.color }])) }; },
 };
+
+// ---------------- Bonus d'administration (en partie uniquement) ----------------
+module.exports.admin = {
+  fields: [
+    { k: 'w1', label: '🔫 Arme (emplacement 1)', type: 'select', options: [['', '— aucune —'], ...Object.entries(WEAPONS).map(([k, w]) => [k, w.name])] },
+    { k: 'w2', label: '🔫 Arme (emplacement 2)', type: 'select', options: [['', '— aucune —'], ...Object.entries(WEAPONS).map(([k, w]) => [k, w.name])] },
+    { k: 'heal', label: '❤️ Soin complet + bouclier', type: 'bool' }, { k: 'meds', label: '🩹 Kits de soin', type: 'num' },
+  ],
+  live: (s, id) => s.players?.find(p => p.id === id && p.alive) || null,
+  apply(p, v) {
+    const out = [];
+    for (const [k, i] of [['w1', 0], ['w2', 1]]) if (v[k] && WEAPONS[v[k]]) { p.slots[i] = { k: v[k], mag: WEAPONS[v[k]].mag }; out.push(WEAPONS[v[k]].name); }
+    if (v.heal) { p.hp = 100; p.armor = 100; out.push('soin + bouclier'); }
+    const m = Math.max(0, Math.floor(+v.meds || 0)); if (m) { p.meds.medkit += m; out.push(`+${m} kits de soin`); }
+    if (out.length) p.ammo = Math.max(p.ammo || 0, 120);
+    return out;
+  },
+};

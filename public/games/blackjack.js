@@ -12,13 +12,13 @@ css('bj-css', `
 .bj-room { position:relative; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
 .bj-table { position:relative; flex:1; margin:14px 14px 0; border-radius:0 0 50% 50% / 0 0 42% 42%; min-height:0;
   background:radial-gradient(ellipse at 50% 10%, #1b8a5a 0%, #0f6b44 45%, #0a4d31 100%); box-shadow: 0 0 0 14px #5b2d12, 0 0 0 18px #2d1608, inset 0 0 80px rgba(0,0,0,.55), 0 30px 80px #000a; }
-.bj-arc { position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); text-align:center; color:rgba(255,236,170,.55); font-family:'Space Grotesk',serif; letter-spacing:.2em; pointer-events:none; }
+.bj-arc { position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); text-align:center; color:rgba(255,236,170,.55); font-family:'Figtree',serif; letter-spacing:.2em; pointer-events:none; }
 .bj-arc b { display:block; font-size:clamp(16px,2.4vw,26px); } .bj-arc small { font-size:12px; letter-spacing:.15em; }
 .bj-dealer { position:absolute; left:50%; top:16px; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:6px; }
 .bj-dealer .lbl { font-weight:800; color:#fde68a; font-size:13px; letter-spacing:.1em; text-transform:uppercase; }
 .bj-cards { display:flex; min-height:96px; }
 .bj-cards .pc { margin-left:-36px; } .bj-cards .pc:first-child { margin-left:0; }
-.pc { width:66px; height:94px; border-radius:9px; background:linear-gradient(160deg,#fff,#eef0f4); color:#111; box-shadow:0 4px 10px rgba(0,0,0,.5); position:relative; font-family:'Space Grotesk',sans-serif; flex:none; animation: bjdeal .35s ease-out both; }
+.pc { width:66px; height:94px; border-radius:9px; background:linear-gradient(160deg,#fff,#eef0f4); color:#111; box-shadow:0 4px 10px rgba(0,0,0,.5); position:relative; font-family:'Figtree', sans-serif; flex:none; animation: bjdeal .35s ease-out both; }
 .pc.red { color:#dc2626; } .pc .r { position:absolute; top:4px; left:7px; font-size:21px; font-weight:800; line-height:1; } .pc .s1 { position:absolute; top:27px; left:8px; font-size:15px; }
 .pc .s2 { position:absolute; right:7px; bottom:3px; font-size:38px; line-height:1; }
 .pc.back { background: repeating-linear-gradient(45deg,#7f1d1d 0 6px,#991b1b 6px 12px); border:3px solid #fff; }
@@ -46,7 +46,7 @@ css('bj-css', `
 @keyframes bjup { from { transform: translateY(14px); opacity:0; } 30% { opacity:1; } }
 .bj-ctrl { padding:12px 16px 16px; display:flex; flex-direction:column; align-items:center; gap:10px; }
 .bj-chips { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
-.bj-chipbtn { width:58px; height:58px; border-radius:50%; border:4px dashed rgba(255,255,255,.8); font-weight:800; font-size:14px; cursor:pointer; box-shadow:0 4px 0 rgba(0,0,0,.4), 0 6px 14px #0008; transition: transform .1s; font-family:'Space Grotesk'; }
+.bj-chipbtn { width:58px; height:58px; border-radius:50%; border:4px dashed rgba(255,255,255,.8); font-weight:800; font-size:14px; cursor:pointer; box-shadow:0 4px 0 rgba(0,0,0,.4), 0 6px 14px #0008; transition: transform .1s; font-family:'Figtree'; }
 .bj-chipbtn:hover { transform: translateY(-4px); } .bj-chipbtn:active { transform: translateY(1px); } .bj-chipbtn:disabled { opacity:.3; transform:none; cursor:not-allowed; }
 .bj-acts { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; } .bj-acts .gk-btn { min-width:110px; padding:12px 14px; font-size:15px; }
 .bj-acts .gk-btn kbd { margin-left:6px; opacity:.7; }

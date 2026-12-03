@@ -8,7 +8,7 @@
   --radius: 20px; --shadow: 0 24px 70px rgba(0, 0, 0, .5);
   --grad: linear-gradient(120deg, #8b5cf6 0%, #ec4899 55%, #f59e0b 100%);
   --grad-cool: linear-gradient(120deg, #6366f1, #22d3ee);
-  --font-title: 'Sora', 'Space Grotesk', Inter, sans-serif;
+  --font-title: 'Figtree', system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -85,7 +85,7 @@ body.in-game .nav { display: none; }
 .kicker { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #f9a8d4; margin-bottom: 10px; }
 .grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; backdrop-filter: blur(14px); box-shadow: var(--shadow); position: relative; }
-.panel h3 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-family: Inter, sans-serif; font-weight: 800; }
+.panel h3 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-family: var(--font-title); font-weight: 800; }
 .panel.glow::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; background: var(--grad); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
 
 /* ---------- Accueil : vitrine ---------- */
@@ -124,7 +124,7 @@ body.in-game .nav { display: none; }
 .section { margin-bottom: 38px; }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .section-head h2 { font-size: 22px; margin: 0; display: flex; align-items: center; gap: 10px; }
-.count { font-family: Inter, sans-serif; font-size: 13px; font-weight: 800; padding: 2px 10px; border-radius: 999px; background: rgba(236,72,153,.16); color: #f9a8d4; }
+.count { font-family: var(--font-title); font-size: 13px; font-weight: 800; padding: 2px 10px; border-radius: 999px; background: rgba(236,72,153,.16); color: #f9a8d4; }
 .live { font-size: 13px; display: flex; align-items: center; gap: 6px; }
 .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); animation: pulse 1.6s infinite; box-shadow: 0 0 8px var(--ok); }
 @keyframes pulse { 50% { opacity: .3; } }

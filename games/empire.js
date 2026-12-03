@@ -701,3 +701,10 @@ module.exports = {
 
   staticData(s) { return { board: s.board, groups: GROUPS, theme: s.theme }; },
 };
+
+// ---------------- Bonus d'administration (en partie uniquement) ----------------
+module.exports.admin = {
+  fields: [{ k: 'money', label: '💶 Argent', type: 'num' }],
+  live: (s, id) => s.players?.find(p => p.id === id) || null,
+  apply(p, v) { const n = Math.floor(+v.money || 0); if (!n) return []; p.money += n; if (p.bankrupt) p.bankrupt = false; return [`+${n} €`]; },
+};

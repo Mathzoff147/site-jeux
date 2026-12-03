@@ -34,7 +34,7 @@ const KEYS = '<kbd>E</kbd> capacité · <kbd>C</kbd> voiture · <kbd>B</kbd> bou
 css('zs-css', `
 .zs-hud .tl { position:absolute; left:14px; top:62px; max-width:320px; } .zs-hud .tr { position:absolute; right:14px; top:62px; display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
 .zs-hud .bl { position:absolute; left:14px; bottom:14px; width:290px; } .zs-hud .br { position:absolute; right:14px; bottom:14px; text-align:right; }
-.zs-wave { font-family:'Space Grotesk'; font-size:26px; font-weight:700; } .zs-sub { color:#cbd5e1; font-size:14px; } .zs-chap { color:#fde68a; font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+.zs-wave { font-family:'Figtree'; font-size:26px; font-weight:700; } .zs-sub { color:#cbd5e1; font-size:14px; } .zs-chap { color:#fde68a; font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
 .zs-prog { height:5px; border-radius:3px; background:rgba(255,255,255,.12); overflow:hidden; margin:6px 0 4px; } .zs-prog b { display:block; height:100%; background:linear-gradient(90deg,#f59e0b,#ef4444); }
 .zs-mod { margin-top:6px; padding:5px 9px; border-radius:8px; background:rgba(127,29,29,.6); border:1px solid #ef444466; font-size:12px; font-weight:700; }
 .zs-bars .bar { height:14px; border-radius:7px; background:rgba(0,0,0,.6); overflow:hidden; margin-top:6px; border:1px solid rgba(255,255,255,.15); position:relative; }
@@ -42,7 +42,7 @@ css('zs-css', `
 .zs-money { font-size:24px; font-weight:800; color:#fde047; margin-bottom:4px; text-shadow:0 2px 6px #000; }
 .zs-inv { display:flex; gap:8px; font-size:13px; font-weight:700; margin-top:6px; flex-wrap:wrap; } .zs-inv span { background:rgba(0,0,0,.5); padding:2px 6px; border-radius:6px; } .zs-inv span.z { opacity:.35; }
 .zs-fx { display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; font-size:12px; font-weight:800; } .zs-fx span { padding:2px 7px; border-radius:6px; }
-.zs-ammo { font-family:'Space Grotesk'; font-size:42px; font-weight:700; line-height:1; text-shadow:0 2px 8px #000; } .zs-ammo small { font-size:18px; opacity:.6; }
+.zs-ammo { font-family:'Figtree'; font-size:42px; font-weight:700; line-height:1; text-shadow:0 2px 8px #000; } .zs-ammo small { font-size:18px; opacity:.6; }
 .zs-wname { font-weight:700; font-size:15px; color:#e2e8f0; } .zs-wname .st { color:#fde047; }
 .zs-slots { display:flex; gap:4px; justify-content:flex-end; margin-top:8px; flex-wrap:wrap; max-width:380px; margin-left:auto; }
 .zs-slots span { background:rgba(0,0,0,.6); border:1px solid rgba(255,255,255,.15); border-radius:8px; padding:3px 7px; font-size:12px; font-weight:700; }
@@ -50,7 +50,7 @@ css('zs-css', `
 .zs-team { background:rgba(0,0,0,.55); border-radius:10px; padding:5px 10px; font-size:13px; display:flex; gap:8px; align-items:center; min-width:180px; }
 .zs-team .hp { flex:1; height:6px; border-radius:3px; background:rgba(255,255,255,.15); overflow:hidden; } .zs-team .hp b { display:block; height:100%; background:#22c55e; }
 .zs-center { position:absolute; left:50%; top:22%; transform:translateX(-50%); text-align:center; pointer-events:none; width:90%; }
-.zs-center .big { font-family:'Space Grotesk'; font-size:54px; font-weight:700; text-shadow:0 4px 20px #000; animation: zsin .5s; } .zs-center .small { font-size:20px; color:#e5e7eb; text-shadow:0 2px 8px #000; margin-top:4px; }
+.zs-center .big { font-family:'Figtree'; font-size:54px; font-weight:700; text-shadow:0 4px 20px #000; animation: zsin .5s; } .zs-center .small { font-size:20px; color:#e5e7eb; text-shadow:0 2px 8px #000; margin-top:4px; }
 @keyframes zsin { from { transform:scale(1.6); opacity:0; } }
 .zs-boss { position:absolute; left:50%; top:62px; transform:translateX(-50%); width:min(560px,60vw); text-align:center; font-weight:800; color:#fecaca; text-shadow:0 2px 4px #000; letter-spacing:.05em; }
 .zs-boss .bar { height:16px; border-radius:8px; background:rgba(0,0,0,.6); overflow:hidden; border:1px solid #7f1d1d; margin-top:4px; position:relative; } .zs-boss .bar b { display:block; height:100%; transition:width .2s; }

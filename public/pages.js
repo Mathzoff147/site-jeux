@@ -4,12 +4,12 @@
 // =====================================================================
 import { adminPage } from './admin-page.js';
 import { gameArt } from './art.js';
+import { ico } from './icons.js';
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const ART = gameArt;
 const NEW = [
   ['tcg', '2026-12-01', 'Nouveau ! Jeu de cartes à collectionner : 66 cartes, 4 factions, boosters, artisanat, decks et duels. Collection sauvegardée.'],
   ['mine', '2026-12-01', 'Nouveau ! Jeu idle : puits, ascenseur, entrepôt, managers, 5 mines et prestige. Vos gains continuent hors ligne.'],
-  ['bastion', '2026-12-01', 'Nouveau ! Bâtissez votre village, formez votre armée et pillez les autres joueurs. Campagne de 20 repaires.'],
   ['loupgarou', '2026-11-30', 'Nouveau ! Le village s’endort… 9 rôles, narrateur vocal, chats de la meute et des morts, bots.'],
   ['quest', '2026-11-30', 'Héros sauvegardé dans votre compte, butin à raretés, talents, Donjon des Ombres, invasions, cheval et téléporteurs.'],
   ['zombie', '2026-11-30', '5 classes de survivant, labo permanent, objectifs, coffres, voitures, mode Horde.'],
@@ -80,7 +80,7 @@ function gameCard(g, hub, extra = '') {
       <div class="game-actions"><button class="btn primary" data-create="${g.id}">▶ Jouer</button><button class="btn ghost" data-quick="${g.id}" title="Rejoint un salon ouvert, ou en crée un">⚡ Rapide</button></div></div></article>`;
 }
 function roomsHTML(hub) {
-  if (!hub.rooms.length) return `<div class="empty-rooms"><b>Aucun salon ouvert pour l'instant</b>Créez-en un et invitez vos amis !</div>`;
+  if (!hub.rooms.length) return `<div class="empty-rooms"><b>Aucun salon ouvert pour l'instant</b>Créez-en un et invitez vos amis</div>`;
   return hub.rooms.map(r => { const g = hub.games.find(x => x.id === r.game) || {}; const full = r.players.length >= r.max;
     return `<button class="room" ${full ? 'disabled' : ''} data-joincode="${r.code}"><span class="ico" style="--c:${g.color}">${g.icon}</span><span class="info"><b>${esc(r.gameName)}</b>
       <small>Salon ${r.code} · ${r.players.length}/${r.max}${r.started ? ' · en cours' : ' · en attente'}${r.ranked ? ' · ⚔️ classée' : ''}</small><span class="stack">${r.players.slice(0, 6).map(p => avatarHTML(p, 22)).join('')}</span></span>
@@ -111,13 +111,13 @@ function challengesHTML(ch) {
 }
 function wireDaily(el, hub) {
   el.querySelector('[data-daily]')?.addEventListener('click', async () => { try { const r = await hub.api('daily'); hub.toast(`🎁 +${r.coins} 🪙 · +${r.xp} XP (série de ${r.streak} jour(s))`, 'gold'); hub.refresh(); } catch (e) { hub.toast(e.message, 'err'); } });
-  el.querySelectorAll('[data-claim]').forEach(b => { b.onclick = async () => { try { await hub.api('claimChallenge', { id: b.dataset.claim }); hub.toast('✅ Récompense récupérée !', 'gold'); hub.refresh(); } catch (e) { hub.toast(e.message, 'err'); } }; });
+  el.querySelectorAll('[data-claim]').forEach(b => { b.onclick = async () => { try { await hub.api('claimChallenge', { id: b.dataset.claim }); hub.toast('✅ Récompense récupérée', 'gold'); hub.refresh(); } catch (e) { hub.toast(e.message, 'err'); } }; });
 }
 
 // ---------------- Vitrine animée (accueil) ----------------
 function showcase(games) {
   return `<div class="showcase" id="showcase">${games.map((g, i) => `<div class="slide ${i ? '' : 'on'}" style="--c:${g.color}">${gameArt(g.id, g.color)}<div class="slide-fade"></div>
-    <div class="slide-txt"><span class="kicker">${CAT_ICON[g.category] || '🎮'} ${esc(g.category)} · ${g.min === g.max ? g.min : `${g.min}–${g.max}`} joueurs</span><h2>${g.icon} ${esc(g.name)}</h2><p>${esc(g.desc || '')}</p>
+    <div class="slide-txt"><span class="kicker">${CAT_ICON[g.category] || '🎮'} ${esc(g.category)} · ${g.min === g.max ? g.min : `${g.min}–${g.max}`} joueurs</span><h2>${esc(g.name)}</h2><p>${esc(g.desc || '')}</p>
     <div class="row"><button class="btn primary big" data-create="${g.id}">▶ Jouer maintenant</button><button class="btn glass" data-quick="${g.id}">⚡ Partie rapide</button></div></div></div>`).join('')}
     <div class="dots">${games.map((_, i) => `<button class="${i ? '' : 'on'}" data-slide="${i}" aria-label="Jeu ${i + 1}"></button>`).join('')}</div></div>`;
 }
@@ -151,7 +151,7 @@ const PAGES = {
             <small>Le code à 4 lettres de son salon.</small></form>
           <div class="panel stats-card"><div><b>${home.online || 0}</b><span>en ligne</span></div><div><b>${home.stats.users || 0}</b><span>joueurs</span></div><div><b>${home.stats.games || 0}</b><span>parties</span></div><div><b>${hub.games.length}</b><span>jeux</span></div></div>
           ${home.tournaments.slice(0, 1).map(t => `<a class="panel tcard" href="#/tournois"><span class="kicker">${t.kind === 'week' ? '🏆 Tournoi de la semaine' : '⚡ Tournoi éclair'}</span><b>${esc(hub.games.find(g => g.id === t.game)?.name || '')}</b><span class="muted">${esc(t.label)} · fin dans ${left(t.end - Date.now())}</span>
-            <span>${t.rows[0] ? `🥇 ${esc(t.rows[0].name)} — ${esc(t.rows[0].shown)}` : 'Aucun participant : à vous de jouer !'}</span></a>`).join('')}
+            <span>${t.rows[0] ? `🥇 ${esc(t.rows[0].name)} — ${esc(t.rows[0].shown)}` : 'Aucun participant : à vous de jouer'}</span></a>`).join('')}
         </div>
       </section>
       <nav class="catbar">${cats.map(c => `<a href="#/jeux/${encodeURIComponent(c)}" class="cat"><span>${CAT_ICON[c] || '🎮'}</span>${esc(c)}<small>${all.filter(g => g.category === c).length}</small></a>`).join('')}</nav>
@@ -165,8 +165,8 @@ const PAGES = {
         <aside class="home-side">
           ${await playerPanel(hub)}
           ${home.tournaments.slice(1).map(t => `<a class="panel tcard" href="#/tournois"><span class="kicker">${t.kind === 'week' ? '🏆 Tournoi de la semaine' : '⚡ Tournoi éclair'}</span><b>${esc(hub.games.find(g => g.id === t.game)?.name || '')}</b><span class="muted">${esc(t.label)} · fin dans ${left(t.end - Date.now())}</span>
-            <span>${t.rows[0] ? `🥇 ${esc(t.rows[0].name)} — ${esc(t.rows[0].shown)}` : 'Aucun participant : à vous de jouer !'}</span><span class="muted">Prix : ${t.prizes.join(' / ')} 🪙</span></a>`).join('')}
-          <section class="panel"><h3>🏅 Meilleurs joueurs</h3>${home.top.map((u, i) => `<a class="mini-row" href="#/profil/${encodeURIComponent(u.name)}"><b>${i + 1}</b>${avatarHTML(u, 28)}<span>${nameHTML(u)}</span><small class="muted">Nv ${u.level}</small></a>`).join('') || '<p class="muted">Soyez le premier !</p>'}</section>
+            <span>${t.rows[0] ? `🥇 ${esc(t.rows[0].name)} — ${esc(t.rows[0].shown)}` : 'Aucun participant : à vous de jouer'}</span><span class="muted">Prix : ${t.prizes.join(' / ')} 🪙</span></a>`).join('')}
+          <section class="panel"><h3>🏅 Meilleurs joueurs</h3>${home.top.map((u, i) => `<a class="mini-row" href="#/profil/${encodeURIComponent(u.name)}"><b>${i + 1}</b>${avatarHTML(u, 28)}<span>${nameHTML(u)}</span><small class="muted">Nv ${u.level}</small></a>`).join('') || '<p class="muted">Soyez le premier</p>'}</section>
           <section class="panel"><h3>📰 Actualités</h3>${home.news.map(n => `<a class="news-mini" href="#/actus"><span class="tag">${esc(n.tag)}</span><b>${esc(n.title)}</b><small class="muted">${dateFr(n.date)}</small></a>`).join('')}</section>
         </aside>
       </div>
@@ -184,8 +184,8 @@ const PAGES = {
   // -------------------- TOUS LES JEUX --------------------
   async jeux(el, param, hub, alive) {
     let cat = param ? decodeURIComponent(param) : 'Tous', search = '';
-    el.innerHTML = `<section class="page-hero"><div><span class="kicker">Catalogue</span><h1 class="ptitle">🎮 Tous les jeux <span class="count">${hub.games.length}</span></h1><p class="muted">Créez un salon privé ou rejoignez une partie rapide. L’hôte règle la partie avant de la lancer. <a href="#/editeur">🛠️ Éditeur de cartes de l’Arène</a></p></div>
-      <div class="search"><span>🔎</span><input id="search" placeholder="Rechercher un jeu…" autocomplete="off"></div></section>
+    el.innerHTML = `<section class="page-hero"><div><span class="kicker">Catalogue</span><h1 class="ptitle">Tous les jeux <span class="count">${hub.games.length}</span></h1><p class="muted">Créez un salon privé ou rejoignez une partie rapide. L’hôte règle la partie avant de la lancer. <a href="#/editeur" class="more">Éditeur de cartes de l’Arène →</a></p></div>
+      <div class="search">${ico('search')}<input id="search" placeholder="Rechercher" autocomplete="off"></div></section>
       <div class="chips" id="cats"></div><div id="gameList" class="games"></div>
       <section class="section" style="margin-top:44px"><div class="section-head"><h2>🟢 Salons ouverts <span class="count" id="roomCount">0</span></h2><span class="muted live"><i></i> en direct</span></div><div id="roomList" class="rooms"></div></section>`;
     const draw = () => {
@@ -217,9 +217,9 @@ const PAGES = {
       let body = '';
       if (tab === 'niveau') body = L.xp.map((u, i) => row(u, i, `Nv ${u.level} <small>${u.xp} XP</small>`)).join('');
       if (tab === 'classe') body = `<div class="ranks">${L.ranks.map(r => `<span style="border-color:${r.color}">${r.icon} ${r.name}<small>${r.min}+</small></span>`).join('')}</div><p class="muted">Saison ${L.season} · la cote évolue lors des parties classées. Récompense de fin de saison selon votre rang.</p>`
-        + (L.ranked.map((u, i) => row(u, i, `<span style="color:${u.rank.color}">${u.rank.icon} ${u.rating}</span> <small>${u.rated} parties</small>`)).join('') || '<div class="empty-rooms"><b>Aucune partie classée cette saison</b>Cochez « Partie classée » dans un salon !</div>');
+        + (L.ranked.map((u, i) => row(u, i, `<span style="color:${u.rank.color}">${u.rank.icon} ${u.rating}</span> <small>${u.rated} parties</small>`)).join('') || '<div class="empty-rooms"><b>Aucune partie classée cette saison</b>Cochez « Partie classée » dans un salon</div>');
       if (tab === 'records') body = L.records.length ? `<div class="recgrid">${L.records.map(r => `<div class="panel"><h3>${esc(r.game)}</h3><p class="muted">${esc(r.label)}</p>${r.rows.map((x, i) => `<a class="mini-row" href="#/profil/${encodeURIComponent(x.name)}"><b>${['🥇', '🥈', '🥉'][i] || i + 1}</b>${avatarHTML(x, 24)}<span>${esc(x.name)}</span><b class="ml">${esc(x.shown)}</b></a>`).join('')}</div>`).join('')}</div>` : '<div class="empty-rooms"><b>Aucun record pour l’instant</b>Jouez connecté pour inscrire les vôtres.</div>';
-      if (tab === 'clans') body = L.clans.map((c, i) => `<div class="lb-row"><b class="pos">${['🥇', '🥈', '🥉'][i] || i + 1}</b><span class="uav" style="width:36px;height:36px"><span style="background:#334155">${c.emblem || '🛡️'}</span></span><span class="nm"><b>[${esc(c.tag)}] ${esc(c.name)}</b><small>${c.members} membre(s)</small></span><span class="val">${c.xp} XP</span></div>`).join('') || '<div class="empty-rooms"><b>Aucun clan</b>Créez le premier dans la page Amis !</div>';
+      if (tab === 'clans') body = L.clans.map((c, i) => `<div class="lb-row"><b class="pos">${['🥇', '🥈', '🥉'][i] || i + 1}</b><span class="uav" style="width:36px;height:36px"><span style="background:#334155">${c.emblem || '🛡️'}</span></span><span class="nm"><b>[${esc(c.tag)}] ${esc(c.name)}</b><small>${c.members} membre(s)</small></span><span class="val">${c.xp} XP</span></div>`).join('') || '<div class="empty-rooms"><b>Aucun clan</b>Créez le premier dans la page Amis</div>';
       if (tab === 'riches') body = L.coins.map((u, i) => row(u, i, `🪙 ${u.coins ?? ''}`)).join('');
       el.innerHTML = `<h1 class="ptitle">🏆 Classements</h1><div class="chips">${[['niveau', '⭐ Niveau'], ['classe', '⚔️ Classé'], ['records', '📈 Records'], ['clans', '🛡️ Clans']].map(([k, l]) => `<button class="chip ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div><div class="lb">${body}</div>`;
       el.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { tab = b.dataset.tab; history.replaceState(null, '', location.pathname + location.search + '#/classement/' + tab); draw(); }; });
@@ -253,7 +253,7 @@ const PAGES = {
         : it.slot === 'skin' ? `<span class="swatch" style="background:${it.value.startsWith('rainbow') ? 'conic-gradient(#ef4444,#f59e0b,#22c55e,#3b82f6,#a855f7,#ef4444)' : `linear-gradient(135deg,${it.value.split('|')[0]} 45%,${it.value.split('|')[1]} 55%)`}"></span>`
         : it.slot === 'namecolor' ? `<b style="color:${it.value};font-size:20px">${esc(me?.name || 'Pseudo')}</b>` : `<span class="titleprev">${esc(it.name)}</span>`;
       el.innerHTML = `<div class="shop-head"><h1 class="ptitle">🛍️ Boutique</h1>${me ? `<span class="coinbig">🪙 ${me.coins}</span>${me.dailyReady ? '<button class="btn gold" data-daily>🎁 Récompense du jour</button>' : ''}` : ''}</div>
-        <p class="muted">Gagnez des pièces en jouant, avec les défis du jour, les succès et les tournois. Les couleurs s’appliquent à votre personnage dans tous les jeux !</p>
+        <p class="muted">Gagnez des pièces en jouant, avec les défis du jour, les succès et les tournois. Les couleurs s’appliquent à votre personnage dans tous les jeux</p>
         ${me ? '' : needLogin(hub, 'acheter des objets')}
         <div class="chips">${SLOTS.map(([k, l]) => `<button class="chip ${slot === k ? 'on' : ''}" data-slot="${k}">${l}</button>`).join('')}</div>
         <div class="shopgrid">${S.items.filter(i => i.slot === slot).map(it => { const own = owned.has(it.id), on = eq[it.slot] === it.id, lock = it.level && (me?.level || 0) < it.level;
@@ -262,7 +262,7 @@ const PAGES = {
             ${it.pass && !own ? `<a class="btn small" href="#/passe">🎟️ Passe de saison</a>` : !me ? `<span class="price">🪙 ${it.price}</span>` : own ? (on ? `<button class="btn small" data-unequip="${it.slot}">✔ Équipé</button>` : `<button class="btn primary small" data-equip="${it.id}">Équiper</button>`)
               : `<button class="btn gold small" data-buy="${it.id}" ${lock || me.coins < it.price ? 'disabled' : ''}>🪙 ${it.price}</button>`}</div>`; }).join('')}</div>`;
       el.querySelectorAll('[data-slot]').forEach(b => { b.onclick = () => { slot = b.dataset.slot; draw(); }; });
-      el.querySelectorAll('[data-buy]').forEach(b => { b.onclick = async () => { try { hub.me = await hub.api('buy', { id: b.dataset.buy }); hub.toast('🛍️ Acheté !', 'gold'); draw(); } catch (e) { hub.toast(e.message, 'err'); } }; });
+      el.querySelectorAll('[data-buy]').forEach(b => { b.onclick = async () => { try { hub.me = await hub.api('buy', { id: b.dataset.buy }); hub.toast('🛍️ Acheté', 'gold'); draw(); } catch (e) { hub.toast(e.message, 'err'); } }; });
       el.querySelectorAll('[data-equip]').forEach(b => { b.onclick = async () => { try { hub.me = await hub.api('equip', { id: b.dataset.equip }); const it = S.items.find(i => i.id === b.dataset.equip); if (it.slot === 'emoji') { await hub.api('updateProfile', { avatar: { emoji: it.value } }); } hub.toast('✔ Équipé', 'ok'); draw(); } catch (e) { hub.toast(e.message, 'err'); } }; });
       el.querySelectorAll('[data-unequip]').forEach(b => { b.onclick = async () => { hub.me = await hub.api('equip', { slot: b.dataset.unequip }); draw(); }; });
       wireDaily(el, hub); wire(el, hub);
@@ -288,7 +288,7 @@ const PAGES = {
             ${F.outgoing.length ? `<h4>Demandes envoyées</h4>${F.outgoing.map(u => `<div class="mini-row">${avatarHTML(u, 30)}<span>${esc(u.name)}</span><small class="muted">en attente…</small></div>`).join('')}` : ''}
             <h4>Mes amis (${F.friends.length})</h4>
             ${F.friends.map(u => `<div class="mini-row friend ${hub.openChat === u.id ? 'sel' : ''}" data-chat="${u.id}">${avatarHTML(u, 34)}<span><a href="#/profil/${encodeURIComponent(u.name)}">${nameHTML(u)}</a><small class="${u.online ? 'on' : 'muted'}">${u.online ? '● En ligne' : `Vu ${ago(u.lastSeen)}`}</small>${u.room ? `<small class="friend-room">${u.room.icon} ${esc(u.room.gameName)} ${u.room.started ? '· en partie' : '· au salon'}</small>` : ''}</span>
-              ${u.unread ? `<b class="badge">${u.unread}</b>` : ''}${u.room && u.room.joinable && hub.room?.code !== u.room.code ? `<button class="btn gold small" data-joinf="${u.room.code}">${u.room.started ? '👁 Rejoindre' : 'Rejoindre'}</button>` : ''}${u.online && hub.room ? `<button class="btn primary small" data-inv="${u.id}">Inviter</button>` : ''}<button class="btn ghost small" data-chatbtn="${u.id}">💬</button></div>`).join('') || '<p class="muted">Ajoutez vos amis avec leur pseudo !</p>'}
+              ${u.unread ? `<b class="badge">${u.unread}</b>` : ''}${u.room && u.room.joinable && hub.room?.code !== u.room.code ? `<button class="btn gold small" data-joinf="${u.room.code}">${u.room.started ? '👁 Rejoindre' : 'Rejoindre'}</button>` : ''}${u.online && hub.room ? `<button class="btn primary small" data-inv="${u.id}">Inviter</button>` : ''}<button class="btn ghost small" data-chatbtn="${u.id}">💬</button></div>`).join('') || '<p class="muted">Ajoutez vos amis avec leur pseudo</p>'}
           </div>
           <div class="panel dm" id="dm">${hub.openChat ? '' : '<div class="empty-rooms" style="border:0"><b>💬 Messages privés</b>Choisissez un ami pour discuter.</div>'}</div>
         </div>`;
@@ -347,7 +347,7 @@ const PAGES = {
             <div class="emopick">${['🛡️', '⚔️', '🐉', '👑', '🔥', '🦁', '🐺', '🦅', '💀', '⭐', '🌙', '⚡'].map((e, i) => `<label><input type="radio" name="emblem" value="${e}" ${i ? '' : 'checked'}><span>${e}</span></label>`).join('')}</div>
             <button class="btn primary">Créer le clan</button></form></div>`;
         el.querySelectorAll('[data-join]').forEach(b => { b.onclick = async () => { try { await hub.api('joinClan', { id: +b.dataset.join }); drawClan(); } catch (e) { hub.toast(e.message, 'err'); } }; });
-        el.querySelector('#newClan').onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target); try { await hub.api('createClan', Object.fromEntries(f)); hub.toast('🛡️ Clan créé !', 'gold'); drawClan(); } catch (er) { hub.toast(er.message, 'err'); } };
+        el.querySelector('#newClan').onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target); try { await hub.api('createClan', Object.fromEntries(f)); hub.toast('🛡️ Clan créé', 'gold'); drawClan(); } catch (er) { hub.toast(er.message, 'err'); } };
       }
       el.querySelector('[data-tab]').onclick = () => { tab = 'amis'; draw(); };
     };
@@ -376,7 +376,7 @@ const PAGES = {
         ${P.stats.length ? `<h3>📊 Répartition des parties</h3><div class="gchart">${P.stats.slice(0, 12).map(s => { const mx = P.stats[0].played; return `<div class="gc-row"><span>${esc(gname(s.game))}</span><div class="gc-bar"><i style="width:${s.played / mx * 100}%"></i><b style="width:${s.wins / mx * 100}%"></b></div><small>${s.played} · ${s.wins}🏆</small></div>`; }).join('')}</div><small class="muted">Barre claire : parties jouées · barre dorée : victoires</small>` : ''}
         <h3>Par jeu</h3><div class="lb">${P.stats.map(s => `<div class="lb-row"><span class="nm"><b>${esc(gname(s.game))}</b><small>${s.played} partie(s)</small></span><span class="val">${s.wins} victoire(s) · ${Math.round(s.wins / s.played * 100)} %</span></div>`).join('') || '<p class="muted">Aucune partie terminée.</p>'}</div>
         ${u.favorites.length ? `<h3>⭐ Jeux favoris</h3><div class="chips">${u.favorites.map(f => `<a class="chip" href="#/jeux">${esc(gname(f))}</a>`).join('')}</div>` : ''}`;
-      if (tab === 'records') body = `<div class="lb">${P.records.map(r => `<div class="lb-row"><span class="nm"><b>${esc(r.game)}</b><small>${esc(r.label)}</small></span><span class="val">${esc(fmtRec(r))}</span><small class="muted">${ago(r.at)}</small></div>`).join('') || '<p class="muted">Aucun record enregistré. Jouez connecté pour en établir !</p>'}</div>`;
+      if (tab === 'records') body = `<div class="lb">${P.records.map(r => `<div class="lb-row"><span class="nm"><b>${esc(r.game)}</b><small>${esc(r.label)}</small></span><span class="val">${esc(fmtRec(r))}</span><small class="muted">${ago(r.at)}</small></div>`).join('') || '<p class="muted">Aucun record enregistré. Jouez connecté pour en établir</p>'}</div>`;
       if (tab === 'history') body = `<div class="lb">${P.history.map(h => `<div class="lb-row"><b class="pos">${h.win ? '🏆' : h.place === 1 ? '🥇' : '🎮'}</b><span class="nm"><b>${esc(gname(h.game))}</b><small>${ago(h.at)} · ${h.place}e / ${h.total}${h.ranked ? ` · ⚔️ classée ${h.delta >= 0 ? '+' : ''}${h.delta}` : ''}</small></span><span class="val">${esc(h.score)}<small>+${h.xp} XP · +${h.coins} 🪙</small></span></div>`).join('') || '<p class="muted">Aucune partie pour le moment.</p>'}</div>`;
       if (tab === 'ach') body = `<p class="muted">${unlocked.size} / ${P.allAch.length} succès débloqués${mine ? ' · cliquez sur jusqu’à 3 succès débloqués pour les exposer sur votre profil' : ''}</p>${mine ? `<button class="btn small gold" data-savesc>💾 Exposer la sélection (${pick.size}/3)</button>` : ''}<div class="achgrid">${P.allAch.map(a => `<div class="ach ${unlocked.has(a.id) ? 'got' : ''} ${pick.has(a.id) ? 'picked' : ''}" ${mine && unlocked.has(a.id) ? `data-pick="${a.id}"` : ''}><span>${a.icon}</span><b>${esc(a.name)}</b><small>${esc(a.desc)}</small>${unlocked.has(a.id) ? `<small class="on">✔ ${ago(unlocked.get(a.id))}</small>` : a.coins ? `<small class="muted">🪙 ${a.coins}</small>` : ''}</div>`).join('')}</div>`;
       if (tab === 'cmp' && cmp) {
@@ -495,7 +495,7 @@ const PAGES = {
       const L = await hub.api('mapList').catch(() => ({ mine: [], recent: [] })); if (!alive()) return;
       const row = m => `<div class="mini-row"><span><b>${esc(m.name)}</b><small class="muted"> ${m.code} · ${esc(m.author)} · ${m.boxes} blocs</small></span><button class="btn small" data-ld="${m.code}">Ouvrir</button>${m.mine ? `<button class="btn ghost small" data-del="${m.code}">✕</button>` : ''}</div>`;
       el.querySelector('#edMine').innerHTML = hub.me ? (L.mine.map(row).join('') || '<p class="muted">Aucune carte enregistrée.</p>') : '<p class="muted">Connectez-vous pour enregistrer vos cartes.</p>';
-      el.querySelector('#edRecent').innerHTML = L.recent.map(row).join('') || '<p class="muted">Soyez le premier à publier une carte !</p>';
+      el.querySelector('#edRecent').innerHTML = L.recent.map(row).join('') || '<p class="muted">Soyez le premier à publier une carte</p>';
       el.querySelectorAll('[data-ld]').forEach(b => { b.onclick = () => load(b.dataset.ld); });
       el.querySelectorAll('[data-del]').forEach(b => { b.onclick = async () => { if (!confirm('Supprimer cette carte ?')) return; await hub.api('mapDelete', { code: b.dataset.del }); if (code === b.dataset.del) code = ''; list(); draw(); }; });
     }
@@ -510,10 +510,10 @@ const PAGES = {
       const pct = Math.min(1, (P.pxp % P.per) / P.per) * 100;
       el.innerHTML = `<section class="page-hero"><div><span class="kicker">Saison ${esc(P.season)} · se termine dans ${left(P.ends - Date.now())}</span><h1 class="ptitle">🎟️ Passe de saison</h1>
         <p class="muted">Chaque partie terminée fait avancer le passe (+30, +30 en cas de victoire, +15 en classé). 30 paliers : pièces et objets exclusifs aux paliers 5, 10, 15, 20, 25 et 30.</p></div>
-        <div class="panel" style="min-width:260px"><b style="font-size:28px;font-family:var(--font-title)">Palier ${P.tier} / 30</b><div class="xpbar" style="height:12px"><b style="width:${P.tier >= 30 ? 100 : pct}%"></b></div><small class="muted">${P.tier >= 30 ? 'Passe terminé, bravo !' : `${P.pxp % P.per} / ${P.per} XP vers le palier ${P.tier + 1}`}</small></div></section>
+        <div class="panel" style="min-width:260px"><b style="font-size:28px;font-family:var(--font-title)">Palier ${P.tier} / 30</b><div class="xpbar" style="height:12px"><b style="width:${P.tier >= 30 ? 100 : pct}%"></b></div><small class="muted">${P.tier >= 30 ? 'Passe terminé, bravo' : `${P.pxp % P.per} / ${P.per} XP vers le palier ${P.tier + 1}`}</small></div></section>
         <div class="pass-track">${P.tiers.map(t => `<div class="pass-t ${t.unlocked ? 'on' : ''} ${t.item ? 'big' : ''} ${t.claimed ? 'done' : ''}"><span class="n">${t.n}</span><span class="ic">${t.item ? t.itemIcon : '🪙'}</span><b>${t.item ? esc(t.itemName) : `${t.coins} pièces`}</b>${t.item ? `<small>+ ${t.coins} 🪙</small>` : ''}
           ${t.claimed ? '<span class="muted">✔ Récupéré</span>' : t.unlocked ? `<button class="btn gold small" data-claim-tier="${t.n}">Récupérer</button>` : '<span class="muted">🔒</span>'}</div>`).join('')}</div>`;
-      el.querySelectorAll('[data-claim-tier]').forEach(b => { b.onclick = async () => { try { const r = await hub.api('passClaim', { n: +b.dataset.claimTier }); hub.toast('🎁 Récompense récupérée !', 'gold'); hub.refreshMe?.(); draw(r); } catch (e) { hub.toast(e.message, 'err'); } }; });
+      el.querySelectorAll('[data-claim-tier]').forEach(b => { b.onclick = async () => { try { const r = await hub.api('passClaim', { n: +b.dataset.claimTier }); hub.toast('🎁 Récompense récupérée', 'gold'); hub.refreshMe?.(); draw(r); } catch (e) { hub.toast(e.message, 'err'); } }; });
       el.querySelector('.pass-t.on:not(.done)')?.scrollIntoView({ inline: 'center', block: 'nearest' });
     };
     const P = await hub.api('pass'); if (!alive()) return; draw(P);

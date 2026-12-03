@@ -43,12 +43,13 @@ export async function adminPage(el, param, hub, alive) {
     },
     // ---------- Comptes ----------
     async comptes(box) {
-      box.innerHTML = `<div class="adm-cols wide"><div class="panel"><input id="us" placeholder="🔎 Rechercher un pseudo…" autocomplete="off"><div id="ul" class="adm-list"></div></div><div class="panel" id="ud"><p class="muted">Choisissez un compte.</p></div></div>`;
+      box.innerHTML = `<div class="adm-cols wide"><div class="panel"><input id="us" placeholder="🔎 Rechercher un pseudo…" autocomplete="off"><button class="btn small" id="meBtn" style="margin:6px 0;width:100%">👤 Mon compte (me donner des bonus)</button><div id="ul" class="adm-list"></div></div><div class="panel" id="ud"><p class="muted">Choisissez un compte.</p></div></div>`;
       const list = async () => {
         const users = await hub.api('admin.users', { search: box.querySelector('#us').value.trim() });
         box.querySelector('#ul').innerHTML = users.map(u => `<button class="adm-u" data-u="${u.id}"><span><b>${esc(u.name)}</b> ${u.role !== 'user' ? `<span class="rbadge ${u.role}">${ROLE[u.role]}</span>` : ''}${u.banned ? ' <span class="rbadge ban">BANNI</span>' : ''}${u.muted ? ' 🔇' : ''}</span><small class="muted">Nv ${u.level} · 🪙 ${u.coins} · ${u.games} parties · vu il y a ${ago(u.last_seen)}</small></button>`).join('') || '<p class="muted">Aucun compte.</p>';
         box.querySelectorAll('[data-u]').forEach(b => { b.onclick = () => detail(+b.dataset.u); });
       };
+      box.querySelector('#meBtn').onclick = () => detail(hub.me.id);
       let t; box.querySelector('#us').oninput = () => { clearTimeout(t); t = setTimeout(list, 250); };
       const detail = async id => {
         const u = await hub.api('admin.user', { id });
@@ -67,8 +68,27 @@ export async function adminPage(el, param, hub, alive) {
             <label class="full">Description<input id="eBio" value="${esc(u.bio)}" maxlength="200"></label><button class="btn primary small" data-a="edit">Enregistrer</button></div>
           <h4>🎁 Donner</h4><div class="row"><input id="gC" type="number" placeholder="Pièces" style="width:110px"><input id="gX" type="number" placeholder="XP" style="width:110px"><select id="gI"><option value="">— objet de la boutique —</option></select><button class="btn gold small" data-a="give">Donner</button></div>
           <h4>👑 Rôle</h4><div class="row"><select id="role">${Object.entries(ROLE).map(([k, l]) => `<option value="${k}" ${u.role === k ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="btn small" data-a="role">Changer le rôle</button></div>
+          <h4>🎁 Bonus dans les jeux</h4><div class="row"><select id="ggGame"><option value="">— choisir un jeu —</option></select></div><div id="ggForm"></div>
+          <h4>🎮 Progression dans les jeux</h4>${u.saves.length ? `<div class="row"><select id="rgGame"><option value="">— choisir un jeu —</option>${u.saves.map(sv => `<option value="${esc(sv.game)}">${esc(sv.name)} (modifiée il y a ${ago(sv.at)})</option>`).join('')}<option value="*">⚠️ Tous les jeux</option></select>
+            <label style="display:inline-flex;gap:6px;align-items:center;font-size:13px;white-space:nowrap"><input type="checkbox" id="rgRec" style="width:auto;margin:0"> effacer aussi ses records</label><button class="btn danger small" data-a="resetGame">♻️ Remettre à zéro</button></div>` : '<p class="muted">Aucune progression sauvegardée.</p>'}
           <h4>⚠️ Zone dangereuse</h4><div class="row"><button class="btn ghost small" data-a="pass">Nouveau mot de passe</button><button class="btn ghost small" data-a="reset">Remettre les stats à zéro</button><button class="btn danger small" data-a="delete">Supprimer le compte</button></div>` : ''}
           <h4>Dernières parties</h4>${u.history.map(h => `<div class="mini-row"><span>${esc(hub.games.find(g => g.id === h.game)?.name || h.game)}<small class="muted">${h.place}e/${h.total} · il y a ${ago(h.at)}</small></span>${h.win ? '🏆' : ''}</div>`).join('') || '<p class="muted">Aucune.</p>'}`;
+        if (isAdmin) hub.api('admin.gameGifts').then(list => {
+          const sel = d.querySelector('#ggGame'), form = d.querySelector('#ggForm'); if (!sel) return;
+          sel.innerHTML += list.map(g => `<option value="${g.id}">${g.icon || ''} ${esc(g.name)}${g.saved ? '' : ' (en partie uniquement)'}</option>`).join('');
+          sel.onchange = () => {
+            const G = list.find(g => g.id === sel.value); if (!G) { form.innerHTML = ''; return; }
+            form.innerHTML = `<p class="muted" style="margin:6px 0">${G.saved ? 'Ajouté à sa sauvegarde (ou directement dans sa partie s’il joue en ce moment). Les champs marqués ⚡ ne marchent que s’il est en partie.' : `${esc(u.name)} doit être <b>en train de jouer</b> à ce jeu : le bonus s’applique à sa partie en cours.`}</p>
+              <div class="adm-form">${G.fields.map(f => f.type === 'bool' ? `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-gf="${f.k}" style="width:auto;margin:0"> ${esc(f.label)}${f.live ? ' ⚡' : ''}</label>`
+                : f.type === 'select' ? `<label>${esc(f.label)}${f.live ? ' ⚡' : ''}<select data-gf="${f.k}">${f.options.map(([v2, l]) => `<option value="${esc(v2)}">${esc(l)}</option>`).join('')}</select></label>`
+                : `<label>${esc(f.label)}${f.live ? ' ⚡' : ''}<input data-gf="${f.k}" inputmode="decimal" placeholder="0"></label>`).join('')}
+              <button class="btn gold small" data-gg>🎁 Donner</button></div>`;
+            form.querySelector('[data-gg]').onclick = async () => {
+              const values = {}; form.querySelectorAll('[data-gf]').forEach(i => { values[i.dataset.gf] = i.type === 'checkbox' ? i.checked : i.value; });
+              try { const r = await act('admin.gameGive', { id, game: G.id, values }); hub.toast(`🎁 ${esc(G.name)} : ${r.done.map(esc).join(', ')}${r.live ? ' (dans sa partie en cours)' : ''}${r.skipped?.length ? ` — ignoré hors partie : ${r.skipped.map(esc).join(', ')}` : ''}`, 'ok'); form.querySelectorAll('[data-gf]').forEach(i => { if (i.type === 'checkbox') i.checked = false; else if (i.tagName === 'INPUT') i.value = ''; }); } catch { }
+            };
+          };
+        });
         if (isAdmin) hub.api('admin.items').then(items => { const s = d.querySelector('#gI'); if (s) s.innerHTML += items.map(i => `<option value="${i.id}">${esc(i.name)}</option>`).join(''); });
         const v = s => d.querySelector(s)?.value;
         d.querySelectorAll('[data-a]').forEach(b => {
@@ -83,6 +103,7 @@ export async function adminPage(el, param, hub, alive) {
               if (a === 'give') await act('admin.give', { id, coins: +v('#gC') || 0, xp: +v('#gX') || 0, item: v('#gI') || null }, 'Cadeau envoyé 🎁');
               if (a === 'role') { if (!confirm(`Donner le rôle « ${ROLE[v('#role')]} » à ${u.name} ?`)) return; await act('admin.role', { id, role: v('#role') }, 'Rôle modifié'); }
               if (a === 'pass') { const p = prompt('Nouveau mot de passe (6 caractères min.) — laissez vide pour en générer un :', ''); if (p === null) return; const r = await act('admin.resetPassword', { id, pass: p }); alert(`Nouveau mot de passe de ${u.name} : ${r.pass}\nTransmettez-le-lui ; ses sessions ont été déconnectées.`); }
+              if (a === 'resetGame') { const g = v('#rgGame'); if (!g) { hub.toast?.('Choisissez un jeu', 'err'); return; } const gn = g === '*' ? 'TOUS les jeux' : (u.saves.find(x => x.game === g)?.name || g); if (!confirm(`Remettre à zéro la progression de ${u.name} dans ${gn} ?\nC’est irréversible. S’il joue en ce moment, il sera sorti de la partie.`)) return; await act('admin.resetGameSave', { id, game: g, records: d.querySelector('#rgRec')?.checked }, 'Progression remise à zéro'); }
               if (a === 'reset') { if (!confirm(`Effacer statistiques, records, historique et cote de ${u.name} ?`)) return; await act('admin.resetStats', { id }, 'Statistiques remises à zéro'); }
               if (a === 'delete') { const c = prompt(`Suppression DÉFINITIVE. Tapez le pseudo « ${u.name} » pour confirmer :`); if (c === null) return; await act('admin.deleteUser', { id, confirm: c }, 'Compte supprimé'); d.innerHTML = '<p class="muted">Compte supprimé.</p>'; list(); return; }
               detail(id); list();
@@ -116,7 +137,7 @@ export async function adminPage(el, param, hub, alive) {
     async contenu(box) {
       const N = await hub.api('news');
       box.innerHTML = `<div class="adm-cols"><div class="panel"><h3>📢 Annonce en haut du site</h3><p class="muted">Affichée à tous les joueurs connectés, tout de suite.</p>
-          <textarea id="ann" rows="3" maxlength="300" placeholder="Ex. : Maintenance ce soir à 22 h !">${esc(O.announcement?.text || '')}</textarea>
+          <textarea id="ann" rows="3" maxlength="300" placeholder="Ex. : Maintenance ce soir à 22 h">${esc(O.announcement?.text || '')}</textarea>
           <div class="row" style="margin-top:8px"><select id="annK"><option value="info">Information</option><option value="warn">Attention</option><option value="event">Évènement</option></select><button class="btn primary small" data-ann>Publier</button><button class="btn ghost small" data-annoff>Retirer</button></div></div>
         <form class="panel" id="newsF"><h3>📰 Publier une actualité</h3><label class="fld"><span>Étiquette</span><input name="tag" value="Info" maxlength="30"></label><label class="fld"><span>Titre</span><input name="title" maxlength="120" required></label>
           <label class="fld"><span>Texte</span><textarea name="text" rows="5" maxlength="3000" required></textarea></label><button class="btn primary">Publier</button></form></div>
