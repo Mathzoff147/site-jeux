@@ -220,6 +220,43 @@ function splat(x, y, r, color = 'rgba(110,10,10,.7)', n = 6) {
 }
 const visible = (x, y, m = 120) => { const z = stage.cam.zoom, hw = stage.w / 2 / z + m, hh = stage.h / 2 / z + m; return Math.abs(x - stage.cam.x) < hw && Math.abs(y - stage.cam.y) < hh; };
 
+// ---------------- Armes (vue de dessus, canon vers +x) ----------------
+const RECOIL = {}; // dernier tir de chaque joueur → recul + éclair au bout du canon
+function gp(g, x, y, w, h, r, fill, hi = 'rgba(255,255,255,.18)') { D.rrect(g, x, y, w, h, r, fill, 'rgba(0,0,0,.65)', 1); g.fillStyle = hi; g.fillRect(x + 1.5, y + 1, w - 3, Math.max(1, h * 0.22)); }
+function drawGun(g, w, L, t, k) {
+  const M = '#2b2f36', M2 = '#454b55', SIL = '#a8adb5', WOOD = '#7c4a21', WOOD2 = '#5b3416';
+  g.save(); g.translate(-k * 3, 0); // recul
+  let tip = 6 + L;
+  switch (w) {
+    case 'pistolet': gp(g, 8, -3.5, 16, 7, 2, M2); gp(g, 22, -2, 4, 4, 1, M); D.circle(g, 12, 0, 1.4, '#9ca3af'); tip = 26; break;
+    case 'revolver': gp(g, 8, -3, 8, 6, 2, '#57534e'); D.circle(g, 15, 0, 5, SIL, 'rgba(0,0,0,.6)', 1); for (let i = 0; i < 6; i++) D.circle(g, 15 + Math.cos(i) * 2.8, Math.sin(i) * 2.8, 0.9, '#3f3f46'); gp(g, 19, -2, 11, 4, 1.5, SIL); tip = 30; break;
+    case 'smg': gp(g, 8, -4, 16, 8, 2, M); gp(g, 13, 3, 4, 8, 1, M2); gp(g, 23, -2, 8, 4, 1, M2); gp(g, 10, -6, 8, 2.4, 1, '#111827'); tip = 31; break;
+    case 'pompe': gp(g, 6, -3.5, 12, 7, 2, WOOD2); gp(g, 16, -2.5, 20, 5, 2, M2); gp(g, 20, -4, 9, 8, 2.5, WOOD); g.fillStyle = 'rgba(0,0,0,.35)'; for (let i = 0; i < 3; i++) g.fillRect(21.5 + i * 2.6, -4, 1, 8); tip = 36; break;
+    case 'pompeauto': gp(g, 8, -4, 18, 8, 2, M); D.circle(g, 16, 7, 5, '#3f3f46', 'rgba(0,0,0,.6)', 1); D.circle(g, 16, 7, 2, '#71717a'); gp(g, 25, -2.5, 13, 5, 2, M2); tip = 38; break;
+    case 'fusil': gp(g, 6, -3.5, 22, 7, 2, M); gp(g, 15, 3, 4, 7, 1.2, M2); g.save(); g.translate(17, 9); g.rotate(0.35); gp(g, -2, 0, 4, 4, 1, M2); g.restore(); gp(g, 11, -6.5, 12, 3, 1.4, '#111827'); D.circle(g, 22, -5, 1.4, '#22d3ee'); gp(g, 27, -2, 11, 4, 1, M2); gp(g, 37, -2.6, 3, 5.2, 1, '#18181b'); tip = 40; break;
+    case 'sniper': gp(g, 6, -3.5, 20, 7, 2, '#3f4a3a'); gp(g, 25, -1.8, 24, 3.6, 1.5, M); gp(g, 10, -8, 16, 5, 2.5, '#111827'); D.circle(g, 25.5, -5.5, 2, '#60a5fa'); g.strokeStyle = '#18181b'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(30, 2); g.lineTo(27, 8); g.moveTo(30, 2); g.lineTo(34, 8); g.stroke(); gp(g, 48, -2.6, 3, 5.2, 1, '#18181b'); tip = 51; break;
+    case 'arbalete': gp(g, 6, -3, 26, 6, 2, WOOD); g.strokeStyle = '#3f2a14'; g.lineWidth = 3; g.beginPath(); g.arc(22, 0, 13, -1.25, 1.25); g.stroke(); g.strokeStyle = '#e7e5e4'; g.lineWidth = 1; g.beginPath(); g.moveTo(22 + Math.cos(-1.25) * 13, Math.sin(-1.25) * 13); g.lineTo(14 - k * 4, 0); g.lineTo(22 + Math.cos(1.25) * 13, Math.sin(1.25) * 13); g.stroke(); gp(g, 14, -1, 20, 2, 1, '#d6d3d1'); g.fillStyle = '#94a3b8'; g.beginPath(); g.moveTo(34, -2.5); g.lineTo(38, 0); g.lineTo(34, 2.5); g.fill(); tip = 38; break;
+    case 'scie': { gp(g, 6, -6, 13, 12, 3, '#ea580c'); gp(g, 8, -8, 6, 3, 1, M); gp(g, 18, -3.5, 18, 7, 3.5, '#9ca3af'); const o = (t * 60) % 4; g.fillStyle = '#3f3f46'; for (let x = 18 + o; x < 36; x += 4) { g.fillRect(x, -5, 2, 1.6); g.fillRect(x, 3.4, 2, 1.6); } tip = 36; break; }
+    case 'lancegrenades': gp(g, 6, -4, 12, 8, 2, M); D.circle(g, 19, 0, 7, '#4d7c0f', 'rgba(0,0,0,.6)', 1); for (let i = 0; i < 6; i++) D.circle(g, 19 + Math.cos(i + t) * 4, Math.sin(i + t) * 4, 1.2, '#1a2e05'); gp(g, 25, -4, 11, 8, 3, '#365314'); tip = 36; break;
+    case 'lanceflammes': { gp(g, 6, -5, 9, 10, 3, '#b45309'); gp(g, 14, -2.5, 18, 5, 2, M2); gp(g, 30, -3.5, 5, 7, 1.5, '#18181b'); const f = 0.6 + Math.sin(t * 30) * 0.25; g.save(); g.globalCompositeOperation = 'lighter'; D.circle(g, 37, 0, 3 * f + 1.5, `rgba(96,165,250,${0.8 * f})`); D.circle(g, 38, 0, 2 * f, 'rgba(253,224,71,.9)'); g.restore(); tip = 38; break; }
+    case 'cryo': { gp(g, 6, -4, 18, 8, 2.5, '#e5e7eb'); gp(g, 9, -8, 10, 4, 2, '#bae6fd'); gp(g, 23, -2.5, 12, 5, 2, M2); g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) D.circle(g, 26 + i * 3.5, 0, 2.6, `rgba(125,211,252,${0.45 + 0.35 * Math.sin(t * 8 + i)})`); g.restore(); tip = 35; break; }
+    case 'plasma': { gp(g, 6, -4.5, 22, 9, 3, '#312e81'); gp(g, 26, -6, 3, 4, 1, '#4c1d95'); gp(g, 26, 2, 3, 4, 1, '#4c1d95'); const q = 0.65 + Math.sin(t * 9) * 0.25; g.save(); g.globalCompositeOperation = 'lighter'; D.circle(g, 32, 0, 8 * q, `rgba(167,139,250,${0.45 * q})`); D.circle(g, 32, 0, 3.6, 'rgba(237,233,254,.95)'); g.restore(); tip = 36; break; }
+    case 'tesla': { gp(g, 6, -4, 18, 8, 2.5, '#3f3f46'); for (let i = 0; i < 3; i++) D.circle(g, 12 + i * 5, 0, 4.4, null, '#ca8a04', 2); gp(g, 24, -1.5, 6, 3, 1, M2); D.circle(g, 33, 0, 5.5, '#fde047', '#854d0e', 2);
+      g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(253,224,71,.9)'; g.lineWidth = 1.2; g.beginPath(); for (let a = 0; a < 3; a++) { const an = t * 13 + a * 2.1; let x = 33, y = 0; g.moveTo(x, y); for (let j = 0; j < 3; j++) { x += Math.cos(an + j) * 3 + (Math.random() - 0.5) * 2; y += Math.sin(an + j) * 3 + (Math.random() - 0.5) * 2; g.lineTo(x, y); } } g.stroke(); g.restore(); tip = 38; break; }
+    case 'laser': { gp(g, 6, -4, 28, 8, 4, '#e5e7eb', 'rgba(255,255,255,.5)'); gp(g, 12, -6, 10, 2.5, 1.2, '#cbd5e1'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(34,211,238,${0.7 + Math.sin(t * 12) * 0.25})`; g.fillRect(9, -1, 26, 2); D.circle(g, 36, 0, 2.6, 'rgba(165,243,252,.9)'); g.restore(); tip = 38; break; }
+    case 'roquette': gp(g, 2, -6, 40, 12, 5, '#3f6212'); gp(g, 14, -9, 9, 4, 1.5, '#1a2e05'); gp(g, 16, 5, 5, 6, 1.5, M); g.fillStyle = '#b91c1c'; g.beginPath(); g.moveTo(42, -5); g.lineTo(49, 0); g.lineTo(42, 5); g.fill(); gp(g, 40, -6.5, 3, 13, 1, '#1a2e05'); tip = 50; break;
+    case 'minigun': { gp(g, 6, -7, 14, 14, 4, '#3f3f46'); gp(g, 8, 6, 6, 5, 1.5, '#78350f'); const sp = t * (k > 0 ? 40 : 6); for (let i = 0; i < 6; i++) { const yy = Math.sin(sp + i * 1.047) * 4.2; g.fillStyle = Math.cos(sp + i * 1.047) > 0 ? '#71717a' : '#3f3f46'; g.fillRect(19, yy - 1, 22, 2); } gp(g, 19, -6, 3, 12, 1, M); gp(g, 39, -6, 3, 12, 1, M); tip = 42; break; }
+    default: gp(g, 6, -4, L, 8, 3, WCOL[w] || '#1f2937');
+  }
+  if (k > 0.01 && !['scie', 'lanceflammes', 'cryo', 'laser'].includes(w)) { // éclair de bouche
+    g.save(); g.globalCompositeOperation = 'lighter'; g.translate(tip + 2, 0); g.globalAlpha = k;
+    const c = w === 'plasma' ? '196,181,253' : w === 'tesla' ? '253,224,71' : '255,220,120';
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, 12); gr.addColorStop(0, `rgba(255,255,240,1)`); gr.addColorStop(0.4, `rgba(${c},.8)`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr;
+    g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, r = i % 2 ? 4 : 10 + (i === 0 ? 6 : 0); g.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.75); } g.fill(); g.restore();
+  }
+  g.restore();
+}
+
 // ---------------- Personnages ----------------
 function drawPlayer(g, p, t) {
   if (!p.alive || p.car) return;
@@ -230,18 +267,7 @@ function drawPlayer(g, p, t) {
   g.rotate(p.a);
   const w = p.weapon, long = WLEN[w] || 24, wcol = WCOL[w] || '#1f2937';
   if (w === 'machette') { const sw = effects.find(e => e.kind === 'swing' && e.id === p.id); const off = sw ? (1 - sw.t / 0.2) * 2 - 1 : 0; g.save(); g.rotate(off * 1.1); D.rrect(g, 10, -3, 6, 6, 2, '#451a03'); g.fillStyle = '#e4e4e7'; g.beginPath(); g.moveTo(16, -4); g.lineTo(16 + long, -2); g.lineTo(16 + long + 4, 2); g.lineTo(16, 4); g.fill(); g.restore(); }
-  else {
-    D.rrect(g, 6, -4, long, 8, 3, wcol, '#000', 1);
-    if (w === 'minigun') D.rrect(g, long - 4, -6, 10, 12, 3, '#3f3f46');
-    if (w === 'laser') { g.fillStyle = '#67e8f9'; g.fillRect(10, -1.5, long - 8, 3); }
-    if (w === 'plasma') D.circle(g, long - 2, 0, 5, `rgba(196,181,253,${0.6 + Math.sin(t * 10) * 0.3})`);
-    if (w === 'tesla') { D.circle(g, long + 4, 0, 6, '#fde047', '#854d0e', 2); }
-    if (w === 'cryo') D.rrect(g, 10, -7, 12, 4, 2, '#bae6fd');
-    if (w === 'roquette') { D.rrect(g, 0, -6, long + 4, 12, 5, wcol, '#000', 1); D.circle(g, long + 4, 0, 5, '#b91c1c'); }
-    if (w === 'arbalete') { g.strokeStyle = '#78350f'; g.lineWidth = 3; g.beginPath(); g.arc(long - 2, 0, 12, -1.3, 1.3); g.stroke(); }
-    if (w === 'scie') D.circle(g, long + 2, 0, 8, '#9ca3af', '#4b5563', 2);
-    if (w === 'pompeauto') D.rrect(g, 12, 3, 10, 7, 2, '#3f3f46');
-  }
+  else drawGun(g, w, long, t, clamp(1 - (performance.now() - (RECOIL[p.id] || 0)) / 90, 0, 1));
   D.rrect(g, -12, -15, 20, 30, 10, p.color, 'rgba(0,0,0,.5)', 2);
   D.circle(g, 14, 9, 5, '#e2b08a', '#0006', 1);
   D.circle(g, -1, 0, 9.5, '#e2b08a', 'rgba(0,0,0,.4)', 1.5);
@@ -705,7 +731,7 @@ export default {
     const nameOf = id => S?.players.find(q => q.id === id)?.name || '';
     switch (e.type) {
       case 'shot': {
-        const w = ST.weapons[e.w];
+        const w = ST.weapons[e.w]; RECOIL[e.id] = performance.now();
         sfx.play(w.sound, near(e.x, e.y) * (e.w === 'lanceflammes' ? 0.5 : 0.6), e.w === 'plasma' ? 0.6 : e.w === 'cryo' ? 1.6 : e.w === 'revolver' ? 0.8 : 1);
         if (e.w === 'lanceflammes') { parts.burst(e.x, e.y, { n: 4, color: ['#fde047', '#f97316', '#ef4444'], speed: 380, life: 0.45, size: 9, dir: e.a, spread: 0.5, drag: 3, glow: true }); break; }
         if (e.w === 'cryo') { parts.burst(e.x, e.y, { n: 2, color: ['#e0f2fe', '#7dd3fc'], speed: 200, life: 0.3, size: 4, dir: e.a, spread: 0.4, glow: true }); break; }
@@ -800,3 +826,4 @@ export default {
   },
   unmount() { stop?.(); input?.destroy(); stage?.destroy(); window.removeEventListener('keydown', ui.tabBlock); S = null; ui = {}; ground = null; },
 };
+export const _drawGun = drawGun; // utilisé par le test visuel des armes

@@ -216,6 +216,7 @@ module.exports = {
     <li><b>Interception</b> : une carte identique (couleur et valeur) peut être posée même hors de votre tour !</li>
     <li>Ajoutez des <b>bots</b> pour jouer seul ou compléter la table.</li></ul>`,
   settings: [
+    { key: 'table', label: 'Tapis de table', type: 'select', default: 'cerise', options: [{ v: 'cerise', l: 'Cerise' }, { v: 'vert', l: 'Casino (vert)' }, { v: 'bleu', l: 'Nuit (bleu)' }, { v: 'bois', l: 'Bois' }] },
     { key: 'handSize', label: 'Cartes au départ', type: 'select', default: 7, options: [{ v: 5, l: '5' }, { v: 7, l: '7' }, { v: 10, l: '10' }] },
     { key: 'target', label: 'Fin de partie', type: 'select', default: 0, options: [{ v: -1, l: '🏆 Tournoi à élimination' }, { v: 0, l: '1 manche' }, { v: 100, l: '100 pts' }, { v: 250, l: '250 pts' }, { v: 500, l: '500 pts' }] },
     { key: 'stacking', label: 'Cumul des +2 / +4', type: 'toggle', default: true, help: 'Répondre à un +2 par un +2 pour le renvoyer.' },

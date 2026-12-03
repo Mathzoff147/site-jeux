@@ -11,6 +11,9 @@ const isWild = v => v === 'wild' || v === '+4' || v === 'swapall';
 css('cards-css', `
 .ce { position:absolute; inset:0; display:grid; grid-template-columns: 1fr 300px; background:
   radial-gradient(ellipse at 50% 45%, #7f1d4d 0%, #3b0a2a 45%, #12030d 100%); }
+.ce.tb-vert { background: radial-gradient(ellipse at 50% 45%, #1b8a5a 0%, #0f5a3a 45%, #062317 100%); }
+.ce.tb-bleu { background: radial-gradient(ellipse at 50% 45%, #1e3a8a 0%, #111d4a 45%, #050816 100%); }
+.ce.tb-bois { background: radial-gradient(ellipse at 50% 45%, #8a5a2b 0%, #4d3016 45%, #1c1108 100%); }
 .ce::before { content:''; position:absolute; inset:0; pointer-events:none; background-image: radial-gradient(rgba(255,255,255,.06) 1px, transparent 1.5px); background-size: 22px 22px; }
 .card::after { content:''; position:absolute; inset:0; border-radius:14px; background:linear-gradient(130deg, rgba(255,255,255,.45) 0%, transparent 35%); pointer-events:none; }
 .ce-table { position:relative; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
@@ -174,7 +177,7 @@ export default {
   mount(r, a) {
     api = a; root = r; endShown = false; lastLog = ''; lastPlayN = 0;
     sh = shell(r, api, { title: 'Couleurs Express', icon: '🃏' });
-    const el = document.createElement('div'); el.className = 'ce';
+    const el = document.createElement('div'); el.className = 'ce tb-' + (a.settings?.table || 'cerise');
     el.innerHTML = `<div class="ce-table">
         <div class="ce-opps"></div>
         <div class="ce-center"><div class="ce-ring"></div>

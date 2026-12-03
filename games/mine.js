@@ -13,6 +13,7 @@ const U = require('./lib/util');
 const BIOMES = {
   prairie: 'Vallée verdoyante', desert: 'Désert brûlant', neige: 'Pics enneigés',
   volcan: 'Terres volcaniques', cristal: 'Grottes de cristal', lune: 'Base lunaire',
+  ocean: 'Fonds marins', celeste: 'Royaume céleste',
 };
 const MINES = [
   { id: 'charbon', name: 'Mine de charbon', icon: '⚫', biome: 'prairie', ore: '#27272a', glow: '#71717a' },
@@ -31,8 +32,16 @@ const MINES = [
   { id: 'diamant', name: 'Mine de diamants', icon: '💎', biome: 'cristal', ore: '#67e8f9', glow: '#ecfeff' },
   { id: 'mithril', name: 'Gisement de mithril', icon: '✨', biome: 'lune', ore: '#7dd3fc', glow: '#e0f2fe' },
   { id: 'etoile', name: 'Cœur d’étoile', icon: '🌠', biome: 'lune', ore: '#f59e0b', glow: '#fef08a' },
+  { id: 'perle', name: 'Récif de perles', icon: '🦪', biome: 'ocean', ore: '#f1f5f9', glow: '#ffffff' },
+  { id: 'nacre', name: 'Grotte de nacre', icon: '🐚', biome: 'ocean', ore: '#fbcfe8', glow: '#fdf2f8' },
+  { id: 'corail', name: 'Mine de corail rouge', icon: '🪸', biome: 'ocean', ore: '#f43f5e', glow: '#fecdd3' },
+  { id: 'abyssal', name: 'Fosse abyssale', icon: '🐙', biome: 'ocean', ore: '#0e7490', glow: '#67e8f9' },
+  { id: 'aurore', name: 'Carrière d’aurore', icon: '🌈', biome: 'celeste', ore: '#a78bfa', glow: '#f0abfc' },
+  { id: 'eclair', name: 'Mine de foudre', icon: '⚡', biome: 'celeste', ore: '#facc15', glow: '#fef9c3' },
+  { id: 'soleil', name: 'Forge solaire', icon: '☀️', biome: 'celeste', ore: '#fb923c', glow: '#fed7aa' },
+  { id: 'eternite', name: 'Gisement d’éternité', icon: '♾️', biome: 'celeste', ore: '#e0e7ff', glow: '#ffffff' },
 ];
-const UNLOCK = [0, 1.5e5, 6e7, 2e10, 7e12, 2.5e15, 9e17, 3e20, 1e23, 3.5e25, 1.2e28, 4e30, 1.4e33, 5e35, 1.7e38, 6e40];
+const UNLOCK = [0, 1.5e5, 6e7, 2e10, 7e12, 2.5e15, 9e17, 3e20, 1e23, 3.5e25, 1.2e28, 4e30, 1.4e33, 5e35, 1.7e38, 6e40, 2e43, 7e45, 2.5e48, 9e50, 3e53, 1e56, 3.5e58, 1.2e61];
 MINES.forEach((m, i) => { m.M = Math.pow(30, i); m.unlock = UNLOCK[i]; m.idx = i; });
 const MINE = Object.fromEntries(MINES.map(m => [m.id, m]));
 const MAX_SHAFTS = 20, WORK_TIME = 12, BOOST_CD = 600;
@@ -68,6 +77,9 @@ const RESEARCH = {
   chest:   { name: 'Flair du chercheur', icon: '🧰', desc: '+8 % de chances de trouver des coffres par niveau', max: 8, cost: l => Math.round(8 * Math.pow(1.6, l)) },
   order:   { name: 'Logistique', icon: '📦', desc: '+20 % de récompenses de commandes par niveau', max: 8, cost: l => Math.round(6 * Math.pow(1.55, l)) },
   warp:    { name: 'Physique temporelle', icon: '⏱️', desc: 'Distorsions temporelles +25 % par niveau', max: 8, cost: l => Math.round(10 * Math.pow(1.6, l)) },
+  autoboost: { name: 'Chefs d’équipe', icon: '🔁', desc: 'Relance seule les boosts des managers : niveau 1 dans la mine active, niveau 2 partout', max: 2, cost: l => [60, 250][l] },
+  crit:    { name: 'Coup de maître', icon: '💥', desc: '+4 % de chances qu’un coup de pioche rapporte ×10, par niveau', max: 8, cost: l => Math.round(6 * Math.pow(1.6, l)) },
+  gemluck: { name: 'Œil du joaillier', icon: '💎', desc: 'Trouvez plus souvent des gemmes en piochant', max: 6, cost: l => Math.round(9 * Math.pow(1.7, l)) },
 };
 const rl = (sv, k) => sv.lab[k] || 0;
 
@@ -78,6 +90,7 @@ const EXPED = [
   { id: 'abysses', name: 'Abysses', icon: '🐉', secs: 4 * 3600, nug: [15, 30], gems: [3, 8], relic: 0.6, chest: 0.35 },
   { id: 'noyau', name: 'Noyau de la Terre', icon: '🔥', secs: 10 * 3600, nug: [40, 80], gems: [8, 15], relic: 1, chest: 0.5 },
   { id: 'faille', name: 'Faille céleste', icon: '🌌', secs: 24 * 3600, nug: [100, 200], gems: [20, 40], relic: 1, chest: 1 },
+  { id: 'fosse', name: 'Fosse des Mariannes', icon: '🌊', secs: 48 * 3600, nug: [250, 450], gems: [50, 90], relic: 1, chest: 1 },
 ];
 const RELICS = {
   lampe:    { name: 'Lampe ancienne', icon: '🪔', desc: '+6 % de revenu par niveau', r: 'c' },
@@ -96,6 +109,10 @@ const RELICS = {
   marteau:  { name: 'Marteau du tonnerre', icon: '🔨', desc: '+2 dégâts contre les créatures par niveau', r: 'e' },
   coeur:    { name: 'Cœur de la montagne', icon: '❤️‍🔥', desc: '+20 % de revenu par niveau', r: 'l' },
   fragment: { name: 'Fragment d’étoile', icon: '🌟', desc: '+25 % de production des puits par niveau', r: 'l' },
+  trident:  { name: 'Trident des abysses', icon: '🔱', desc: '+12 % de vente à l’entrepôt et d’ascenseur par niveau', r: 'e' },
+  plume:    { name: 'Plume du phénix', icon: '🪶', desc: '−6 % sur le prix des améliorations par niveau', r: 'e' },
+  perlenoire: { name: 'Perle noire', icon: '⚫', desc: '+15 % de gains hors ligne par niveau', r: 'r' },
+  sceptre:  { name: 'Sceptre céleste', icon: '🪄', desc: '+30 % de revenu par niveau', r: 'l' },
 };
 const rel = (sv, k) => sv.relics[k] || 0;
 function rollRelic(bias = 0) { const x = Math.random() - bias, r = x < 0.06 ? 'l' : x < 0.25 ? 'e' : x < 0.55 ? 'r' : 'c'; return U.pick(Object.keys(RELICS).filter(k => RELICS[k].r === r)); }
@@ -108,6 +125,7 @@ const HATS = {
   cowboy: { name: 'Chapeau de cow-boy', cost: 100 }, pirate: { name: 'Tricorne de pirate', cost: 150 }, viking: { name: 'Casque viking', cost: 180 },
   sorcier: { name: 'Chapeau de sorcier', cost: 220 }, chef: { name: 'Toque de chef', cost: 90 }, lapin: { name: 'Oreilles de lapin', cost: 110 },
   couronne: { name: 'Couronne royale', cost: 400 }, astronaute: { name: 'Casque d’astronaute', cost: 350 },
+  plongeur: { name: 'Casque de scaphandrier', cost: 300 }, ange: { name: 'Auréole', cost: 450 }, robot: { name: 'Tête de robot', cost: 260 }, citrouille: { name: 'Citrouille', cost: 140 },
 };
 
 // ---------------- Coffres et objets ----------------
@@ -138,6 +156,7 @@ const CREA = {
   taupe: { name: 'Taupe voleuse', icon: '🐀', hp: 20, w: 25, gems: [3, 6], nug: [1, 3], chest: null },
   golem: { name: 'Golem de roche', icon: '🗿', hp: 40, w: 22, gems: [4, 8], nug: [2, 5], chest: 'b' },
   dragon: { name: 'Dragon des profondeurs', icon: '🐉', hp: 100, w: 8, gems: [10, 20], nug: [6, 12], chest: 's' },
+  spectre: { name: 'Spectre du mineur', icon: '👻', hp: 55, w: 14, gems: [5, 10], nug: [3, 6], chest: 'b' },
 };
 const dmgOf = sv => 1 + rl(sv, 'force') + 2 * rel(sv, 'marteau');
 
@@ -185,8 +204,8 @@ const sumCost = (fn, l, n) => { let c = 0; for (let k = 0; k < n; k++) c += fn(l
 function maxBuy(fn, l, cash, cap = 1000) { let n = 0, c = 0; while (n < cap) { const nx = fn(l + n); if (c + nx > cash) break; c += nx; n++; } return { n, c }; }
 const prestigeNeed = (mi, n) => mi.M * 2e6 * Math.pow(8, n);
 const prestigeNug = (sv, D, n) => Math.round((5 + 3 * n) * (1 + D.idx * 0.5) * (1 + 0.1 * rel(sv, 'oeil')));
-const costMul = sv => Math.pow(0.97, rl(sv, 'cost'));
-const incomeMul = sv => (1 + 0.1 * rl(sv, 'income')) * (1 + 0.06 * rel(sv, 'lampe')) * (1 + 0.2 * rel(sv, 'coeur')) * (1 + 0.03 * rel(sv, 'couronne') * Object.keys(sv.mines).length);
+const costMul = sv => Math.pow(0.97, rl(sv, 'cost')) * Math.pow(0.94, rel(sv, 'plume'));
+const incomeMul = sv => (1 + 0.1 * rl(sv, 'income')) * (1 + 0.3 * rel(sv, 'sceptre')) * (1 + 0.06 * rel(sv, 'lampe')) * (1 + 0.2 * rel(sv, 'coeur')) * (1 + 0.03 * rel(sv, 'couronne') * Object.keys(sv.mines).length);
 const offlineMax = sv => (8 + rl(sv, 'offline') + 0.5 * rel(sv, 'sablier')) * 3600;
 const boostTime = sv => 60 + 15 * rl(sv, 'boost') + 10 * rel(sv, 'cor');
 const sMulOf = sv => (1 + 0.1 * rel(sv, 'pioche')) * (1 + 0.25 * rel(sv, 'fragment'));
@@ -213,7 +232,7 @@ function simMine(sv, m, dt, now, offline, blockI = -1) {
   const D = MINE[m.id], M = D.M * prestigeMul(m.prestige) * speedMul(sv, now);
   const active = k => m.mgr[k] || (!offline && m.work[k] > now);
   const boost = k => (m.boost[k]?.until > now ? MGR_R[m.mgr[k]?.r ?? 0].boost : 1);
-  const sMul = sMulOf(sv), eMul = 1 + 0.1 * rel(sv, 'wagon'), wMul = 1 + 0.1 * rel(sv, 'balance');
+  const sMul = sMulOf(sv), eMul = (1 + 0.1 * rel(sv, 'wagon')) * (1 + 0.12 * rel(sv, 'trident')), wMul = (1 + 0.1 * rel(sv, 'balance')) * (1 + 0.12 * rel(sv, 'trident'));
   m.shafts.forEach((l, i) => { const k = 's' + i; if (active(k)) m.dep[i] += shaftProd(i, l, M) * sMul * mgrBonus(m.mgr[k]) * boost(k) * dt * (i === blockI ? 0.5 : 1); });
   if (active('elev')) { let cap = carryRate(m.elev, M) * eMul * mgrBonus(m.mgr.elev) * boost('elev') * dt; for (let i = 0; i < m.dep.length && cap > 0; i++) { const t = Math.min(cap, m.dep[i]); m.dep[i] -= t; cap -= t; m.surf += t; } }
   let gained = 0;
@@ -224,7 +243,7 @@ function simMine(sv, m, dt, now, offline, blockI = -1) {
 function incomeOf(sv, m, now) {
   const D = MINE[m.id], M = D.M * prestigeMul(m.prestige) * speedMul(sv, now);
   const prod = m.shafts.reduce((a, l, i) => a + shaftProd(i, l, M) * sMulOf(sv) * mgrBonus(m.mgr['s' + i]), 0);
-  const elev = carryRate(m.elev, M) * (1 + 0.1 * rel(sv, 'wagon')) * mgrBonus(m.mgr.elev), ware = carryRate(m.ware, M) * (1 + 0.1 * rel(sv, 'balance')) * mgrBonus(m.mgr.ware);
+  const tri = 1 + 0.12 * rel(sv, 'trident'), elev = carryRate(m.elev, M) * (1 + 0.1 * rel(sv, 'wagon')) * tri * mgrBonus(m.mgr.elev), ware = carryRate(m.ware, M) * (1 + 0.1 * rel(sv, 'balance')) * tri * mgrBonus(m.mgr.ware);
   return { prod, elev, ware, inc: Math.min(prod, elev, ware) * incomeMul(sv) };
 }
 const totalInc = (sv, now) => Object.values(sv.mines).reduce((a, mm) => a + incomeOf(sv, mm, now).inc, 0);
@@ -239,7 +258,9 @@ const ACH = [
   { id: 'cash1q', name: 'Seigneur des abysses', desc: 'Gagner 1 ab 💰', test: sv => sv.total >= 1e18, gems: 150 }, { id: 'cash1x', name: 'Empereur cosmique', desc: 'Gagner 1 ae 💰', test: sv => sv.total >= 1e30, gems: 300 },
   { id: 'mine2', name: 'Prospecteur', desc: 'Posséder 2 mines', test: sv => Object.keys(sv.mines).length >= 2, gems: 15 }, { id: 'mine5', name: 'Empire minier', desc: 'Posséder 5 mines', test: sv => Object.keys(sv.mines).length >= 5, gems: 60 },
   { id: 'mine9', name: 'Maître de la montagne', desc: 'Posséder 9 mines', test: sv => Object.keys(sv.mines).length >= 9, gems: 150 }, { id: 'mine12', name: 'Roi des cristaux', desc: 'Posséder 12 mines', test: sv => Object.keys(sv.mines).length >= 12, gems: 250 },
-  { id: 'mine16', name: 'Conquérant des étoiles', desc: 'Posséder les 16 mines', test: sv => Object.keys(sv.mines).length >= 16, gems: 500 },
+  { id: 'mine16', name: 'Conquérant des étoiles', desc: 'Posséder 16 mines', test: sv => Object.keys(sv.mines).length >= 16, gems: 500 },
+  { id: 'mine20', name: 'Seigneur des océans', desc: 'Posséder 20 mines', test: sv => Object.keys(sv.mines).length >= 20, gems: 800 },
+  { id: 'mine24', name: 'Empereur céleste', desc: 'Posséder les 24 mines', test: sv => Object.keys(sv.mines).length >= 24, gems: 1500 },
   { id: 'shaft5', name: 'Puits profond', desc: '5 puits dans une mine', test: sv => Object.values(sv.mines).some(m => m.shafts.length >= 5), gems: 10 }, { id: 'shaft15', name: 'Jusqu’au noyau', desc: '15 puits dans une mine', test: sv => Object.values(sv.mines).some(m => m.shafts.length >= 15), gems: 80 },
   { id: 'shaft20', name: 'Au centre de la Terre', desc: '20 puits dans une mine', test: sv => Object.values(sv.mines).some(m => m.shafts.length >= 20), gems: 150 },
   { id: 'lvl100', name: 'Centurion', desc: 'Un puits niveau 100', test: sv => Object.values(sv.mines).some(m => m.shafts.some(l => l >= 100)), gems: 25 }, { id: 'lvl200', name: 'Bicentenaire', desc: 'Un puits niveau 200', test: sv => Object.values(sv.mines).some(m => m.shafts.some(l => l >= 200)), gems: 50 },
@@ -248,12 +269,12 @@ const ACH = [
   { id: 'prest30', name: 'Éternel retour', desc: '30 prestiges au total', test: sv => sumMines(sv, m => m.prestige) >= 30, gems: 200 },
   { id: 'legend', name: 'Recruteur de légende', desc: 'Un manager Légendaire', test: sv => Object.values(sv.mines).some(m => Object.values(m.mgr).some(g => g?.r >= 3)), gems: 40 },
   { id: 'mythic', name: 'Mythe vivant', desc: 'Un manager Mythique', test: sv => Object.values(sv.mines).some(m => Object.values(m.mgr).some(g => g?.r >= 4)), gems: 120 },
-  { id: 'relic6', name: 'Archéologue', desc: '6 reliques différentes', test: sv => Object.keys(sv.relics).length >= 6, gems: 30 }, { id: 'relic16', name: 'Gardien des reliques', desc: 'Les 16 reliques', test: sv => Object.keys(sv.relics).length >= 16, gems: 200 },
+  { id: 'relic6', name: 'Archéologue', desc: '6 reliques différentes', test: sv => Object.keys(sv.relics).length >= 6, gems: 30 }, { id: 'relic16', name: 'Gardien des reliques', desc: '16 reliques différentes', test: sv => Object.keys(sv.relics).length >= 16, gems: 200 }, { id: 'relic20', name: 'Musée vivant', desc: 'Les 20 reliques', test: sv => Object.keys(sv.relics).length >= 20, gems: 400 },
   { id: 'lab20', name: 'Savant fou', desc: '20 recherches', test: sv => Object.values(sv.lab).reduce((a, b) => a + b, 0) >= 20, gems: 40 }, { id: 'lab60', name: 'Prix Nobel', desc: '60 recherches', test: sv => Object.values(sv.lab).reduce((a, b) => a + b, 0) >= 60, gems: 150 },
   { id: 'crea10', name: 'Chasseur de monstres', desc: 'Vaincre 10 créatures', test: sv => (sv.stats.crea || 0) >= 10, gems: 20 }, { id: 'crea100', name: 'Tueur de dragons', desc: 'Vaincre 100 créatures', test: sv => (sv.stats.crea || 0) >= 100, gems: 100 },
   { id: 'order10', name: 'Fournisseur officiel', desc: 'Livrer 10 commandes', test: sv => (sv.stats.orders || 0) >= 10, gems: 25 }, { id: 'order50', name: 'Négociant du royaume', desc: 'Livrer 50 commandes', test: sv => (sv.stats.orders || 0) >= 50, gems: 100 },
   { id: 'chest20', name: 'Chasseur de trésors', desc: 'Ouvrir 20 coffres', test: sv => (sv.stats.chests || 0) >= 20, gems: 40 },
-  { id: 'hats5', name: 'Fashion mineur', desc: 'Posséder 5 casques', test: sv => sv.hats.length >= 5, gems: 30 },
+  { id: 'hats5', name: 'Fashion mineur', desc: 'Posséder 5 casques', test: sv => sv.hats.length >= 5, gems: 30 }, { id: 'hats18', name: 'Collectionneur de couvre-chefs', desc: 'Posséder les 18 casques', test: sv => sv.hats.length >= 18, gems: 250 },
   { id: 'streak7', name: 'Fidèle au poste', desc: 'Bonus du jour 7 jours de suite', test: sv => sv.streak >= 7, gems: 50 },
   { id: 'taps1k', name: 'Bras de fer', desc: '1 000 coups de pioche', test: sv => sv.clicks >= 1000, gems: 20 },
 ];
@@ -287,14 +308,14 @@ function publish(u, ctx) {
 module.exports = {
   id: 'mine',
   name: 'Mine d’Or',
-  description: 'Jeu incrémental animé : 16 mines, managers, créatures, coffres, expéditions, reliques et tournoi de la semaine. Gains hors ligne !',
+  description: 'Jeu incrémental animé : 24 mines, managers, créatures, coffres, expéditions, reliques et tournoi de la semaine. Gains hors ligne !',
   category: 'Stratégie', icon: '⛏️', color: '#ca8a04', order: 3, joinInProgress: true, broadcastOnAction: true,
   tags: ['💤 Idle', '💾 Sauvegardé'],
   rules: `<ul><li>Les <b>mineurs</b> remplissent la réserve de leur puits, l’<b>ascenseur</b> remonte le minerai, l’<b>entrepôt</b> le vend 💰. Le poste le plus lent limite le revenu : équilibrez !</li>
     <li>Sans manager, un poste ne travaille que 12 s après un clic sur ▶. Les <b>managers</b> (commun → mythique) automatisent tout, même hors ligne, donnent un bonus et un <b>boost</b> (×2 à ×10).</li>
-    <li>Tous les 25 niveaux, la production double. <b>16 mines</b> dans 6 régions, <b>prestige</b> pour un bonus permanent et des pépites 🔶.</li>
+    <li>Tous les 25 niveaux, la production double. <b>24 mines</b> dans 8 régions, <b>prestige</b> pour un bonus permanent et des pépites 🔶.</li>
     <li>Cliquez sur la roche pour miner, sur les <b>filons d’or</b> qui brillent et sur les <b>créatures</b> qui bloquent vos puits !</li>
-    <li>Laboratoire, expéditions, 16 reliques, coffres, commandes, distorsions temporelles, casques, bonus quotidien en série et <b>tournoi de la semaine</b>.</li></ul>`,
+    <li>Laboratoire, expéditions, 20 reliques, coffres, commandes, distorsions temporelles, casques, bonus quotidien en série et <b>tournoi de la semaine</b>.</li></ul>`,
   settings: [],
   minPlayers: 1, maxPlayers: 12, tickRate: 2,
   _t: { shaftProd, carryRate, simMine, newSave, incomeOf, MINES, migrate, openChest, weekKey },
@@ -305,7 +326,8 @@ module.exports = {
     const sv = migrate(ctx?.load?.(p.id), now); refreshMissions(sv); refreshOrders(sv, now);
     const away = Math.min(offlineMax(sv), Math.max(0, (now - (sv.at || now)) / 1000));
     let off = 0;
-    if (away > 30) { const steps = 80, dt = away / steps; for (let k = 0; k < steps; k++) for (const m of Object.values(sv.mines)) off += simMine(sv, m, dt, now, true); }
+    if (away > 30) { const steps = 80, dt = away / steps; for (let k = 0; k < steps; k++) for (const m of Object.values(sv.mines)) off += simMine(sv, m, dt, now, true);
+      const bonus = off * 0.15 * rel(sv, 'perlenoire'); sv.cash += bonus; sv.total += bonus; off += bonus; }
     sv.at = now;
     s.users[p.id] = { id: p.id, name: p.name, color: p.color, guest: !!ctx?.isGuest?.(p.id), sv, offline: away > 30 ? { secs: Math.round(away), cash: off, max: offlineMax(sv) } : null,
       saveT: 0, filon: null, nextFilon: now + U.rand(45, 120) * 1000, crea: null, nextCrea: now + U.rand(60, 150) * 1000, autoAcc: 0, tapTok: 20, hitTok: 20, uidCache: ctx?.isGuest?.(p.id) ? null : (ctx?.uid?.(p.id) ?? null) };
@@ -322,6 +344,7 @@ module.exports = {
       u.tapTok = Math.min(25, u.tapTok + dt * 15); u.hitTok = Math.min(25, u.hitTok + dt * 15);
       for (const m of Object.values(sv.mines)) { const g = simMine(sv, m, dt, now, false, u.crea && u.crea.mine === m.id ? u.crea.i : -1); if (g > 0) orderProg(sv, 'earn', g, m.id); }
       sv.at = now; bump(sv, 'online', dt);
+      if (rl(sv, 'autoboost')) for (const mm of rl(sv, 'autoboost') >= 2 ? Object.values(sv.mines) : [sv.mines[sv.active]]) for (const k of Object.keys(mm.mgr)) if (!(mm.boost[k]?.cd > now)) mm.boost[k] = { until: now + boostTime(sv) * 1000, cd: now + BOOST_CD * 1000 };
       // foreuse automatique
       if (rl(sv, 'auto')) { u.autoAcc += dt * rl(sv, 'auto'); while (u.autoAcc >= 1) { u.autoAcc--; const g = Math.max(1, incomeOf(sv, sv.mines[sv.active], now).inc * 0.25 * Math.pow(2, rl(sv, 'tap'))); sv.cash += g; sv.total += g; } }
       // filons d'or (dans un puits de la mine active) et chariot de la ruée (en surface)
@@ -387,9 +410,10 @@ module.exports = {
       }
       case 'tap': {
         if (!m) return; if (u.tapTok < 1) return; u.tapTok--;
-        const g = Math.max(1, incomeOf(sv, m, now).inc * 0.25 * Math.pow(2, rl(sv, 'tap'))); sv.cash += g; sv.total += g; m.earned += g; sv.clicks++; bump(sv, 'taps'); orderProg(sv, 'taps', 1);
+        const crit = Math.random() < 0.04 * rl(sv, 'crit'), g = Math.max(1, incomeOf(sv, m, now).inc * 0.25 * Math.pow(2, rl(sv, 'tap'))) * (crit ? 10 : 1); sv.cash += g; sv.total += g; m.earned += g; sv.clicks++; bump(sv, 'taps'); orderProg(sv, 'taps', 1);
+        if (crit) ctx.emit({ type: 'tapCrit', cash: g }, id);
         if (sv.clicks % 20 === 0) wp(sv, 1);
-        if (Math.random() < 0.004) { sv.gems += 1; ctx.emit({ type: 'tapGem' }, id); }
+        if (Math.random() < 0.004 * (1 + rl(sv, 'gemluck'))) { sv.gems += 1; ctx.emit({ type: 'tapGem' }, id); }
         return;
       }
       case 'filon': {

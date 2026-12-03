@@ -16,6 +16,14 @@ const CATS = {
   corps: 'tête cheveux œil nez bouche dent langue oreille cou épaule bras coude main doigt pouce ongle ventre dos genou pied orteil cœur cerveau squelette moustache barbe sourcil'.split(' '),
   fetes: 'anniversaire noël pâques halloween mariage carnaval feu-d-artifice cadeau ballon gâteau bougie guirlande sapin père-noël lutin citrouille déguisement confettis piñata invitation fête-foraine manège barbe-à-papa'.split(' '),
   nature: 'soleil lune étoile nuage pluie neige arc-en-ciel éclair tornade arbre fleur rose cactus feuille herbe rivière océan vague sable caillou'.split(' '),
+  mer: 'phare coquillage étoile-de-mer méduse corail algue ancre bouée île sous-marin pirate trésor épave mouette crevette homard palmier vague surfeur maillot-de-bain parasol château-de-sable filet port voilier'.split(' '),
+  ecole: 'cartable cahier trousse gomme règle compas tableau craie professeur récréation cantine bus-scolaire dictée calculatrice globe dictionnaire bureau stylo agrafeuse diplôme examen cloche'.split(' '),
+  jeux: 'échecs dames cartes dés puzzle domino marelle cache-cache toupie yoyo cerf-volant console manette ballon trampoline toboggan balançoire bille poupée robot peluche lego'.split(' '),
+  meteo: 'orage arc-en-ciel brouillard grêle tempête canicule verglas flocon thermomètre girouette parapluie bonhomme-de-neige ouragan rosée éclaircie bourrasque'.split(' '),
+  ville: 'immeuble gratte-ciel feu-rouge passage-piéton trottoir parking pont fontaine statue parc banc lampadaire boîte-aux-lettres kiosque marché mairie église taxi embouteillage graffiti'.split(' '),
+  techno: 'ordinateur souris clavier écran imprimante tablette smartphone robot drone casque-vr satellite antenne batterie câble wifi console clé-usb appareil-photo enceinte manette'.split(' '),
+  cuisine: 'casserole poêle fouet louche spatule râpe passoire rouleau-à-pâtisserie four mixeur grille-pain bouilloire tablier toque recette sel poivre beurre farine sucre œuf'.split(' '),
+  cinema: 'caméra clap popcorn ticket écran projecteur acteur réalisateur cascadeur tapis-rouge oscar dessin-animé super-héros pirate cowboy chevalier princesse détective extraterrestre dinosaure'.split(' '),
 };
 // Paires proches pour le mode « mot voisin » de l'Imposteur
 const PAIRS = [
@@ -35,8 +43,16 @@ const PAIRS = [
   ['noël', 'nouvel-an'], ['halloween', 'carnaval'], ['mariage', 'anniversaire'], ['cadeau', 'surprise'], ['feu-d-artifice', 'pétard'],
   ['sushi', 'maki'], ['donut', 'beignet'], ['popcorn', 'chips'], ['soupe', 'potage'], ['crocodile', 'alligator'], ['papillon', 'libellule'], ['pingouin', 'manchot'],
   ['Paris', 'Londres'], ['Tour Eiffel', 'Statue de la Liberté'], ['pyramide', 'sphinx'], ['volcan', 'geyser'], ['cascade', 'fontaine'], ['phare', 'tour'],
+  ['phare', 'tour'], ['méduse', 'pieuvre'], ['ancre', 'bouée'], ['coquillage', 'caillou'], ['pirate', 'corsaire'], ['mouette', 'pigeon'], ['crevette', 'homard'], ['parasol', 'parapluie'],
+  ['cahier', 'carnet'], ['gomme', 'crayon'], ['règle', 'équerre'], ['tableau', 'écran'], ['dictée', 'examen'], ['cantine', 'restaurant'], ['récréation', 'pause'], ['stylo', 'feutre'],
+  ['échecs', 'dames'], ['dés', 'cartes'], ['toupie', 'yoyo'], ['puzzle', 'lego'], ['toboggan', 'balançoire'], ['poupée', 'peluche'], ['cerf-volant', 'ballon'], ['marelle', 'corde à sauter'],
+  ['orage', 'tempête'], ['brouillard', 'nuage'], ['grêle', 'neige'], ['canicule', 'sécheresse'], ['verglas', 'glace'], ['flocon', 'goutte'], ['ouragan', 'tornade'], ['rosée', 'pluie'],
+  ['immeuble', 'gratte-ciel'], ['fontaine', 'puits'], ['statue', 'sculpture'], ['banc', 'chaise'], ['lampadaire', 'lanterne'], ['marché', 'supermarché'], ['taxi', 'bus'], ['pont', 'tunnel'],
+  ['tablette', 'smartphone'], ['drone', 'hélicoptère'], ['imprimante', 'photocopieuse'], ['batterie', 'chargeur'], ['clé USB', 'disque dur'], ['wifi', 'bluetooth'], ['enceinte', 'casque'], ['souris', 'manette'],
+  ['casserole', 'poêle'], ['fouet', 'mixeur'], ['louche', 'cuillère'], ['four', 'micro-ondes'], ['sel', 'poivre'], ['beurre', 'huile'], ['farine', 'sucre'], ['bouilloire', 'cafetière'],
+  ['caméra', 'appareil photo'], ['acteur', 'chanteur'], ['cowboy', 'shérif'], ['chevalier', 'samouraï'], ['princesse', 'reine'], ['détective', 'policier'], ['dinosaure', 'dragon'], ['popcorn', 'bonbon'],
 ];
-const LABELS = { mix: 'Tout', animaux: 'Animaux', nourriture: 'Nourriture', objets: 'Objets', lieux: 'Lieux', metiers: 'Métiers', actions: 'Actions', sport: 'Sport', transports: 'Transports', maison: 'Maison', vetements: 'Vêtements', fantastique: 'Fantastique', espace: 'Espace', musique: 'Musique', corps: 'Corps humain', fetes: 'Fêtes', nature: 'Nature' };
+const LABELS = { mix: 'Tout', animaux: 'Animaux', nourriture: 'Nourriture', objets: 'Objets', lieux: 'Lieux', metiers: 'Métiers', actions: 'Actions', sport: 'Sport', transports: 'Transports', maison: 'Maison', vetements: 'Vêtements', fantastique: 'Fantastique', espace: 'Espace', musique: 'Musique', corps: 'Corps humain', fetes: 'Fêtes', nature: 'Nature', mer: 'Mer et plage', ecole: 'École', jeux: 'Jeux et jouets', meteo: 'Météo', ville: 'Ville', techno: 'Technologie', cuisine: 'Cuisine', cinema: 'Cinéma', };
 for (const k in CATS) CATS[k] = CATS[k].map(w => w.replace(/-/g, ' ').replace(/ d /g, ' d’'));
 const ALL = [...new Set(Object.values(CATS).flat())];
 const norm = w => String(w).toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[^a-z0-9]/g, '');

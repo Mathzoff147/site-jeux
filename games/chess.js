@@ -264,6 +264,7 @@ module.exports = {
     <li>Vous pouvez proposer la nulle ou abandonner.</li>
     <li>Seul ? Affrontez l’<b>IA</b> (4 niveaux) · 5 <b>variantes</b> : 960, Roi de la colline, Trois échecs, Pions en folie.</li></ul>`,
   settings: [
+    { key: 'board', label: 'Plateau', type: 'select', default: 'bois', options: [{ v: 'bois', l: 'Bois' }, { v: 'vert', l: 'Tournoi (vert)' }, { v: 'bleu', l: 'Glace (bleu)' }, { v: 'marbre', l: 'Marbre' }] },
     { key: 'time', label: 'Cadence', type: 'select', default: '10+0', options: [{ v: '0', l: 'Sans pendule' }, { v: '3+2', l: 'Blitz 3+2' }, { v: '5+0', l: '5 min' }, { v: '10+0', l: '10 min' }, { v: '15+10', l: '15+10' }, { v: '30+0', l: '30 min' }] },
     { key: 'opponent', label: 'Adversaire', type: 'select', default: 'auto', options: [{ v: 'auto', l: 'Joueur (ou IA si seul)' }, { v: 'ia1', l: '🤖 IA Débutant' }, { v: 'ia2', l: '🤖 IA Amateur' }, { v: 'ia3', l: '🤖 IA Confirmé' }, { v: 'ia4', l: '🤖 IA Maître' }] },
     { key: 'variant', label: 'Variante', type: 'select', default: 'classique', options: Object.entries(VARIANTS).map(([v, l]) => ({ v, l })), help: '960 : pièces mélangées (sans roque) · Colline : amenez votre roi au centre · Trois échecs : 3 échecs donnés = victoire · Pions en folie : une rangée de pions en plus.' },

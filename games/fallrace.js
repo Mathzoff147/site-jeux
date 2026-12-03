@@ -12,7 +12,7 @@ const PASTEL = ['#f472b6', '#a78bfa', '#60a5fa', '#34d399', '#fbbf24', '#fb923c'
 // ---------- Génération du parcours ----------
 function genCourse(nSec) {
   const C = { walls: [], voids: [], plats: [], sweepers: [], bumpers: [], pushers: [], belts: [], doors: [], checkpoints: [], slime: [], balls: [], tiles: [] };
-  const types = U.shuffle(['sweep', 'doors', 'plats', 'bumpers', 'pushers', 'belts', 'sweep2', 'gaps', 'turbo', 'rollers', 'tiles']).slice(0, nSec);
+  const types = U.shuffle(['sweep', 'doors', 'plats', 'bumpers', 'pushers', 'belts', 'sweep2', 'gaps', 'turbo', 'rollers', 'tiles', 'slalom', 'moulins', 'pont']).slice(0, nSec);
   const L = (nSec + 1) * SEC + 400;
   let y = L - 300; // départ en bas
   C.start = y; C.checkpoints.push(y + 100);
@@ -52,6 +52,18 @@ function genCourse(nSec) {
       const vy0 = y0 + 150, rows = 4, cols = 10, tw = WIDTH / cols, th = 110;
       C.voids.push({ x: 0, y: vy0, w: WIDTH, h: rows * th });
       for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) C.tiles.push({ x: i * tw + 4, y: vy0 + j * th + 4, w: tw - 8, h: th - 8, st: 0, t: 0 });
+    }
+    if (t === 'slalom') { // chicanes : murs décalés gauche/droite, un passage à chaque rangée
+      for (let k = 0; k < 4; k++) { const ry = y0 + 110 + k * 160, gap = 240, gx = k % 2 ? WIDTH - gap - 60 : 60; C.walls.push({ x: 0, y: ry, w: gx, h: 30 }, { x: gx + gap, y: ry, w: WIDTH - gx - gap, h: 30 }); (C.gates ||= []).push({ y: ry + 30, x: gx + gap / 2 }); }
+    }
+    if (t === 'moulins') { // moulins : quatre barres qui tournent en quinconce, flaques de slime entre elles
+      for (const [x, yy, w] of [[250, 190, 1.3], [750, 190, -1.3], [500, 400, 1.7], [250, 610, -1.1], [750, 610, 1.1]]) C.sweepers.push({ x, y: y0 + yy, len: 170, w, a: U.rand(0, 6) });
+      C.slime.push({ x: 420, y: y0 + 560, w: 160, h: 90 }, { x: 60, y: y0 + 330, w: 140, h: 80 }, { x: 800, y: y0 + 330, w: 140, h: 80 });
+    }
+    if (t === 'pont') { // pont étroit au-dessus du vide, balayé par deux barres
+      C.voids.push({ x: 0, y: y0 + 120, w: WIDTH, h: 480 });
+      C.plats.push({ x0: WIDTH / 2 - 130, y: y0 + 120, w: 260, h: 480, amp: 0, sp: 0, ph: 0, x: 0 });
+      C.sweepers.push({ x: WIDTH / 2, y: y0 + 250, len: 200, w: 1.2, a: 0 }, { x: WIDTH / 2, y: y0 + 480, len: 200, w: -1.5, a: 1.6 });
     }
     if (t === 'bumpers') for (let k = 0; k < 14; k++) C.bumpers.push({ x: U.rand(80, WIDTH - 80), y: U.rand(y0 + 80, y - 80), r: U.rand(26, 46) });
     if (t === 'pushers') for (let k = 0; k < 4; k++) C.pushers.push({ y: y0 + 100 + k * 160, h: 60, gap: 220, ph: U.rand(0, 6), sp: U.rand(0.8, 1.4), x: 0 });
@@ -267,6 +279,7 @@ function botRun(s, r, dt) {
     if (!pick.open && Math.abs(r.y - (pick.y + pick.h)) < 30 && Math.abs(r.vy) < 40 && r.botT <= 0) { (pick.tried ||= []).push(r.id); r.botT = 0.6; }
   }
   for (const pu of C.pushers) if (pu.y < r.y && pu.y > r.y - 260) tx = pu.x + pu.gap / 2;
+  const gate = (C.gates || []).filter(g => g.y < r.y + 10 && g.y > r.y - 260).sort((a, b) => b.y - a.y)[0]; if (gate) tx = gate.x; // vise le passage de la prochaine chicane
   const v = C.voids.find(v => r.y > v.y && r.y < v.y + v.h + 60);
   if (v) {
     const p = C.plats.find(p => p.y >= v.y - 5 && p.y <= v.y + 20);
@@ -279,7 +292,7 @@ function botRun(s, r, dt) {
   for (const sw of C.sweepers) { const d = Math.hypot(sw.x - r.x, sw.y - r.y); if (d < sw.len + 40 && Math.random() < r.skill * 0.08) r.jumpPress = true; }
   for (const b of C.balls) if (Math.abs(b.x - r.x) < b.r + 20 && b.y < r.y && b.y > r.y - 110 && Math.random() < r.skill * 0.5) r.jumpPress = true;
   const tb = C.belts.find(b => b.vy < 0 && b.y > r.y - 300 && b.y < r.y); if (tb && !door.length) tx = tb.x + tb.w / 2;
-  if (Math.random() < dt * 0.2) r.tx = U.rand(80, WIDTH - 80); else r.tx = tx;
+  if (!gate && Math.random() < dt * 0.2) r.tx = U.rand(80, WIDTH - 80); else r.tx = tx;
   inp.l = tx < r.x - 20; inp.r = tx > r.x + 20;
   if (Math.random() > r.skill + 0.25) inp.u = false;
   r.input = inp;
@@ -293,3 +306,5 @@ module.exports.admin = {
   live: (s, id) => s.racers?.find(r => r.id === id)?.prog || null,
   apply(o, v) { const n = Math.max(0, Math.floor(+v.crowns || 0)); if (n) { o.crowns = (o.crowns || 0) + n; return [`+${n} couronnes (costume 👑 débloqué)`]; } return []; },
 };
+
+module.exports._genCourse = genCourse;

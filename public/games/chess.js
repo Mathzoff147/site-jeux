@@ -20,6 +20,9 @@ css('chess-css', `
 .ch-sq { position:relative; display:grid; place-items:center; }
 .ch-sq.l { background:#ecd9b6; } .ch-sq.d { background:#a9794e; }
 .ch-sq.last.l { background:#f3e28a; } .ch-sq.last.d { background:#c9a53f; }
+.th-vert .ch-sq.l { background:#eeeed2; } .th-vert .ch-sq.d { background:#769656; } .th-vert .ch-sq.last.l { background:#f6f669; } .th-vert .ch-sq.last.d { background:#baca44; }
+.th-bleu .ch-sq.l { background:#dee3e6; } .th-bleu .ch-sq.d { background:#8ca2ad; } .th-bleu .ch-sq.last.l { background:#c3d8e8; } .th-bleu .ch-sq.last.d { background:#6f97b4; }
+.th-marbre .ch-sq.l { background:#ece7df; } .th-marbre .ch-sq.d { background:#9b948a; } .th-marbre .ch-sq.last.l { background:#efe2a8; } .th-marbre .ch-sq.last.d { background:#b5a46a; }
 .ch-sq.sel { box-shadow: inset 0 0 0 4px #22d3ee; }
 .ch-sq.hint { box-shadow: inset 0 0 0 4px #a855f7; animation: chhint 1s infinite; } @keyframes chhint { 50% { box-shadow: inset 0 0 0 8px #a855f7aa; } }
 .ch-sq.hill::after { content:'⛰'; position:absolute; right:3px; top:1px; font-size:.8em; opacity:.6; pointer-events:none; }
@@ -181,7 +184,7 @@ export default {
   mount(r, a) {
     api = a; endShown = false; sel = null; lastMovesLen = -1;
     sh = shell(r, api, { title: 'Échecs', icon: '♞' });
-    const el = document.createElement('div'); el.className = 'ch';
+    const el = document.createElement('div'); el.className = 'ch th-' + (a.settings?.board || 'bois');
     el.innerHTML = `<div class="ch-left"><div class="ch-player top"></div><div class="ch-board"></div><div class="ch-bar-eval"><b style="width:50%"></b></div><div class="ch-player bottom"></div></div>
       <aside class="ch-side"><div class="ch-status"></div><div class="ch-acts"></div><h4>Coups</h4><div class="ch-moves"></div><small class="gk-muted ch-spec"></small><h4>Discussion</h4></aside>`;
     sh.main.appendChild(el);

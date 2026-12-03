@@ -165,6 +165,8 @@ const BIO = {
   volcan: { sky: ['#5b1a0e', '#f59e0b'], far: '#3b1f1a', hill: '#4a2a22', hill2: '#2e1b16', ground: '#3d2c26', rock: ['#4a2320', '#200d0b'], fog: '#f97316' },
   cristal: { sky: ['#2e2a7a', '#b49cfb'], far: '#4c1d95', hill: '#5b4b9a', hill2: '#43357d', ground: '#7a6cc4', rock: ['#3b3260', '#1a1433'], fog: '#c4b5fd' },
   lune: { sky: ['#02030a', '#0d1022'], far: '#4b4b57', hill: '#8a8a95', hill2: '#6d6d78', ground: '#a3a3ad', rock: ['#5a5a66', '#2a2a33'], fog: '#1e1b4b' },
+  ocean: { sky: ['#06324a', '#0e7490'], far: '#155e75', hill: '#0f766e', hill2: '#115e59', ground: '#d6c08e', rock: ['#2c4a52', '#13262b'], fog: '#67e8f9' },
+  celeste: { sky: ['#7c9cf0', '#fde2f3'], far: '#c7d2fe', hill: '#f5f3ff', hill2: '#e0e7ff', ground: '#fef3c7', rock: ['#8b85a8', '#4b4669'], fog: '#fde2f3' },
 };
 const NIGHT = ['#050816', '#1b2547'];
 
@@ -275,6 +277,10 @@ function drawHat(x, hx, hy, r, k) {
     case 'lapin': dome('#facc15'); x.fillStyle = '#f9fafb'; for (const s of [-1, 1]) { x.save(); x.rotate(s * 0.25); x.beginPath(); x.ellipse(s * r * 0.5, -r * 2.2, r * 0.42, r * 1.25, 0, 0, TAU); x.fill(); x.fillStyle = '#f9a8d4'; x.beginPath(); x.ellipse(s * r * 0.5, -r * 2.2, r * 0.2, r * 0.9, 0, 0, TAU); x.fill(); x.fillStyle = '#f9fafb'; x.restore(); } break;
     case 'couronne': x.fillStyle = '#facc15'; x.beginPath(); x.moveTo(-r, -r * 0.3); x.lineTo(-r, -r * 1.5); x.lineTo(-r * 0.5, -r * 0.9); x.lineTo(0, -r * 1.8); x.lineTo(r * 0.5, -r * 0.9); x.lineTo(r, -r * 1.5); x.lineTo(r, -r * 0.3); x.fill();
       x.fillStyle = '#e11d48'; x.beginPath(); x.arc(0, -r * 0.65, r * 0.22, 0, TAU); x.fill(); x.fillStyle = '#2563eb'; x.beginPath(); x.arc(-r * 0.6, -r * 0.6, r * 0.16, 0, TAU); x.arc(r * 0.6, -r * 0.6, r * 0.16, 0, TAU); x.fill(); break;
+    case 'plongeur': x.fillStyle = '#b45309'; x.beginPath(); x.arc(0, r * 0.1, r * 1.5, 0, TAU); x.fill(); x.fillStyle = '#7dd3fc'; x.beginPath(); x.arc(r * 0.35, 0, r * 0.75, 0, TAU); x.fill(); x.strokeStyle = '#78350f'; x.lineWidth = r * 0.25; x.stroke(); x.fillStyle = '#fcd34d'; for (const a of [0, 2.1, 4.2]) { x.beginPath(); x.arc(Math.cos(a) * r * 1.3, Math.sin(a) * r * 1.3, r * 0.2, 0, TAU); x.fill(); } break;
+    case 'ange': x.strokeStyle = '#fde047'; x.lineWidth = r * 0.35; x.beginPath(); x.ellipse(0, -r * 1.7, r * 1.05, r * 0.35, 0, 0, TAU); x.stroke(); x.save(); x.globalCompositeOperation = 'lighter'; x.strokeStyle = 'rgba(254,240,138,.5)'; x.lineWidth = r * 0.8; x.stroke(); x.restore(); break;
+    case 'robot': x.fillStyle = '#94a3b8'; x.beginPath(); x.roundRect(-r * 1.15, -r * 1.3, r * 2.3, r * 2.2, r * 0.35); x.fill(); x.fillStyle = '#0f172a'; x.fillRect(-r * 0.8, -r * 0.6, r * 1.6, r * 0.55); x.fillStyle = '#22d3ee'; x.fillRect(-r * 0.6, -r * 0.5, r * 0.4, r * 0.35); x.fillRect(r * 0.2, -r * 0.5, r * 0.4, r * 0.35); x.strokeStyle = '#64748b'; x.lineWidth = r * 0.2; x.beginPath(); x.moveTo(0, -r * 1.3); x.lineTo(0, -r * 2); x.stroke(); x.fillStyle = '#ef4444'; x.beginPath(); x.arc(0, -r * 2.1, r * 0.25, 0, TAU); x.fill(); break;
+    case 'citrouille': x.fillStyle = '#ea580c'; for (const o of [-0.6, 0, 0.6]) { x.beginPath(); x.ellipse(o * r, -r * 0.2, r * 0.75, r * 1.15, 0, 0, TAU); x.fill(); } x.fillStyle = '#15803d'; x.fillRect(-r * 0.15, -r * 1.6, r * 0.3, r * 0.5); x.fillStyle = '#fde047'; x.beginPath(); x.moveTo(-r * 0.6, -r * 0.5); x.lineTo(-r * 0.3, -r * 0.9); x.lineTo(0, -r * 0.5); x.moveTo(r * 0.1, -r * 0.5); x.lineTo(r * 0.4, -r * 0.9); x.lineTo(r * 0.7, -r * 0.5); x.fill(); break;
     case 'astronaute': x.strokeStyle = 'rgba(224,242,254,.9)'; x.lineWidth = r * 0.25; x.fillStyle = 'rgba(186,230,253,.25)'; x.beginPath(); x.arc(0, r * 0.1, r * 1.45, 0, TAU); x.fill(); x.stroke(); x.strokeStyle = '#e5e7eb'; x.beginPath(); x.moveTo(r * 0.6, -r * 1.2); x.lineTo(r * 1, -r * 2.1); x.stroke(); x.fillStyle = '#ef4444'; x.beginPath(); x.arc(r * 1, -r * 2.2, r * 0.25, 0, TAU); x.fill(); break;
     default: dome('#facc15');
   }
@@ -347,6 +353,12 @@ function drawCreature(x, c, px, py, t, fl) {
     x.fillStyle = W || '#57534e'; x.beginPath(); x.ellipse(0, -10, 20, 12, 0, 0, TAU); x.fill(); x.beginPath(); x.ellipse(18, -12, 10, 8, -0.2, 0, TAU); x.fill();
     x.fillStyle = W || '#fda4af'; x.beginPath(); x.arc(27, -12, 3, 0, TAU); x.arc(13, -20, 4, 0, TAU); x.fill(); x.fillStyle = '#111'; x.beginPath(); x.arc(20, -15, 2, 0, TAU); x.fill();
     x.fillStyle = W || '#facc15'; x.beginPath(); x.ellipse(-4, -22, 7, 5, 0.3, 0, TAU); x.fill(); // sac volé
+  } else if (c.kind === 'spectre') {
+    const fl2 = Math.sin(t * 3) * 4; x.translate(0, fl2); x.globalAlpha = 0.82;
+    x.fillStyle = W || 'rgba(186,230,253,.85)'; x.beginPath(); x.moveTo(-16, 10); x.quadraticCurveTo(-18, -24, 0, -26); x.quadraticCurveTo(18, -24, 16, 10);
+    for (let k = 0; k < 4; k++) x.quadraticCurveTo(12 - k * 8, 18 + (k % 2 ? -4 : 4) + Math.sin(t * 6 + k) * 2, 8 - k * 8, 10); x.fill();
+    x.globalAlpha = 1; x.fillStyle = '#0c4a6e'; x.beginPath(); x.ellipse(-6, -10, 3.2, 4.6, 0, 0, TAU); x.ellipse(6, -10, 3.2, 4.6, 0, 0, TAU); x.fill();
+    x.fillStyle = '#facc15'; x.beginPath(); x.arc(0, -25, 9, Math.PI, 0); x.fill(); x.fillStyle = '#fef08a'; x.beginPath(); x.arc(5, -28, 2.4, 0, TAU); x.fill();
   } else if (c.kind === 'golem') {
     const b = Math.sin(t * 3) * 2, rk = W || '#78716c', rk2 = W || '#57534e';
     x.translate(0, b);
@@ -372,11 +384,24 @@ function drawCreature(x, c, px, py, t, fl) {
 
 // ------------------------------------------------------------ dessin de la scène
 function drawSurface(x, row, t, sk) {
-  const m = S.mine, B = BIO[m.biome], W = L.W, y0 = row.y, gy = L.gy, lune = m.biome === 'lune', volc = m.biome === 'volcan';
-  const day = lune ? 0 : sk.day, r = rng(hstr(m.id + 'sky'));
+  const m = S.mine, B = BIO[m.biome], W = L.W, y0 = row.y, gy = L.gy, lune = m.biome === 'lune', volc = m.biome === 'volcan', sea = m.biome === 'ocean', sky2 = m.biome === 'celeste';
+  const day = lune ? 0 : sea ? 0.85 : sky2 ? Math.max(0.75, sk.day) : sk.day, r = rng(hstr(m.id + 'sky'));
   let top = lune ? B.sky[0] : mixc(NIGHT[0], B.sky[0], day), bot = lune ? B.sky[1] : mixc(NIGHT[1], B.sky[1], day);
   const gr = x.createLinearGradient(0, y0, 0, gy); gr.addColorStop(0, top); gr.addColorStop(1, bot); x.fillStyle = gr; x.fillRect(0, y0, W, gy - y0);
   if (!lune && sk.dusk > 0.05) { const g2 = x.createLinearGradient(0, y0, 0, gy); g2.addColorStop(0, 'rgba(251,146,60,0)'); g2.addColorStop(1, `rgba(251,146,60,${0.5 * sk.dusk})`); x.fillStyle = g2; x.fillRect(0, y0, W, gy - y0); }
+  if (sea) { // sous la mer : rayons de lumière, bulles, poissons
+    x.save(); x.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 6; k++) { const bx = (k * 173 + Math.sin(t * 0.3 + k) * 40) % W; const g5 = x.createLinearGradient(0, y0, 0, gy); g5.addColorStop(0, 'rgba(165,243,252,.22)'); g5.addColorStop(1, 'rgba(165,243,252,0)'); x.fillStyle = g5; x.beginPath(); x.moveTo(bx - 20, y0); x.lineTo(bx + 20, y0); x.lineTo(bx + 90, gy); x.lineTo(bx + 30, gy); x.fill(); }
+    x.restore();
+    x.fillStyle = 'rgba(224,242,254,.55)'; for (let k = 0; k < 40; k++) { const bx = (k * 61.7) % W + Math.sin(t * 2 + k) * 6, by = gy - ((t * (20 + k % 9 * 6) + k * 37) % (gy - y0)); x.beginPath(); x.arc(bx, by, 1.5 + k % 3, 0, TAU); x.fill(); }
+    for (let k = 0; k < 5; k++) { const fx = ((t * (25 + k * 9) + k * 300) % (W + 80)) - 40, fy = y0 + 30 + k * 22 + Math.sin(t * 2 + k) * 6, dir = k % 2 ? -1 : 1, px2 = dir > 0 ? fx : W - fx;
+      x.save(); x.translate(px2, fy); x.scale(dir, 1); x.fillStyle = ['#fb923c', '#facc15', '#38bdf8', '#f472b6', '#a3e635'][k]; x.beginPath(); x.ellipse(0, 0, 9, 5, 0, 0, TAU); x.fill(); x.beginPath(); x.moveTo(-8, 0); x.lineTo(-15, -5); x.lineTo(-15, 5); x.fill(); x.fillStyle = '#0f172a'; x.beginPath(); x.arc(5, -1, 1.2, 0, TAU); x.fill(); x.restore(); }
+  }
+  if (sky2) { // royaume céleste : arc-en-ciel et îles flottantes
+    x.save(); x.globalAlpha = 0.35; ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#8b5cf6'].forEach((c, k) => { x.strokeStyle = c; x.lineWidth = 5; x.beginPath(); x.arc(L.SW * 0.62, gy + 30, 150 - k * 5, Math.PI, TAU); x.stroke(); }); x.restore();
+    for (let k = 0; k < 3; k++) { const ix = L.SW * (0.25 + k * 0.28), iy = y0 + 40 + k * 18 + Math.sin(t * 0.8 + k) * 5;
+      x.fillStyle = '#a8a29e'; x.beginPath(); x.moveTo(ix - 30, iy); x.lineTo(ix + 30, iy); x.lineTo(ix + 6, iy + 26); x.lineTo(ix - 8, iy + 20); x.fill(); x.fillStyle = '#86efac'; x.fillRect(ix - 30, iy - 4, 60, 5); x.fillStyle = '#fde68a'; x.fillRect(ix - 3, iy - 16, 6, 12); }
+  }
   // étoiles
   const night = 1 - day;
   if (night > 0.05) for (let k = 0; k < 70; k++) { const sx = r() * W, sy = y0 + r() * (gy - y0) * 0.8, a = night * (0.4 + 0.6 * Math.abs(Math.sin(t * (0.5 + r()) + k))); x.fillStyle = `rgba(255,255,255,${a})`; x.fillRect(sx, sy, r() < 0.15 ? 2 : 1.2, r() < 0.15 ? 2 : 1.2); }
@@ -388,11 +413,11 @@ function drawSurface(x, row, t, sk) {
   }
   // soleil / lune / terre
   const a = (sk.t - 0.25) * TAU, cx = L.SW * 0.55, rx = L.SW * 0.45, ry = (gy - y0) * 0.85;
-  if (!lune && sk.e > -0.15) { const sx = cx - Math.cos(a) * rx, sy = gy - Math.sin(a) * ry; const g3 = x.createRadialGradient(sx, sy, 4, sx, sy, 60); g3.addColorStop(0, 'rgba(255,247,174,.9)'); g3.addColorStop(1, 'rgba(255,247,174,0)'); x.fillStyle = g3; x.beginPath(); x.arc(sx, sy, 60, 0, TAU); x.fill(); x.fillStyle = volc ? '#fdba74' : '#fff7ae'; x.beginPath(); x.arc(sx, sy, 15, 0, TAU); x.fill(); }
-  if (!lune && sk.e < 0.15) { const mx = cx + Math.cos(a) * rx, my = gy + Math.sin(a) * ry; x.fillStyle = '#e5e7eb'; x.beginPath(); x.arc(mx, my, 12, 0, TAU); x.fill(); x.fillStyle = 'rgba(0,0,0,.12)'; x.beginPath(); x.arc(mx - 3, my - 2, 3, 0, TAU); x.arc(mx + 4, my + 3, 2, 0, TAU); x.fill(); }
+  if (!lune && !sea && sk.e > -0.15) { const sx = cx - Math.cos(a) * rx, sy = gy - Math.sin(a) * ry; const g3 = x.createRadialGradient(sx, sy, 4, sx, sy, 60); g3.addColorStop(0, 'rgba(255,247,174,.9)'); g3.addColorStop(1, 'rgba(255,247,174,0)'); x.fillStyle = g3; x.beginPath(); x.arc(sx, sy, 60, 0, TAU); x.fill(); x.fillStyle = volc ? '#fdba74' : '#fff7ae'; x.beginPath(); x.arc(sx, sy, 15, 0, TAU); x.fill(); }
+  if (!lune && !sea && !sky2 && sk.e < 0.15) { const mx = cx + Math.cos(a) * rx, my = gy + Math.sin(a) * ry; x.fillStyle = '#e5e7eb'; x.beginPath(); x.arc(mx, my, 12, 0, TAU); x.fill(); x.fillStyle = 'rgba(0,0,0,.12)'; x.beginPath(); x.arc(mx - 3, my - 2, 3, 0, TAU); x.arc(mx + 4, my + 3, 2, 0, TAU); x.fill(); }
   if (lune) { const ex = L.SW * 0.78, ey = y0 + 46; x.fillStyle = '#1d4ed8'; x.beginPath(); x.arc(ex, ey, 24, 0, TAU); x.fill(); x.fillStyle = '#16a34a'; x.beginPath(); x.ellipse(ex - 6, ey - 4, 9, 6, 0.6, 0, TAU); x.ellipse(ex + 9, ey + 8, 6, 4, 0, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,255,255,.5)'; x.beginPath(); x.ellipse(ex + 2, ey - 14, 10, 3, 0, 0, TAU); x.fill(); x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.arc(ex + 10, ey, 24, -1.4, 1.4); x.fill(); }
   // nuages
-  if (!lune) for (let k = 0; k < 4; k++) { const cxx = ((k * 337 + t * (7 + k * 3)) % (W + 200)) - 100, cy = y0 + 22 + k * 15; x.fillStyle = volc ? `rgba(60,40,40,${0.6})` : `rgba(255,255,255,${0.35 + 0.5 * day})`; x.beginPath(); x.ellipse(cxx, cy, 30, 10, 0, 0, TAU); x.ellipse(cxx + 18, cy - 6, 20, 11, 0, 0, TAU); x.ellipse(cxx - 18, cy - 3, 16, 8, 0, 0, TAU); x.fill(); }
+  if (!lune && !sea) for (let k = 0; k < (sky2 ? 8 : 4); k++) { const cxx = ((k * 337 + t * (7 + k * 3)) % (W + 200)) - 100, cy = y0 + 22 + k * 15; x.fillStyle = volc ? `rgba(60,40,40,${0.6})` : `rgba(255,255,255,${0.35 + 0.5 * day})`; x.beginPath(); x.ellipse(cxx, cy, 30, 10, 0, 0, TAU); x.ellipse(cxx + 18, cy - 6, 20, 11, 0, 0, TAU); x.ellipse(cxx - 18, cy - 3, 16, 8, 0, 0, TAU); x.fill(); }
   // montagnes lointaines et collines
   const ridge = (base, amp, col, seed, step) => { const rr = rng(seed); x.fillStyle = col; x.beginPath(); x.moveTo(0, gy); let yy = base; for (let xx = 0; xx <= W + step; xx += step) { yy = clamp(yy + (rr() - 0.5) * amp, base - amp * 1.3, base + amp * 0.6); x.lineTo(xx, yy); } x.lineTo(W, gy); x.fill(); };
   ridge(gy - (gy - y0) * 0.42, 26, mixc(B.far, NIGHT[0], night * 0.6), hstr(m.id + 'f'), 34);
@@ -410,6 +435,8 @@ function drawSurface(x, row, t, sk) {
     else if (m.biome === 'neige') { x.fillStyle = mixc('#14532d', NIGHT[0], nd); for (let j = 0; j < 3; j++) { x.beginPath(); x.moveTo(-12 + j * 2.5, -6 - j * 9); x.lineTo(12 - j * 2.5, -6 - j * 9); x.lineTo(0, -22 - j * 9); x.fill(); } x.fillStyle = '#fff'; x.beginPath(); x.moveTo(-4, -36); x.lineTo(4, -36); x.lineTo(0, -40); x.fill(); x.fillStyle = '#5b3a1a'; x.fillRect(-2, -6, 4, 6); }
     else if (m.biome === 'volcan') { x.fillStyle = '#292524'; x.beginPath(); x.moveTo(-10, 0); x.lineTo(-6, -12); x.lineTo(4, -14); x.lineTo(10, 0); x.fill(); x.strokeStyle = 'rgba(249,115,22,.8)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(-4, -2); x.lineTo(-1, -9); x.lineTo(3, -5); x.stroke(); }
     else if (m.biome === 'cristal') { x.save(); x.globalCompositeOperation = 'lighter'; for (const [ox, h, ang] of [[0, 30, 0], [-7, 18, -0.3], [7, 20, 0.35]]) { x.save(); x.rotate(ang); x.fillStyle = `rgba(196,181,253,${0.55 + 0.25 * Math.sin(t * 2 + dx)})`; x.beginPath(); x.moveTo(ox - 4, 0); x.lineTo(ox, -h); x.lineTo(ox + 4, 0); x.fill(); x.restore(); } x.restore(); }
+    else if (m.biome === 'ocean') { const sw = Math.sin(t * 1.6 + dx) * 4; x.strokeStyle = '#15803d'; x.lineWidth = 3; x.lineCap = 'round'; for (const o of [-5, 0, 5]) { x.beginPath(); x.moveTo(o, 0); x.quadraticCurveTo(o + sw, -14, o - sw * 0.5, -26 - Math.abs(o)); x.stroke(); } x.fillStyle = '#fb7185'; x.beginPath(); x.arc(10, -4, 4, 0, TAU); x.arc(14, -8, 3, 0, TAU); x.fill(); }
+    else if (m.biome === 'celeste') { x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.ellipse(0, -6, 14, 7, 0, 0, TAU); x.ellipse(9, -10, 9, 6, 0, 0, TAU); x.ellipse(-9, -9, 8, 5, 0, 0, TAU); x.fill(); if (rd() < 0.3) { x.fillStyle = '#fbbf24'; x.fillRect(-2, -34, 4, 26); x.fillRect(-5, -36, 10, 3); } }
     else { x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.ellipse(0, -2, 14, 4, 0, 0, TAU); x.fill(); x.strokeStyle = 'rgba(255,255,255,.25)'; x.beginPath(); x.ellipse(0, -3, 14, 4, 0, Math.PI, TAU); x.stroke(); }
     x.restore();
   }
@@ -520,6 +547,13 @@ function drawShaft(x, row, t) {
     } else { px = lerp(xb, xa, (p - 0.72) / 0.28); o = { dir: -1, walk: t * 14 * spd, carry: true, ore: m.ore }; }
     drawMiner(x, px, floor, { ...o, hat: S.hat, lamp: true });
   }
+  // wagonnet : fait l'aller-retour entre la caisse et le front de taille
+  { const span = L.faceX - crateX - 110; let cxw = crateX + 60, full = 0.3;
+    if (spd) { const p2 = ((t * spd) / 7 + row.i * 0.37) % 1; cxw = crateX + 40 + span * (p2 < 0.5 ? ease(p2 * 2) : 1 - ease((p2 - 0.5) * 2)); full = p2 < 0.5 ? 0.2 : 1; }
+    const wy = floor - 6; x.fillStyle = '#57534e'; x.beginPath(); x.moveTo(cxw - 15, wy - 13); x.lineTo(cxw + 15, wy - 13); x.lineTo(cxw + 12, wy - 2); x.lineTo(cxw - 12, wy - 2); x.closePath(); x.fill();
+    x.strokeStyle = '#292524'; x.lineWidth = 1.5; x.stroke(); x.fillStyle = '#a8a29e'; x.fillRect(cxw - 15, wy - 14, 30, 2.5);
+    if (full > 0.5) { x.fillStyle = m.ore; x.beginPath(); x.moveTo(cxw - 13, wy - 13); x.quadraticCurveTo(cxw, wy - 24, cxw + 13, wy - 13); x.fill(); x.fillStyle = rgba(m.glow, 0.8); x.fillRect(cxw - 3, wy - 19, 2, 2); }
+    for (const o of [-8, 8]) { x.fillStyle = '#1c1917'; x.beginPath(); x.arc(cxw + o, wy, 3.2, 0, TAU); x.fill(); x.strokeStyle = '#78716c'; x.lineWidth = 1; x.beginPath(); const a = spd ? t * 9 : 0; x.moveTo(cxw + o - Math.cos(a) * 2.5, wy - Math.sin(a) * 2.5); x.lineTo(cxw + o + Math.cos(a) * 2.5, wy + Math.sin(a) * 2.5); x.stroke(); } }
   drawManager(x, crateX + 6, floor, sf.mgr, t, sf.boost > 0);
   // filon d'or
   const f = S.filon;
@@ -534,13 +568,13 @@ function drawShaft(x, row, t) {
   const c = S.crea;
   if (c && c.mine === m.id && c.i === row.i) {
     const mid = (L.EX1 + L.faceX) / 2, range = (L.faceX - L.EX1) * 0.25; let cx = mid + Math.sin(t * 0.7) * range, cy = floor;
-    if (c.kind === 'chauve') cy = row.y + row.sc * 0.45 + Math.sin(t * 3) * 10; if (c.kind === 'dragon') cx = mid + Math.sin(t * 0.35) * range * 0.6;
+    if (c.kind === 'chauve' || c.kind === 'spectre') cy = row.y + row.sc * 0.45 + Math.sin(t * 3) * 10; if (c.kind === 'dragon') cx = mid + Math.sin(t * 0.35) * range * 0.6;
     if (creaShake > 0) cx += (Math.random() - 0.5) * 8;
     drawCreature(x, c, cx, cy, t, creaFlash > 0);
-    const hy = c.kind === 'chauve' ? cy - 30 : cy - (c.kind === 'golem' ? 80 : c.kind === 'dragon' ? 74 : 40);
+    const hy = c.kind === 'chauve' || c.kind === 'spectre' ? cy - 40 : cy - (c.kind === 'golem' ? 80 : c.kind === 'dragon' ? 74 : 40);
     x.fillStyle = 'rgba(0,0,0,.6)'; x.beginPath(); x.roundRect(cx - 32, hy, 64, 8, 4); x.fill(); x.fillStyle = '#ef4444'; x.beginPath(); x.roundRect(cx - 32, hy, 64 * c.hp / c.max, 8, 4); x.fill();
     x.fillStyle = '#fff'; x.font = '900 10px Figtree, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'bottom'; x.fillText(`${c.name} · ${c.left}s`, cx, hy - 2);
-    hitPos.crea = { x: cx, y: c.kind === 'chauve' ? cy : cy - 26, r: c.kind === 'dragon' ? 46 : 36 };
+    hitPos.crea = { x: cx, y: c.kind === 'chauve' || c.kind === 'spectre' ? cy - 6 : cy - 26, r: c.kind === 'dragon' ? 46 : 36 };
   }
   if (flashRow[row.k] > 0) { x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = `rgba(253,224,71,${flashRow[row.k] * 0.35})`; x.fillRect(L.EX1, row.y + 14, L.faceX - L.EX1, row.sc - 26); x.restore(); }
 }
@@ -687,13 +721,13 @@ function chipsHtml() {
   const owned = S.mines.filter(x => x.owned), next = S.mines.find(x => !x.owned);
   return owned.map(d => { const mi = mInfo(d.id); return `<button class="mn-chip ${S.active === d.id ? 'on' : ''}" data-act="select" data-k="${d.id}"><span class="ic">${mi.icon}</span><span>${esc(mi.name)}${d.prestige ? ` ⭐${d.prestige}` : ''}<small>+${fmt(d.inc)}/s</small></span></button>`; }).join('')
     + (next ? (() => { const mi = mInfo(next.id); return `<button class="mn-chip lock" data-act="unlock" data-k="${next.id}" ${S.cash < mi.unlock ? 'disabled' : ''}><span class="ic">🔒</span><span>${mi.icon} ${esc(mi.name)}<small>${fmt(mi.unlock)} 💰</small></span></button>`; })() : '')
-    + `<button class="mn-chip" data-act="view" data-k="map"><span class="ic">🗺️</span><span>Carte<small>${owned.length}/16 mines</small></span></button>`;
+    + `<button class="mn-chip" data-act="view" data-k="map"><span class="ic">🗺️</span><span>Carte<small>${owned.length}/${ST.mines.length} mines</small></span></button>`;
 }
 function pageMap() {
-  const regions = Object.keys(ST.biomes), grads = { prairie: 'linear-gradient(160deg,#2f7d32,#1e3a1a)', desert: 'linear-gradient(160deg,#d97706,#5a3519)', neige: 'linear-gradient(160deg,#7dd3fc,#334155)', volcan: 'linear-gradient(160deg,#b91c1c,#1c0a08)', cristal: 'linear-gradient(160deg,#7c3aed,#1e1b4b)', lune: 'linear-gradient(160deg,#334155,#020617)' };
+  const regions = Object.keys(ST.biomes), grads = { ocean: 'linear-gradient(160deg,#0e7490,#082f49)', celeste: 'linear-gradient(160deg,#a5b4fc,#4c1d95)', prairie: 'linear-gradient(160deg,#2f7d32,#1e3a1a)', desert: 'linear-gradient(160deg,#d97706,#5a3519)', neige: 'linear-gradient(160deg,#7dd3fc,#334155)', volcan: 'linear-gradient(160deg,#b91c1c,#1c0a08)', cristal: 'linear-gradient(160deg,#7c3aed,#1e1b4b)', lune: 'linear-gradient(160deg,#334155,#020617)' };
   const firstLocked = S.mines.findIndex(x => !x.owned);
-  return `<div class="mn-page"><div class="mn-hero"><span class="big">🗺️</span><div><h3>Carte du monde souterrain</h3><small>${S.mines.filter(x => x.owned).length} / 16 mines · 6 régions. Chaque nouvelle mine rapporte ×30 et débloque un nouveau décor.</small></div></div>
-    ${regions.map(b => `<div class="mn-region" style="background:${grads[b]}"><h3>${{ prairie: '🌳', desert: '🏜️', neige: '🏔️', volcan: '🌋', cristal: '💠', lune: '🌙' }[b]} ${ST.biomes[b]}</h3><div class="nodes">${ST.mines.map((mi, idx) => mi.biome !== b ? '' : (() => {
+  return `<div class="mn-page"><div class="mn-hero"><span class="big">🗺️</span><div><h3>Carte du monde souterrain</h3><small>${S.mines.filter(x => x.owned).length} / ${ST.mines.length} mines · ${Object.keys(ST.biomes).length} régions. Chaque nouvelle mine rapporte ×30 et débloque un nouveau décor.</small></div></div>
+    ${regions.map(b => `<div class="mn-region" style="background:${grads[b]}"><h3>${{ prairie: '🌳', desert: '🏜️', neige: '🏔️', volcan: '🌋', cristal: '💠', lune: '🌙', ocean: '🌊', celeste: '☁️' }[b]} ${ST.biomes[b]}</h3><div class="nodes">${ST.mines.map((mi, idx) => mi.biome !== b ? '' : (() => {
       const d = S.mines[idx], cur = S.active === mi.id;
       if (d.owned) return `<button class="mn-node own ${cur ? 'cur' : ''}" data-act="select" data-k="${mi.id}" data-go="1"><span class="ic">${mi.icon}</span><b>${esc(mi.name)}</b><small>+${fmt(d.inc)}/s${d.prestige ? ' · ⭐' + d.prestige : ''}</small><small>${d.shafts} puits</small></button>`;
       if (idx === firstLocked) return `<button class="mn-node next" data-act="unlock" data-k="${mi.id}" ${S.cash < mi.unlock ? 'disabled' : ''}><span class="ic">${mi.icon}</span><b>${esc(mi.name)}</b><small>🔓 ${fmt(mi.unlock)} 💰</small><small>${S.cash >= mi.unlock ? 'Cliquez pour acheter !' : Math.floor(S.cash / mi.unlock * 100) + ' %'}</small></button>`;
@@ -761,7 +795,7 @@ function pageRank() {
     <div class="mn-c"><h4>🌍 Les plus riches du site</h4>${board ? board.map((b, i) => `<div class="mn-lb"><span class="r">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="n">${esc(b.name)} <small>(${b.mines} mines)</small></span><b>${fmt(b.total)}</b></div>`).join('') || '<small>Personne pour le moment.</small>' : '<small>Chargement…</small>'}<button class="mn-btn" data-act="board">🔄 Actualiser</button></div></div>
     <div class="mn-c"><h4>🎖️ Succès (${S.ach.length}/${ST.ach.length})</h4><div class="mn-grid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))">${ST.ach.map(a => { const d = S.ach.includes(a.id); return `<div class="mn-lb" style="opacity:${d ? 1 : 0.55}"><span class="r">${d ? '🏅' : '🔒'}</span><span class="n"><b>${esc(a.name)}</b><br><small>${esc(a.desc)} · +${a.gems} 💎</small></span></div>`; }).join('')}</div></div>
     <div class="mn-c"><h4>📊 Statistiques</h4><div class="mn-grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">${[
-      ['💰', 'Total gagné', fmt(S.total)], ['📈', 'Revenu', fmt(S.totalInc) + '/s'], ['🗺️', 'Mines', S.mines.filter(x => x.owned).length + ' / 16'], ['🕳️', 'Puits creusés', st.shafts], ['👔', 'Managers', st.mgrs], ['⭐', 'Prestiges', st.prestiges],
+      ['💰', 'Total gagné', fmt(S.total)], ['📈', 'Revenu', fmt(S.totalInc) + '/s'], ['🗺️', 'Mines', S.mines.filter(x => x.owned).length + ' / ' + ST.mines.length], ['🕳️', 'Puits creusés', st.shafts], ['👔', 'Managers', st.mgrs], ['⭐', 'Prestiges', st.prestiges],
       ['⛏️', 'Coups de pioche', st.clicks], ['🗡️', 'Créatures vaincues', st.crea || 0], ['📦', 'Commandes livrées', st.orders || 0], ['🎁', 'Coffres ouverts', st.chests || 0], ['✨', 'Filons attrapés', st.filons || 0], ['🧪', 'Recherches', st.research], ['🌙', 'Gains hors ligne', S.offlineH + ' h max']].map(([i, l, v]) => `<div class="mn-lb"><span class="r">${i}</span><span class="n">${l}</span><b>${v}</b></div>`).join('')}</div></div></div>`;
 }
 
@@ -905,6 +939,7 @@ export default {
       case 'crea': api.toast(`⚠️ ${e.name} bloque un puits ! Cliquez dessus pour la chasser.`); sfx.play('zombie', 0.5); break;
       case 'creaGone': api.toast(`💨 ${e.name} s’est enfui(e)…`); break;
       case 'creaDead': banner(`🗡️ ${e.name} vaincu !`, `+${e.gems} 💎 · +${e.nug} 🔶 · +${fmt(e.cash)} 💰${e.chest ? ' · coffre !' : ''}`); sfx.play('win'); shakeT = 0.5; coinRain(10); break;
+      case 'tapCrit': F.push({ x: L ? L.SW / 2 : 200, y: (L?.gy || 100) + 50, text: 'CRITIQUE ×10 · +' + fmt(e.cash), c: '#fb923c', life: 1.4, s: 22 }); shakeT = 0.3; sfx.play('boom', 0.4); break;
       case 'tapGem': F.push({ x: L ? L.SW / 2 : 200, y: (L?.gy || 100) + 60, text: '+1 💎 trouvé !', c: '#7dd3fc', life: 1.5, s: 18 }); sfx.play('pickup'); break;
       case 'researched': api.toast(`🧪 Recherche terminée : ${e.name}`); sfx.play('magic'); break;
       case 'expStart': sfx.play('go'); break;
