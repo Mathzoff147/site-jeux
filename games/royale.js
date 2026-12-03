@@ -14,7 +14,15 @@ const WEAPONS = {
   dmr:      { name: 'Fusil tactique', dmg: 36, rate: 0.38, mag: 10, reload: 2.0, spread: 0.02, pellets: 1, speed: 2200, range: 1100, rarity: 2 },
   lmg:      { name: 'Mitrailleuse lourde', dmg: 15, rate: 0.07, mag: 75, reload: 3.6, spread: 0.1, pellets: 1, speed: 1500, range: 750, rarity: 3 },
   rocket:   { name: 'Lance-roquettes', dmg: 75, rate: 1.4, mag: 2, reload: 2.8, spread: 0.01, pellets: 1, speed: 850, range: 950, rarity: 4, aoe: 120 },
+  revolver: { name: 'Magnum', dmg: 42, rate: 0.55, mag: 6, reload: 1.9, spread: 0.025, pellets: 1, speed: 2000, range: 800, rarity: 1 },
+  pompeauto:{ name: 'Pompe automatique', dmg: 10, rate: 0.32, mag: 10, reload: 2.6, spread: 0.3, pellets: 7, speed: 1250, range: 320, rarity: 3 },
+  arbalete: { name: 'Arbalète', dmg: 62, rate: 0.95, mag: 1, reload: 1.2, spread: 0.0, pellets: 1, speed: 1600, range: 1100, rarity: 2 },
+  minigun:  { name: 'Minigun', dmg: 10, rate: 0.045, mag: 160, reload: 4.6, spread: 0.15, pellets: 1, speed: 1500, range: 700, rarity: 4 },
 };
+// fréquence d'apparition des armes au sol (plus la valeur est grande, plus l'arme est courante)
+const LOOT_W = { pistolet: 20, revolver: 8, smg: 15, pompe: 13, arbalete: 6, fusil: 13, dmr: 8, pompeauto: 5, lmg: 5, sniper: 4, minigun: 1.5, rocket: 1.5 };
+const LOOT_TOTAL = Object.values(LOOT_W).reduce((a, b) => a + b, 0);
+function lootWeapon() { let x = Math.random() * LOOT_TOTAL; for (const [k, w] of Object.entries(LOOT_W)) { if ((x -= w) < 0) return k; } return 'pistolet'; }
 const ITEMS = { bandage: { name: 'Bandage', heal: 20, max: 75 }, medkit: { name: 'Trousse de soin', heal: 100, max: 100 }, armor1: { name: 'Gilet', armor: 50 }, armor2: { name: 'Gilet lourd', armor: 100 }, ammo: { name: 'Munitions', ammo: 60 }, speed: { name: 'Boisson énergisante', boost: 12 }, shield: { name: 'Potion de bouclier', shield: 50 } };
 const ZONE_SPEED = { lent: 1.4, normal: 1, rapide: 0.65 };
 const SIZES = { petite: 2200, moyenne: 3000, grande: 3800, geante: 5000 };
@@ -40,7 +48,7 @@ function makeMap(S, lootMul) {
   const items = loot.filter(l => !obs.some(o => U.circleRect({ ...l, r: 20 }, o))).map(l => {
     const r = Math.random();
     let kind, sub;
-    if (r < 0.42) { kind = 'weapon'; const rr = Math.random(); sub = rr < 0.24 ? 'pistolet' : rr < 0.44 ? 'smg' : rr < 0.6 ? 'pompe' : rr < 0.75 ? 'fusil' : rr < 0.85 ? 'dmr' : rr < 0.92 ? 'lmg' : rr < 0.98 ? 'sniper' : 'rocket'; }
+    if (r < 0.42) { kind = 'weapon'; sub = lootWeapon(); }
     else if (r < 0.56) { kind = 'item'; sub = 'ammo'; }
     else if (r < 0.62) { kind = 'item'; sub = Math.random() < 0.5 ? 'speed' : 'shield'; }
     else if (r < 0.78) { kind = 'item'; sub = 'bandage'; }

@@ -44,7 +44,7 @@ function buildNeon() {
   for (const [x, z] of [[-36, 0], [36, 0], [0, -37], [0, 37], [-20, -36], [20, 36], [-36, -20], [36, 20], [-14, 8], [14, -8], [-30, 20], [30, -20], [0, 13.6]])
     MAP.spawns.push({ x, z });
   // soins
-  for (const [x, z] of [[0, 0], [-16, -14], [16, 14], [-34, 34], [34, -34]]) MAP.pickups.push({ id: MAP.pickups.length, type: 'health', x, y: x === 0 && z === 0 ? 3.5 : 0, z });
+  for (const [x, z] of [[0, 0], [-16, -14], [16, 14], [-34, 34], [34, -34]]) MAP.pickups.push({ id: MAP.pickups.length, type: 'health', x, y: Math.max(0, ...b.filter(o => Math.abs(x - o.x) < o.w / 2 && Math.abs(z - o.z) < o.d / 2).map(o => o.y + o.h)), z }); // posé sur le bloc le plus haut
   MAP.pickups.push({ id: MAP.pickups.length, type: 'quad', x: -30, y: 5, z: -30 + 3 }, { id: MAP.pickups.length + 1, type: 'mega', x: 30, y: 5, z: 30 - 3 });
   return MAP;
 }
@@ -92,6 +92,58 @@ function buildStation() {
   P('health', -24, 4, 0); P('health', 24, 4, 0); P('health', -30, 6, 30); P('health', 30, 6, -30);
   return MAP;
 }
+// Carte 4 : Temple de la jungle (pyramide à gradins, colonnes moussues, arbres)
+function buildTemple() {
+  const S4 = 84, h = S4 / 2, MAP = { size: S4, boxes: [], pads: [], spawns: [], pickups: [], theme: 'jungle' };
+  const b = MAP.boxes, X = (x, y, z, w, hh, d, c = 'stone') => b.push({ x, y, z, w, h: hh, d, c });
+  X(0, 0, -h - 1, S4 + 4, 10, 2); X(0, 0, h + 1, S4 + 4, 10, 2); X(-h - 1, 0, 0, 2, 10, S4); X(h + 1, 0, 0, 2, 10, S4);
+  // pyramide : 4 gradins de 1,2 m (montables en sautant), autel au sommet
+  for (let k = 0; k < 4; k++) X(0, k * 1.2, 0, 22 - k * 5, 1.2, 22 - k * 5, k % 2 ? 'moss' : 'stone');
+  X(-2.4, 4.8, 0, 0.8, 1.6, 0.8, 'moss'); X(2.4, 4.8, 0, 0.8, 1.6, 0.8, 'moss');
+  // anneau de colonnes moussues
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + Math.PI / 8; X(Math.cos(a) * 19, 0, Math.sin(a) * 19, 1.8, 6, 1.8, 'moss'); }
+  // murs effondrés (couverts) et tours d'angle avec tremplins
+  for (const [x, z, w, d] of [[-28, -10, 10, 1.4], [28, 10, 10, 1.4], [-10, 28, 1.4, 10], [10, -28, 1.4, 10], [-30, 14, 1.4, 8], [30, -14, 1.4, 8]]) X(x, 0, z, w, 2.6, d);
+  for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    X(sx * 34, 0, sz * 34, 8, 6, 8, 'stone'); X(sx * 37.6, 6, sz * 34, 0.6, 1, 8, 'stone'); X(sx * 34, 6, sz * 37.6, 8, 1, 0.6, 'stone');
+    MAP.pads.push({ x: sx * 26.5, z: sz * 34, r: 1.4, power: 18, push: [sx * 7, 0] });
+  }
+  // arbres : tronc + feuillage (décor et couvert)
+  for (const [x, z] of [[-14, -32], [14, 32], [-34, 0], [34, 0], [-22, 22], [22, -22], [0, -36], [0, 36]]) { X(x, 0, z, 1.2, 6, 1.2, 'crate'); X(x, 6, z, 5, 2.4, 5, 'moss'); }
+  // caisses de ravitaillement
+  for (const [x, z, sz] of [[-12, -14, 2], [12, 14, 2], [-16, 10, 1.6], [16, -10, 1.6], [-6, -24, 2], [6, 24, 2]]) X(x, 0, z, sz, sz, sz, 'crate');
+  for (const [x, z] of [[-38, -20], [38, 20], [-20, 38], [20, -38], [-38, 20], [38, -20], [-24, -4], [24, 4], [4, -16], [-4, 16], [-27, -27], [27, 27]]) MAP.spawns.push({ x, z });
+  let id = 0; const P = (type, x, y, z) => MAP.pickups.push({ id: id++, type, x, y, z });
+  P('quad', 0, 4.8, 0); P('mega', 34, 6, 34); P('armor', -34, 6, -34); P('armor', -34, 6, 34); P('armor', 34, 6, -34);
+  P('health', -19, 0, 0); P('health', 19, 0, 0); P('health', 0, 0, -19); P('health', 0, 0, 19);
+  return MAP;
+}
+
+// Carte 5 : Glacier (lac gelé, pont de glace, igloos, tours de neige)
+function buildGlacier() {
+  const S5 = 80, h = S5 / 2, MAP = { size: S5, boxes: [], pads: [], spawns: [], pickups: [], theme: 'ice' };
+  const b = MAP.boxes, X = (x, y, z, w, hh, d, c = 'snow') => b.push({ x, y, z, w, h: hh, d, c });
+  X(0, 0, -h - 1, S5 + 4, 10, 2); X(0, 0, h + 1, S5 + 4, 10, 2); X(-h - 1, 0, 0, 2, 10, S5); X(h + 1, 0, 0, 2, 10, S5);
+  // pont de glace est-ouest au-dessus du lac, avec escaliers aux deux bouts
+  X(0, 4, 0, 26, 0.8, 4, 'ice'); X(-6, 4.8, 1.8, 14, 1, 0.4, 'ice'); X(6, 4.8, -1.8, 14, 1, 0.4, 'ice');
+  for (let k = 0; k < 8; k++) { const hh = 0.5 * (k + 1); X(-13 - 8 + k, 0, 0, 1, hh, 4, 'ice'); X(13 + 8 - k, 0, 0, 1, hh, 4, 'ice'); }
+  // blocs de glace (couverts) autour du lac
+  for (const [x, z, w, hh, d] of [[-8, -10, 3, 2.2, 2], [8, 10, 3, 2.2, 2], [-14, 12, 2, 1.6, 4], [14, -12, 2, 1.6, 4], [0, -18, 6, 2, 1.6], [0, 18, 6, 2, 1.6]]) X(x, 0, z, w, hh, d, 'ice');
+  // igloos (dômes en gradins) aux quatre coins
+  for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    X(sx * 28, 0, sz * 28, 9, 2.4, 9, 'snow'); X(sx * 28, 2.4, sz * 28, 6, 1.6, 6, 'snow'); X(sx * 28, 4, sz * 28, 3, 1, 3, 'snow');
+  }
+  // tours de neige avec tremplins (vue plongeante)
+  for (const [x, z, px, pz] of [[-34, 0, -26, 0], [34, 0, 26, 0]]) { X(x, 0, z, 6, 7, 6, 'snow'); MAP.pads.push({ x: px, z: pz, r: 1.4, power: 19, push: [Math.sign(x) * 7, 0] }); }
+  // crêtes de neige (murets)
+  for (const [x, z, w, d] of [[-20, -30, 12, 1.4], [20, 30, 12, 1.4], [-30, -16, 1.4, 8], [30, 16, 1.4, 8], [20, -32, 8, 1.4], [-20, 32, 8, 1.4]]) X(x, 0, z, w, 2.4, d);
+  for (const [x, z] of [[-36, -34], [36, 34], [-36, 34], [36, -34], [-18, -20], [18, 20], [-22, 8], [22, -8], [0, -30], [0, 30], [-6, 26], [6, -26]]) MAP.spawns.push({ x, z });
+  let id = 0; const P = (type, x, y, z) => MAP.pickups.push({ id: id++, type, x, y, z });
+  P('quad', 0, 4.8, 0); P('mega', -34, 7, 0); P('armor', 34, 7, 0); P('armor', 28, 5, 28); P('armor', -28, 5, -28);
+  P('health', -28, 5, 28); P('health', 28, 5, -28); P('health', 0, 0, -24); P('health', 0, 0, 24);
+  return MAP;
+}
+
 // Cartes créées avec l'éditeur du site (#/editeur), retrouvées par leur code
 const COLORS = ['cyan', 'magenta', 'yellow', 'lime'];
 function buildCustom(data) {
@@ -111,7 +163,7 @@ function buildCustom(data) {
   for (const p of (data.pickups || []).slice(0, 20)) if (['health', 'armor', 'quad', 'mega'].includes(p.type)) { const x = cl(p.x, h - 1), z = cl(p.z, h - 1); MAP.pickups.push({ id: id++, type: p.type, x, y: top(x, z), z }); }
   return MAP;
 }
-const MAPS = { neon: buildNeon, ruines: buildRuins, station: buildStation };
+const MAPS = { neon: buildNeon, ruines: buildRuins, station: buildStation, temple: buildTemple, glacier: buildGlacier };
 function buildMap(o, ctx) {
   if (o.map === 'custom') { const code = String(o.customMap || '').trim().toUpperCase(); const e = code && ctx?.shared?.('maps')?.[code]; if (e?.map) return buildCustom(e.map); }
   return (MAPS[o.map] || buildNeon)();
@@ -132,7 +184,7 @@ module.exports = makeFps({
     <li>Ordinateur avec souris conseillé.</li></ul>`,
   settings: [
     { key: 'amode', label: 'Mode de jeu', type: 'select', default: 'ffa', options: [{ v: 'infect', l: '🧟 Infection' }, { v: 'ffa', l: '⚔️ Chacun pour soi' }, { v: 'tdm', l: '👥 Match à mort en équipe' }, { v: 'ctf', l: '🚩 Capture du drapeau' }, { v: 'koth', l: '⛰️ Roi de la colline' }, { v: 'gungame', l: '🔫 Course aux armes' }, { v: 'instagib', l: '⚡ Instagib' }] },
-    { key: 'map', label: 'Carte', type: 'select', default: 'neon', options: [{ v: 'neon', l: '⚡ Arène Néon' }, { v: 'ruines', l: '🏜️ Ruines du désert' }, { v: 'station', l: '🛰️ Station orbitale' }, { v: 'custom', l: '🛠️ Carte perso (code)' }] },
+    { key: 'map', label: 'Carte', type: 'select', default: 'neon', options: [{ v: 'neon', l: '⚡ Arène Néon' }, { v: 'ruines', l: '🏜️ Ruines du désert' }, { v: 'station', l: '🛰️ Station orbitale' }, { v: 'temple', l: '🌿 Temple de la jungle' }, { v: 'glacier', l: '🧊 Glacier' }, { v: 'custom', l: '🛠️ Carte perso (code)' }] },
     { key: 'customMap', label: 'Code de la carte perso', type: 'text', default: '', maxLength: 8, placeholder: 'ex. K7Q2X', help: 'Créez votre carte dans l’éditeur du site (menu Jeux → Éditeur de cartes), puis choisissez « Carte perso ».' },
     { key: 'fragLimit', label: 'Éliminations pour gagner', type: 'number', default: 25, min: 5, max: 60, step: 5 },
     { key: 'time', label: 'Durée du match', type: 'number', default: 6, min: 2, max: 20, step: 1, unit: ' min' },
@@ -143,3 +195,5 @@ module.exports = makeFps({
   minPlayers: 1, maxPlayers: 16,
   buildMap,
 });
+
+module.exports._maps = MAPS;

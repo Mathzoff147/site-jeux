@@ -14,6 +14,9 @@ const MAPS = {
   labyrinthe: { name: 'Labyrinthe', pts: [[-1, 1], [5, 1], [5, 11], [9, 11], [9, 1], [13, 1], [13, 11], [17, 11], [17, 1], [22, 1]] },
   boucle:  { name: 'Grande boucle', pts: [[-1, 11], [19, 11], [19, 2], [4, 2], [4, 8], [15, 8], [15, 5], [22, 5]] },
   eclair:  { name: 'Éclair', pts: [[-1, 3], [6, 3], [6, 9], [11, 9], [11, 3], [16, 3], [16, 9], [22, 9]] },
+  escalier: { name: 'Escalier', pts: [[-1, 1], [4, 1], [4, 4], [8, 4], [8, 7], [12, 7], [12, 10], [16, 10], [16, 5], [20, 5], [20, 13]] },
+  cheval:  { name: 'Fer à cheval', pts: [[2, -1], [2, 10], [19, 10], [19, 2], [9, 2], [9, 6], [13, 6], [13, 13]] },
+  sprint:  { name: 'Ligne droite (difficile)', pts: [[-1, 6], [22, 6]] },
 };
 // dmg, rate (s), range (px), cost, upgrades multiplient
 const TOWERS = {

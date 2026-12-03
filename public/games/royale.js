@@ -3,7 +3,7 @@
 // =====================================================================
 import { shell, endScreen, sfx, esc, css, Stage, Input, InputSender, Interp, Particles, Floaters, loop, D, hud, clamp } from '../lib/kit.js';
 
-const WICON = { pistolet: '🔫', smg: '🔫', pompe: '💥', fusil: '🎯', sniper: '🔭', dmr: '🏹', lmg: '⚙️', rocket: '🚀' };
+const WICON = { pistolet: '🔫', smg: '🔫', pompe: '💥', fusil: '🎯', sniper: '🔭', dmr: '🏹', lmg: '⚙️', rocket: '🚀', revolver: '🤠', pompeauto: '💣', arbalete: '🏹', minigun: '🌀' };
 const RARITY = ['#9ca3af', '#22c55e', '#3b82f6', '#a855f7', '#f59e0b'];
 const IICON = { bandage: '🩹', medkit: '🧰', armor1: '🦺', armor2: '🛡️', ammo: '📦', speed: '⚡', shield: '🧪' };
 css('br-css', `
@@ -71,7 +71,7 @@ function drawPlayer(g, p) {
   if (p.opening) D.circle(g, p.x, p.y, 26, null, `rgba(250,204,21,${0.5 + Math.sin(performance.now() / 80) * 0.4})`, 3);
   D.shadow(g, p.x + 4, p.y + 6, 18, 12);
   g.save(); g.translate(p.x, p.y); g.rotate(p.a);
-  if (p.w) { const L = { pistolet: 18, smg: 26, pompe: 30, fusil: 34, sniper: 44, dmr: 38, lmg: 36, rocket: 40 }[p.w] || 26; D.rrect(g, 6, -4, L, 8, 3, '#1f2937', '#000', 1); }
+  if (p.w) { const L = { pistolet: 18, smg: 26, pompe: 30, fusil: 34, sniper: 44, dmr: 38, lmg: 36, rocket: 40, revolver: 22, pompeauto: 32, arbalete: 34, minigun: 40 }[p.w] || 26; D.rrect(g, 6, -4, L, 8, 3, '#1f2937', '#000', 1); }
   D.rrect(g, -12, -15, 20, 30, 10, p.color, 'rgba(0,0,0,.5)', 2);
   if (p.armor > 0) D.rrect(g, -9, -11, 13, 22, 6, p.armor >= 100 ? '#1e3a8a' : '#475569');
   D.circle(g, 14, 9, 5, '#e2b08a');

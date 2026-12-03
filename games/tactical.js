@@ -65,7 +65,35 @@ function buildBase(o) {
   if (o.zone === false) M.zone = null;
   return M;
 }
-const buildMap = o => (o.map === 'base' ? buildBase : buildDocks)(o);
+// Carte 3 : Base arctique (jour polaire) — hangars, blocs de glace, tranchées de neige
+function buildArctic(o) {
+  const SIZE = 92, H = SIZE / 2;
+  const M = { size: SIZE, boxes: [], pads: [], spawns: [], pickups: [], teamSpawns: [[], []], zone: { x: 0, z: 0, r: 5 }, theme: 'ice' };
+  const b = M.boxes;
+  b.push(B(0, 0, -H - 1, SIZE + 4, 9, 2, 'snow'), B(0, 0, H + 1, SIZE + 4, 9, 2, 'snow'), B(-H - 1, 0, 0, 2, 9, SIZE, 'snow'), B(H + 1, 0, 0, 2, 9, SIZE, 'snow'));
+  for (const s of [-1, 1]) {
+    // hangars de chaque camp (murs en U, ouverts vers le centre)
+    b.push(B(s * 36, 0, -9, 10, 4, 1.2, 'steel'), B(s * 36, 0, 9, 10, 4, 1.2, 'steel'), B(s * 41.4, 0, 0, 1.2, 4, 19, 'steel'));
+    // tranchées de neige et blocs de glace sur les ailes
+    b.push(B(s * 20, 0, -24, 14, 1.4, 1.6, 'snow'), B(s * 20, 0, 24, 14, 1.4, 1.6, 'snow'));
+    for (const [x, z, w, hh, d] of [[12, -14, 2.4, 2.2, 2.4], [24, 14, 2.4, 2.2, 2.4], [28, -30, 3, 2.6, 2], [10, 32, 3, 2.6, 2], [30, 36, 2, 1.6, 2]]) b.push(B(s * x, 0, s * z, w, hh, d, 'ice'));
+    // conteneurs de ravitaillement
+    b.push(B(s * 18, 0, s * -38, 8, 2.6, 2.6, 'container'), B(s * 26, 0, 0, 2.6, 2.6, 7, 'container'));
+  }
+  // zone centrale : station météo (piliers et caisses basses)
+  for (const [x, z] of [[-4, -4], [4, 4], [-4, 4], [4, -4]]) b.push(B(x, 0, z, 1, 3.4, 1, 'steel'));
+  for (const [x, z, sz] of [[0, -8, 1.4], [0, 8, 1.4], [-9, 0, 1.2], [9, 0, 1.2]]) b.push(B(x, 0, z, sz, sz, sz, 'crate'));
+  for (const [x, z] of [[-14, -32], [14, 32], [-14, 32], [14, -32]]) b.push(B(x, 0, z, 6, 2, 1.4, 'ice'));
+  for (let k = 0; k < 6; k++) {
+    const z = -7.5 + k * 3;
+    M.teamSpawns[0].push({ x: -36, z, yaw: -Math.PI / 2 });
+    M.teamSpawns[1].push({ x: 36, z, yaw: Math.PI / 2 });
+  }
+  M.spawns = [...M.teamSpawns[0], ...M.teamSpawns[1]];
+  if (o.zone === false) M.zone = null;
+  return M;
+}
+const buildMap = o => (o.map === 'base' ? buildBase : o.map === 'arctique' ? buildArctic : buildDocks)(o);
 
 module.exports = makeFps({
   id: 'tactical', name: 'Tactical Strike', mode: 'rounds', theme: 'industrial',
@@ -78,7 +106,7 @@ module.exports = makeFps({
     <li><b>Économie</b> : pendant la préparation, touche <kbd>B</kbd> pour acheter armes et gilet. Les survivants gardent leur équipement à la manche suivante.</li>
     <li>Agents : ⚡ Éclair (ruée) · 🛡️ Rempart (mur) · 💉 Infirmière (soin de groupe) · 📡 Éclaireur (radar) · 💣 Grenadier (grenade).</li></ul>`,
   settings: [
-    { key: 'map', label: 'Carte', type: 'select', default: 'docks', options: [{ v: 'docks', l: '🏗️ Docks (jour)' }, { v: 'base', l: '🌃 Base néon (nuit)' }] },
+    { key: 'map', label: 'Carte', type: 'select', default: 'docks', options: [{ v: 'docks', l: '🏗️ Docks (jour)' }, { v: 'base', l: '🌃 Base néon (nuit)' }, { v: 'arctique', l: '🧊 Base arctique' }] },
     { key: 'teamSize', label: 'Joueurs par équipe (avec bots)', type: 'select', default: 5, options: [{ v: 2, l: '2 contre 2' }, { v: 3, l: '3 contre 3' }, { v: 5, l: '5 contre 5' }] },
     { key: 'toWin', label: 'Manches pour gagner', type: 'select', default: 5, options: [{ v: 3, l: '3' }, { v: 5, l: '5' }, { v: 7, l: '7' }, { v: 9, l: '9' }] },
     { key: 'roundTime', label: 'Durée d’une manche', type: 'select', default: 100, options: [{ v: 60, l: '1 min' }, { v: 100, l: '1 min 40' }, { v: 150, l: '2 min 30' }] },
@@ -91,3 +119,5 @@ module.exports = makeFps({
   respawn: Infinity,
   buildMap,
 });
+
+module.exports._maps = { docks: buildDocks, base: buildBase, arctique: buildArctic };

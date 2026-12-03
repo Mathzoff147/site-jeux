@@ -20,6 +20,12 @@ const THEMES = {
   neon: { fog: 0x0b0a24, fogFar: 140, hemi: [0x9aa8ff, 0x2a1840, 1.4], floor: ['#0d1026', '#3b3f8f'], floorColor: 0x6a7090, neon: true },
   industrial: { fog: 0x8a7a68, fogFar: 170, hemi: [0xfff1dc, 0x4a4038, 1.7], floor: ['#57534e', '#78716c'], floorColor: 0xa8a29e, neon: false,
     box: { steel: ['#6b7280', '#4b5563'], crate: ['#a16207', '#78350f'], container: null, orange: ['#c2410c', '#7c2d12'] } },
+  jungle: { fog: 0x6f8a5a, fogFar: 150, hemi: [0xf3ffd9, 0x2f3d22, 1.6], floor: ['#3f5a2c', '#5b7a3a'], floorColor: 0x9cb07a, neon: false,
+    sky: [['0', '#5f8fb0'], ['.34', '#a9d3a0'], ['.5', '#e6efb8'], ['.52', '#46603a'], ['1', '#22301b']],
+    box: { steel: ['#6f7568', '#4d5347'], stone: ['#8a8574', '#5f5a4b'], moss: ['#4d7a35', '#2f4f20'], crate: ['#8b5a2b', '#5c3a1a'], orange: ['#b45309', '#78350f'] } },
+  ice: { fog: 0xb9cfe0, fogFar: 160, hemi: [0xf4f9ff, 0x52667a, 1.35], floor: ['#c9d8e4', '#9fb4c6'], floorColor: 0xc4d3df, neon: false,
+    sky: [['0', '#5b8fc4'], ['.36', '#bcdcf4'], ['.5', '#f4fbff'], ['.52', '#a9bfd0'], ['1', '#6d8497']],
+    box: { steel: ['#7b8794', '#55616e'], ice: ['#a5d8f3', '#6fb3dd'], snow: ['#f4f8fb', '#cdd9e3'], crate: ['#8b5a2b', '#5c3a1a'], orange: ['#c2410c', '#7c2d12'] } },
 };
 const CONTAINER = [['#b91c1c', '#7f1d1d'], ['#1d4ed8', '#1e3a8a'], ['#15803d', '#14532d'], ['#ca8a04', '#854d0e']];
 const ORDER = ['rifle', 'shotgun', 'rail', 'smg', 'rocket', 'pistol', 'claw'];
@@ -166,7 +172,8 @@ function skyTexture() {
   const c = document.createElement('canvas'); c.width = 2048; c.height = 1024;
   const g = c.getContext('2d');
   if (!TH.neon) {
-    const gr = g.createLinearGradient(0, 0, 0, 1024); gr.addColorStop(0, '#3b5b8a'); gr.addColorStop(0.35, '#e0a46b'); gr.addColorStop(0.5, '#f5c58a'); gr.addColorStop(0.52, '#6b5a48'); gr.addColorStop(1, '#3a3028');
+    const gr = g.createLinearGradient(0, 0, 0, 1024);
+    for (const [o, col] of TH.sky || [['0', '#3b5b8a'], ['.35', '#e0a46b'], ['.5', '#f5c58a'], ['.52', '#6b5a48'], ['1', '#3a3028']]) gr.addColorStop(+o, col);
     g.fillStyle = gr; g.fillRect(0, 0, 2048, 1024);
     for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(255,240,220,.25)'; g.beginPath(); g.ellipse(Math.random() * 2048, 150 + Math.random() * 250, 80 + Math.random() * 120, 14 + Math.random() * 14, 0, 0, 7); g.fill(); }
     const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return t;
