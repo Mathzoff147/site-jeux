@@ -11,6 +11,7 @@ import { ico, iconify } from './icons.js';
 import { music, GAME_MOOD } from './lib/kit.js';
 import { renderPage, ART, avatarHTML, nameHTML } from './pages.js';
 import { Voice } from './voice.js';
+import { patch } from './lib/delta.js';
 
 const $ = s => document.querySelector(s);
 export const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -62,6 +63,10 @@ function show(id) {
 }
 
 // ---------------- Connexion / comptes ----------------
+// baseState : copie intacte du dernier état reçu, sur laquelle s'appliquent les deltas ('sd') du serveur.
+// Le jeu reçoit sa propre copie (il peut la trier ou la modifier sans casser les deltas suivants).
+let baseState = null, idleClosed = false;
+const deliver = s => { if (game) game.update(structuredClone(s)); else pendingState = structuredClone(s); };
 let ws, game = null, loading = false, pendingState = null, chatHandlers = [], wasInRoom = null, reqN = 0;
 const pending = new Map();
 let guestName = localStorage.getItem('pseudo') || '';
@@ -131,17 +136,25 @@ function runAfter() { const f = pendingAfterName || afterAuth; pendingAfterName 
 function needName(fn) { if (hub.me || guestName) fn(); else { pendingAfterName = fn; openAuth('register'); } }
 
 function setStatus(ok) { $('#status').classList.toggle('on', ok); $('#status span').textContent = ok ? 'En ligne' : 'Connexion…'; }
+// Onglet caché : le serveur arrête d'envoyer l'état des parties (il renvoie tout au retour)
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && idleClosed) { idleClosed = false; connect(); return; }
+  sendRaw({ t: 'vis', on: !document.hidden });
+});
 function connect() {
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
   ws.onopen = () => {
     setStatus(true);
-    sendRaw({ t: 'hello', token: token(), name: guestName || 'Invité' });
+    sendRaw({ t: 'hello', token: token(), name: guestName || 'Invité', delta: 1 });
+    if (document.hidden) sendRaw({ t: 'vis', on: false });
     sendRaw({ t: 'list' });
     const code = new URLSearchParams(location.search).get('salon') || wasInRoom;
     if (code) { if (token() && !hub.me) joinAfterMe = code; else needName(() => sendRaw({ t: 'join', code })); }
   };
-  ws.onclose = () => {
-    setStatus(false);
+  ws.onclose = ev => {
+    setStatus(false); baseState = null;
+    // déconnecté pour inactivité (onglet caché longtemps) : on se reconnectera quand l'onglet redeviendra visible
+    if (ev.code === 4001) { idleClosed = true; if (hub.room) wasInRoom = hub.room.code; voice.leave(true); hub.room = null; unmountGame(); show('pages'); return; }
     if (hub.room) { wasInRoom = hub.room.code; toast('Connexion perdue… reconnexion', 'err'); }
     voice.leave(true); hub.room = null; unmountGame(); show('pages');
     for (const p of pending.values()) p.rej(new Error('Connexion perdue')); pending.clear();
@@ -155,8 +168,9 @@ function connect() {
       case 'api': { const p = pending.get(m.id); if (p) { pending.delete(m.id); m.ok ? p.res(m.data) : p.rej(new Error(m.error)); } break; }
       case 'list': hub.rooms = m.rooms; hub.emit('rooms', m.rooms); break;
       case 'room': onRoom(m.room); break;
-      case 'start': startGame(m); break;
-      case 'state': if (game) game.update(m.s); else pendingState = m.s; break;
+      case 'start': baseState = null; startGame(m); break;
+      case 'state': baseState = m.s; deliver(baseState); break;
+      case 'sd': if (!baseState) { sendRaw({ t: 'resync' }); break; } baseState = patch(baseState, m.p); deliver(baseState); break;
       case 'event': if (game && game.event) game.event(m.e); break;
       case 'chat': addChat(m); chatHandlers.forEach(h => h(m)); break;
       case 'error': toast(m.msg, 'err'); if (!hub.room) { history.replaceState(null, '', location.pathname + location.hash); wasInRoom = null; } break;
