@@ -1,0 +1,19 @@
+{
+  "id": "elfe",
+  "name": "Elfe",
+  "description": "Race jouable : Elfe.",
+  "stats": {
+    "agi": 3,
+    "int": 2,
+    "sta": -1
+  },
+  "ability": {
+    "name": "Grâce sylvestre",
+    "description": "+5 % de chances de coup critique et +5 % de vitesse",
+    "mods": {
+      "critPct": 5,
+      "speedPct": 5
+    }
+  },
+  "skin": "#f1d3b3"
+}

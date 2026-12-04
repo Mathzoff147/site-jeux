@@ -1,0 +1,19 @@
+{
+  "id": "mortvivant",
+  "name": "Mort-vivant",
+  "description": "Race jouable : Mort-vivant.",
+  "stats": {
+    "int": 2,
+    "spi": 2,
+    "sta": 1
+  },
+  "ability": {
+    "name": "Volonté des morts",
+    "description": "+40 % de régénération et +10 % de résistance magique",
+    "mods": {
+      "regenPct": 40,
+      "resistPct": 10
+    }
+  },
+  "skin": "#a7b0a6"
+}

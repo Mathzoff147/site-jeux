@@ -1,0 +1,52 @@
+{
+  "id": "pyramide",
+  "name": "Pyramide de Sable-Noir",
+  "description": "Le tombeau d’un pharaon maudit.",
+  "level": 13,
+  "maxPlayers": 5,
+  "entrance": {
+    "zone": "desert",
+    "x": 5000,
+    "y": 2400
+  },
+  "size": {
+    "w": 1800,
+    "h": 1200
+  },
+  "theme": {
+    "ground": "#b08850",
+    "ground2": "#c09860",
+    "wall": "#5a4426"
+  },
+  "boss": "akhet",
+  "bossPos": {
+    "x": 1500,
+    "y": 600
+  },
+  "packs": [
+    {
+      "mob": "momie",
+      "count": 3,
+      "x": 450,
+      "y": 300
+    },
+    {
+      "mob": "scorpion",
+      "count": 3,
+      "x": 450,
+      "y": 900
+    },
+    {
+      "mob": "elementaire_sable",
+      "count": 2,
+      "x": 900,
+      "y": 600
+    },
+    {
+      "mob": "momie",
+      "count": 4,
+      "x": 1200,
+      "y": 350
+    }
+  ]
+}

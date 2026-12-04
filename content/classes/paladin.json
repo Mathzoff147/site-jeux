@@ -1,0 +1,122 @@
+{
+  "id": "paladin",
+  "name": "Paladin",
+  "role": "tank",
+  "resource": "mana",
+  "primary": "str",
+  "attack": "melee",
+  "weaponType": "epee",
+  "color": "#ca8a04",
+  "description": "Chevalier sacré : tank solide qui peut aussi soigner.",
+  "base": {
+    "str": 11,
+    "agi": 5,
+    "int": 8,
+    "sta": 12,
+    "spi": 7
+  },
+  "growth": {
+    "str": 2.1,
+    "agi": 0.6,
+    "int": 1.2,
+    "sta": 2.1,
+    "spi": 0.9
+  },
+  "skills": [
+    {
+      "skill": "frappe_croise",
+      "level": 1
+    },
+    {
+      "skill": "marteau_de_justice",
+      "level": 2
+    },
+    {
+      "skill": "lumiere_sacree",
+      "level": 4
+    },
+    {
+      "skill": "consecration",
+      "level": 6
+    },
+    {
+      "skill": "bouclier_divin",
+      "level": 10
+    },
+    {
+      "skill": "colere_vengeresse",
+      "level": 14
+    }
+  ],
+  "talents": [
+    {
+      "name": "Sacré",
+      "nodes": [
+        {
+          "id": "lumiere",
+          "name": "Lumière intérieure",
+          "description": "+5 % de soins par point",
+          "max": 5,
+          "per": {
+            "healPct": 5
+          }
+        },
+        {
+          "id": "sagesse",
+          "name": "Sagesse",
+          "description": "+3 Intelligence par point",
+          "max": 5,
+          "per": {
+            "int": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "Protection",
+      "nodes": [
+        {
+          "id": "rempart",
+          "name": "Rempart",
+          "description": "+6 % d’armure par point",
+          "max": 5,
+          "per": {
+            "armorPct": 6
+          }
+        },
+        {
+          "id": "bastion",
+          "name": "Bastion",
+          "description": "+3 Endurance par point",
+          "max": 5,
+          "per": {
+            "sta": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vindicte",
+      "nodes": [
+        {
+          "id": "zele",
+          "name": "Zèle",
+          "description": "+3 % de dégâts par point",
+          "max": 5,
+          "per": {
+            "dmgPct": 3
+          }
+        },
+        {
+          "id": "jugement",
+          "name": "Jugement",
+          "description": "+2 % de critique par point",
+          "max": 5,
+          "per": {
+            "critPct": 2
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "id": "volcan",
+  "name": "Terres de Braise",
+  "description": "Une terre de feu dominée par un volcan.",
+  "level": [
+    16,
+    22
+  ],
+  "rect": {
+    "x": 4000,
+    "y": 0,
+    "w": 2000,
+    "h": 1600
+  },
+  "safe": false,
+  "theme": {
+    "ground": "#3b2a26",
+    "ground2": "#4a3029",
+    "deco": "lava",
+    "density": 0.7
+  },
+  "spawns": [
+    {
+      "mob": "salamandre",
+      "count": 10
+    },
+    {
+      "mob": "diablotin",
+      "count": 8
+    },
+    {
+      "mob": "golem_lave",
+      "count": 6
+    },
+    {
+      "mob": "drake",
+      "count": 6
+    }
+  ],
+  "nodes": [
+    {
+      "item": "braise",
+      "count": 8
+    }
+  ]
+}

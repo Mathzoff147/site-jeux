@@ -1,0 +1,475 @@
+[
+  {
+    "id": "head_1",
+    "name": "Casque usé",
+    "type": "armor",
+    "slot": "head",
+    "rarity": "common",
+    "level": 1,
+    "stats": {
+      "armor": 3,
+      "sta": 1,
+      "spi": 0
+    },
+    "price": 11
+  },
+  {
+    "id": "chest_1",
+    "name": "Plastron usé",
+    "type": "armor",
+    "slot": "chest",
+    "rarity": "common",
+    "level": 1,
+    "stats": {
+      "armor": 5,
+      "sta": 1,
+      "spi": 0
+    },
+    "price": 11
+  },
+  {
+    "id": "legs_1",
+    "name": "Jambières usées",
+    "type": "armor",
+    "slot": "legs",
+    "rarity": "common",
+    "level": 1,
+    "stats": {
+      "armor": 4,
+      "sta": 1,
+      "spi": 0
+    },
+    "price": 11
+  },
+  {
+    "id": "feet_1",
+    "name": "Bottes usées",
+    "type": "armor",
+    "slot": "feet",
+    "rarity": "common",
+    "level": 1,
+    "stats": {
+      "armor": 2,
+      "sta": 1,
+      "spi": 0
+    },
+    "price": 11
+  },
+  {
+    "id": "hands_1",
+    "name": "Gants usés",
+    "type": "armor",
+    "slot": "hands",
+    "rarity": "common",
+    "level": 1,
+    "stats": {
+      "armor": 2,
+      "sta": 1,
+      "spi": 0
+    },
+    "price": 11
+  },
+  {
+    "id": "head_5",
+    "name": "Casque de Fer",
+    "type": "armor",
+    "slot": "head",
+    "rarity": "uncommon",
+    "level": 5,
+    "stats": {
+      "armor": 8,
+      "sta": 1,
+      "spi": 0
+    },
+    "price": 83
+  },
+  {
+    "id": "chest_5",
+    "name": "Plastron de Fer",
+    "type": "armor",
+    "slot": "chest",
+    "rarity": "uncommon",
+    "level": 5,
+    "stats": {
+      "armor": 14,
+      "sta": 1,
+      "spi": 0
+    },
+    "price": 83
+  },
+  {
+    "id": "legs_5",
+    "name": "Jambières de Fer",
+    "type": "armor",
+    "slot": "legs",
+    "rarity": "uncommon",
+    "level": 5,
+    "stats": {
+      "armor": 10,
+      "sta": 1,
+      "spi": 0
+    },
+    "price": 83
+  },
+  {
+    "id": "feet_5",
+    "name": "Bottes de Fer",
+    "type": "armor",
+    "slot": "feet",
+    "rarity": "uncommon",
+    "level": 5,
+    "stats": {
+      "armor": 6,
+      "sta": 1,
+      "spi": 0
+    },
+    "price": 83
+  },
+  {
+    "id": "hands_5",
+    "name": "Gants de Fer",
+    "type": "armor",
+    "slot": "hands",
+    "rarity": "uncommon",
+    "level": 5,
+    "stats": {
+      "armor": 6,
+      "sta": 1,
+      "spi": 0
+    },
+    "price": 83
+  },
+  {
+    "id": "head_10",
+    "name": "Casque d’Acier",
+    "type": "armor",
+    "slot": "head",
+    "rarity": "uncommon",
+    "level": 10,
+    "stats": {
+      "armor": 14,
+      "sta": 3,
+      "spi": 1
+    },
+    "price": 308
+  },
+  {
+    "id": "chest_10",
+    "name": "Plastron d’Acier",
+    "type": "armor",
+    "slot": "chest",
+    "rarity": "uncommon",
+    "level": 10,
+    "stats": {
+      "armor": 25,
+      "sta": 3,
+      "spi": 1
+    },
+    "price": 308
+  },
+  {
+    "id": "legs_10",
+    "name": "Jambières d’Acier",
+    "type": "armor",
+    "slot": "legs",
+    "rarity": "uncommon",
+    "level": 10,
+    "stats": {
+      "armor": 19,
+      "sta": 3,
+      "spi": 1
+    },
+    "price": 308
+  },
+  {
+    "id": "feet_10",
+    "name": "Bottes d’Acier",
+    "type": "armor",
+    "slot": "feet",
+    "rarity": "uncommon",
+    "level": 10,
+    "stats": {
+      "armor": 10,
+      "sta": 3,
+      "spi": 1
+    },
+    "price": 308
+  },
+  {
+    "id": "hands_10",
+    "name": "Gants d’Acier",
+    "type": "armor",
+    "slot": "hands",
+    "rarity": "uncommon",
+    "level": 10,
+    "stats": {
+      "armor": 10,
+      "sta": 3,
+      "spi": 1
+    },
+    "price": 308
+  },
+  {
+    "id": "head_15",
+    "name": "Casque Runique",
+    "type": "armor",
+    "slot": "head",
+    "rarity": "rare",
+    "level": 15,
+    "stats": {
+      "armor": 20,
+      "sta": 5,
+      "spi": 2
+    },
+    "price": 683
+  },
+  {
+    "id": "chest_15",
+    "name": "Plastron Runique",
+    "type": "armor",
+    "slot": "chest",
+    "rarity": "rare",
+    "level": 15,
+    "stats": {
+      "armor": 36,
+      "sta": 5,
+      "spi": 2
+    },
+    "price": 683
+  },
+  {
+    "id": "legs_15",
+    "name": "Jambières runiques",
+    "type": "armor",
+    "slot": "legs",
+    "rarity": "rare",
+    "level": 15,
+    "stats": {
+      "armor": 27,
+      "sta": 5,
+      "spi": 2
+    },
+    "price": 683
+  },
+  {
+    "id": "feet_15",
+    "name": "Bottes runiques",
+    "type": "armor",
+    "slot": "feet",
+    "rarity": "rare",
+    "level": 15,
+    "stats": {
+      "armor": 15,
+      "sta": 5,
+      "spi": 2
+    },
+    "price": 683
+  },
+  {
+    "id": "hands_15",
+    "name": "Gants runiques",
+    "type": "armor",
+    "slot": "hands",
+    "rarity": "rare",
+    "level": 15,
+    "stats": {
+      "armor": 15,
+      "sta": 5,
+      "spi": 2
+    },
+    "price": 683
+  },
+  {
+    "id": "head_20",
+    "name": "Casque de Mithril",
+    "type": "armor",
+    "slot": "head",
+    "rarity": "epic",
+    "level": 20,
+    "stats": {
+      "armor": 27,
+      "sta": 6,
+      "spi": 3
+    },
+    "price": 1208
+  },
+  {
+    "id": "chest_20",
+    "name": "Plastron de Mithril",
+    "type": "armor",
+    "slot": "chest",
+    "rarity": "epic",
+    "level": 20,
+    "stats": {
+      "armor": 47,
+      "sta": 6,
+      "spi": 3
+    },
+    "price": 1208
+  },
+  {
+    "id": "legs_20",
+    "name": "Jambières de Mithril",
+    "type": "armor",
+    "slot": "legs",
+    "rarity": "epic",
+    "level": 20,
+    "stats": {
+      "armor": 36,
+      "sta": 6,
+      "spi": 3
+    },
+    "price": 1208
+  },
+  {
+    "id": "feet_20",
+    "name": "Bottes de Mithril",
+    "type": "armor",
+    "slot": "feet",
+    "rarity": "epic",
+    "level": 20,
+    "stats": {
+      "armor": 19,
+      "sta": 6,
+      "spi": 3
+    },
+    "price": 1208
+  },
+  {
+    "id": "hands_20",
+    "name": "Gants de Mithril",
+    "type": "armor",
+    "slot": "hands",
+    "rarity": "epic",
+    "level": 20,
+    "stats": {
+      "armor": 19,
+      "sta": 6,
+      "spi": 3
+    },
+    "price": 1208
+  },
+  {
+    "id": "head_25",
+    "name": "Casque Draconique",
+    "type": "armor",
+    "slot": "head",
+    "rarity": "epic",
+    "level": 25,
+    "stats": {
+      "armor": 33,
+      "sta": 8,
+      "spi": 4
+    },
+    "price": 1883
+  },
+  {
+    "id": "chest_25",
+    "name": "Plastron Draconique",
+    "type": "armor",
+    "slot": "chest",
+    "rarity": "epic",
+    "level": 25,
+    "stats": {
+      "armor": 59,
+      "sta": 8,
+      "spi": 4
+    },
+    "price": 1883
+  },
+  {
+    "id": "legs_25",
+    "name": "Jambières Draconique",
+    "type": "armor",
+    "slot": "legs",
+    "rarity": "epic",
+    "level": 25,
+    "stats": {
+      "armor": 44,
+      "sta": 8,
+      "spi": 4
+    },
+    "price": 1883
+  },
+  {
+    "id": "feet_25",
+    "name": "Bottes Draconique",
+    "type": "armor",
+    "slot": "feet",
+    "rarity": "epic",
+    "level": 25,
+    "stats": {
+      "armor": 24,
+      "sta": 8,
+      "spi": 4
+    },
+    "price": 1883
+  },
+  {
+    "id": "hands_25",
+    "name": "Gants Draconique",
+    "type": "armor",
+    "slot": "hands",
+    "rarity": "epic",
+    "level": 25,
+    "stats": {
+      "armor": 24,
+      "sta": 8,
+      "spi": 4
+    },
+    "price": 1883
+  },
+  {
+    "id": "anneau_du_loup",
+    "name": "Anneau du loup",
+    "type": "armor",
+    "slot": "ring",
+    "rarity": "rare",
+    "level": 6,
+    "stats": {
+      "agi": 4,
+      "str": 4
+    },
+    "price": 360
+  },
+  {
+    "id": "amulette_des_sables",
+    "name": "Amulette des sables",
+    "type": "armor",
+    "slot": "neck",
+    "rarity": "rare",
+    "level": 12,
+    "stats": {
+      "int": 7,
+      "spi": 5
+    },
+    "price": 720
+  },
+  {
+    "id": "anneau_de_givre",
+    "name": "Anneau de givre",
+    "type": "armor",
+    "slot": "ring",
+    "rarity": "epic",
+    "level": 18,
+    "stats": {
+      "sta": 10,
+      "armor": 20
+    },
+    "price": 1080
+  },
+  {
+    "id": "amulette_de_braise",
+    "name": "Amulette de braise",
+    "type": "armor",
+    "slot": "neck",
+    "rarity": "epic",
+    "level": 24,
+    "stats": {
+      "str": 10,
+      "agi": 10,
+      "int": 10
+    },
+    "price": 1440
+  }
+]

@@ -1,0 +1,122 @@
+{
+  "id": "voleur",
+  "name": "Voleur",
+  "role": "dps",
+  "resource": "energy",
+  "primary": "agi",
+  "attack": "melee",
+  "weaponType": "dagues",
+  "color": "#52525b",
+  "description": "Assassin agile, poisons et coups critiques.",
+  "base": {
+    "str": 7,
+    "agi": 14,
+    "int": 3,
+    "sta": 10,
+    "spi": 5
+  },
+  "growth": {
+    "str": 0.9,
+    "agi": 2.7,
+    "int": 0.3,
+    "sta": 1.7,
+    "spi": 0.5
+  },
+  "skills": [
+    {
+      "skill": "attaque_pernicieuse",
+      "level": 1
+    },
+    {
+      "skill": "coup_de_pied",
+      "level": 2
+    },
+    {
+      "skill": "poison_mortel",
+      "level": 4
+    },
+    {
+      "skill": "evasion",
+      "level": 6
+    },
+    {
+      "skill": "eventail",
+      "level": 10
+    },
+    {
+      "skill": "embuscade",
+      "level": 14
+    }
+  ],
+  "talents": [
+    {
+      "name": "Assassinat",
+      "nodes": [
+        {
+          "id": "poisons",
+          "name": "Poisons virulents",
+          "description": "+3 % de dégâts par point",
+          "max": 5,
+          "per": {
+            "dmgPct": 3
+          }
+        },
+        {
+          "id": "coup_fatal",
+          "name": "Coup fatal",
+          "description": "+2 % de critique par point",
+          "max": 5,
+          "per": {
+            "critPct": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "Combat",
+      "nodes": [
+        {
+          "id": "ambidextrie",
+          "name": "Ambidextrie",
+          "description": "+3 Agilité par point",
+          "max": 5,
+          "per": {
+            "agi": 3
+          }
+        },
+        {
+          "id": "robuste",
+          "name": "Robuste",
+          "description": "+3 Endurance par point",
+          "max": 5,
+          "per": {
+            "sta": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "Finesse",
+      "nodes": [
+        {
+          "id": "ombre",
+          "name": "Ombre",
+          "description": "+3 % d’esquive par point",
+          "max": 5,
+          "per": {
+            "dodgePct": 3
+          }
+        },
+        {
+          "id": "rapidite",
+          "name": "Rapidité",
+          "description": "+3 % de vitesse par point",
+          "max": 3,
+          "per": {
+            "speedPct": 3
+          }
+        }
+      ]
+    }
+  ]
+}

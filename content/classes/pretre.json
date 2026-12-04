@@ -1,0 +1,122 @@
+{
+  "id": "pretre",
+  "name": "Prêtre",
+  "role": "healer",
+  "resource": "mana",
+  "primary": "int",
+  "attack": "ranged",
+  "weaponType": "baton",
+  "color": "#e5e7eb",
+  "description": "Soigneur dévoué, garde le groupe en vie.",
+  "base": {
+    "str": 3,
+    "agi": 4,
+    "int": 13,
+    "sta": 9,
+    "spi": 13
+  },
+  "growth": {
+    "str": 0.3,
+    "agi": 0.4,
+    "int": 2.5,
+    "sta": 1.5,
+    "spi": 2
+  },
+  "skills": [
+    {
+      "skill": "soin",
+      "level": 1
+    },
+    {
+      "skill": "chatiment",
+      "level": 2
+    },
+    {
+      "skill": "renovation",
+      "level": 4
+    },
+    {
+      "skill": "mot_de_pouvoir",
+      "level": 6
+    },
+    {
+      "skill": "cercle_de_soins",
+      "level": 10
+    },
+    {
+      "skill": "mot_de_l_ombre",
+      "level": 14
+    }
+  ],
+  "talents": [
+    {
+      "name": "Sacré",
+      "nodes": [
+        {
+          "id": "soins_ameliores",
+          "name": "Soins améliorés",
+          "description": "+5 % de soins par point",
+          "max": 5,
+          "per": {
+            "healPct": 5
+          }
+        },
+        {
+          "id": "esprit_divin",
+          "name": "Esprit divin",
+          "description": "+3 Esprit par point",
+          "max": 5,
+          "per": {
+            "spi": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "Discipline",
+      "nodes": [
+        {
+          "id": "volonte",
+          "name": "Volonté de fer",
+          "description": "+3 Endurance par point",
+          "max": 5,
+          "per": {
+            "sta": 3
+          }
+        },
+        {
+          "id": "focalisation",
+          "name": "Focalisation",
+          "description": "+3 Intelligence par point",
+          "max": 5,
+          "per": {
+            "int": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ombre",
+      "nodes": [
+        {
+          "id": "tenebres",
+          "name": "Ténèbres",
+          "description": "+3 % de dégâts par point",
+          "max": 5,
+          "per": {
+            "dmgPct": 3
+          }
+        },
+        {
+          "id": "regeneration",
+          "name": "Régénération",
+          "description": "+15 % de régénération par point",
+          "max": 4,
+          "per": {
+            "regenPct": 15
+          }
+        }
+      ]
+    }
+  ]
+}

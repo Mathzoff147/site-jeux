@@ -1,0 +1,122 @@
+{
+  "id": "mage",
+  "name": "Mage",
+  "role": "dps",
+  "resource": "mana",
+  "primary": "int",
+  "attack": "ranged",
+  "weaponType": "baton",
+  "color": "#2563eb",
+  "description": "Maître des éléments, inflige d’énormes dégâts à distance.",
+  "base": {
+    "str": 3,
+    "agi": 5,
+    "int": 14,
+    "sta": 8,
+    "spi": 10
+  },
+  "growth": {
+    "str": 0.3,
+    "agi": 0.6,
+    "int": 2.8,
+    "sta": 1.4,
+    "spi": 1.6
+  },
+  "skills": [
+    {
+      "skill": "eclair_de_feu",
+      "level": 1
+    },
+    {
+      "skill": "nova_de_givre",
+      "level": 2
+    },
+    {
+      "skill": "trait_arcanique",
+      "level": 4
+    },
+    {
+      "skill": "bouclier_de_mana",
+      "level": 6
+    },
+    {
+      "skill": "pluie_de_feu",
+      "level": 10
+    },
+    {
+      "skill": "metamorphose",
+      "level": 14
+    }
+  ],
+  "talents": [
+    {
+      "name": "Feu",
+      "nodes": [
+        {
+          "id": "flammes",
+          "name": "Flammes ardentes",
+          "description": "+3 % de dégâts par point",
+          "max": 5,
+          "per": {
+            "dmgPct": 3
+          }
+        },
+        {
+          "id": "combustion",
+          "name": "Combustion",
+          "description": "+2 % de critique par point",
+          "max": 5,
+          "per": {
+            "critPct": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "Givre",
+      "nodes": [
+        {
+          "id": "glace",
+          "name": "Cœur de glace",
+          "description": "+3 Endurance par point",
+          "max": 5,
+          "per": {
+            "sta": 3
+          }
+        },
+        {
+          "id": "armure_givre",
+          "name": "Armure de givre",
+          "description": "+8 % d’armure par point",
+          "max": 3,
+          "per": {
+            "armorPct": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "Arcanes",
+      "nodes": [
+        {
+          "id": "intellect",
+          "name": "Intellect arcanique",
+          "description": "+3 Intelligence par point",
+          "max": 5,
+          "per": {
+            "int": 3
+          }
+        },
+        {
+          "id": "meditation",
+          "name": "Méditation",
+          "description": "+15 % de régénération par point",
+          "max": 4,
+          "per": {
+            "regenPct": 15
+          }
+        }
+      ]
+    }
+  ]
+}

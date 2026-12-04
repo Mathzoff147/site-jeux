@@ -1,0 +1,102 @@
+{
+  "id": "reine_liche",
+  "name": "La Reine Liche",
+  "level": 26,
+  "hp": 16000,
+  "dmg": 60,
+  "armor": 60,
+  "shape": "lich",
+  "color": "#a5b4fc",
+  "size": 46,
+  "speed": 70,
+  "attackRange": 280,
+  "attackCooldown": 1.8,
+  "school": "magic",
+  "xp": 10000,
+  "gold": [
+    1000,
+    1600
+  ],
+  "phases": [
+    {
+      "at": 1.0,
+      "attacks": [
+        "liche_givre",
+        "liche_ames"
+      ]
+    },
+    {
+      "at": 0.7,
+      "say": "Mes chevaliers, protégez votre reine !",
+      "attacks": [
+        "liche_givre",
+        "liche_ames",
+        "liche_chevaliers"
+      ]
+    },
+    {
+      "at": 0.35,
+      "speedMul": 1.2,
+      "say": "Vos âmes m’appartiennent !",
+      "attacks": [
+        "liche_nova",
+        "liche_givre",
+        "liche_ames"
+      ]
+    }
+  ],
+  "attacks": {
+    "liche_givre": {
+      "type": "circle",
+      "name": "Tombe de givre",
+      "radius": 100,
+      "telegraph": 1.4,
+      "dmg": 100,
+      "cooldown": 5,
+      "onTarget": true
+    },
+    "liche_ames": {
+      "type": "line",
+      "name": "Flot d’âmes",
+      "width": 80,
+      "length": 650,
+      "telegraph": 1.1,
+      "dmg": 120,
+      "cooldown": 7
+    },
+    "liche_chevaliers": {
+      "type": "summon",
+      "name": "Chevaliers maudits",
+      "mob": "chevalier_maudit",
+      "count": 2,
+      "cooldown": 30
+    },
+    "liche_nova": {
+      "type": "nova",
+      "name": "Hiver éternel",
+      "radius": 420,
+      "safeRadius": 120,
+      "telegraph": 2.2,
+      "dmg": 240,
+      "cooldown": 14
+    }
+  },
+  "loot": [
+    {
+      "item": "couronne_de_la_liche",
+      "chance": 0.3
+    },
+    {
+      "item": "baton_de_la_liche",
+      "chance": 0.3
+    },
+    {
+      "item": "arc_de_la_liche",
+      "chance": 0.3
+    },
+    {
+      "item": "potion_soin_3",
+      "chance": 1
+    }
+  ]
+}

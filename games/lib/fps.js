@@ -563,6 +563,8 @@ module.exports.AGENTS = AGENTS;
 
 // ---------------- Bonus d'administration (Arène, Tactical : en partie uniquement) ----------------
 const FPS_ADMIN = {
+  takeFields: [{ k: 'money', label: '💵 Crédits', type: 'num' }, { k: 'weapons', label: '🔫 Ne garder que le pistolet', type: 'bool' }, { k: 'hp', label: '❤️ Points de vie retirés', type: 'num' }],
+  take(p, v) { const out = [], m = Math.max(0, +v.money || 0), hp = Math.max(0, +v.hp || 0); if (m) { p.money = Math.max(0, (p.money || 0) - m); out.push(`−${m} crédits`); } if (v.weapons) { p.owned = ['pistol']; p.weapon = 'pistol'; out.push('armes retirées'); } if (hp) { p.hp = Math.max(1, p.hp - hp); out.push(`−${hp} PV`); } return out; },
   fields: [{ k: 'money', label: '💵 Crédits (mode économie)', type: 'num' }, { k: 'weapons', label: '🔫 Toutes les armes achetées (mode économie)', type: 'bool' }, { k: 'heal', label: '❤️ Soin complet + gilet', type: 'bool' }, { k: 'ammo', label: '🔄 Munitions pleines', type: 'bool' }],
   live: (s, id) => s.players?.find(p => p.id === id) || null,
   apply(p, v) {

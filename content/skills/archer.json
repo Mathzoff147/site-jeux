@@ -1,0 +1,117 @@
+[
+  {
+    "id": "tir_vise",
+    "name": "Tir visé",
+    "icon": "🎯",
+    "cost": 20,
+    "cooldown": 0,
+    "range": 420,
+    "target": "enemy",
+    "kind": "damage",
+    "school": "physical",
+    "base": 10,
+    "ratio": 1.1,
+    "description": "Un tir précis.",
+    "projectile": true,
+    "weapon": true
+  },
+  {
+    "id": "fleche_empoisonnee",
+    "name": "Flèche empoisonnée",
+    "icon": "🧪",
+    "cost": 25,
+    "cooldown": 6,
+    "range": 420,
+    "target": "enemy",
+    "kind": "damage",
+    "school": "physical",
+    "base": 4,
+    "ratio": 0.4,
+    "description": "Empoisonne la cible.",
+    "projectile": true,
+    "effects": [
+      {
+        "type": "dot",
+        "value": 4,
+        "scale": 0.25,
+        "dur": 10
+      }
+    ]
+  },
+  {
+    "id": "tir_multiple",
+    "name": "Tir multiple",
+    "icon": "🏹",
+    "cost": 35,
+    "cooldown": 8,
+    "range": 0,
+    "target": "area",
+    "kind": "damage",
+    "school": "physical",
+    "base": 12,
+    "ratio": 0.9,
+    "description": "Une volée de flèches autour de vous.",
+    "radius": 200,
+    "weapon": true
+  },
+  {
+    "id": "piege_givrant",
+    "name": "Piège givrant",
+    "icon": "🪤",
+    "cost": 20,
+    "cooldown": 18,
+    "range": 0,
+    "target": "area",
+    "kind": "damage",
+    "school": "physical",
+    "base": 2,
+    "ratio": 0,
+    "description": "Immobilise les ennemis proches.",
+    "radius": 120,
+    "effects": [
+      {
+        "type": "stun",
+        "dur": 3
+      }
+    ]
+  },
+  {
+    "id": "instinct",
+    "name": "Instinct du chasseur",
+    "icon": "🦅",
+    "cost": 0,
+    "cooldown": 30,
+    "range": 0,
+    "target": "self",
+    "kind": "buff",
+    "school": "physical",
+    "base": 0,
+    "ratio": 0,
+    "description": "+25 % de critique pendant 12 s.",
+    "effects": [
+      {
+        "type": "buff",
+        "stat": "critPct",
+        "value": 25,
+        "dur": 12
+      }
+    ],
+    "gain": 40
+  },
+  {
+    "id": "tir_mortel",
+    "name": "Tir mortel",
+    "icon": "💀",
+    "cost": 50,
+    "cooldown": 12,
+    "range": 450,
+    "target": "enemy",
+    "kind": "damage",
+    "school": "physical",
+    "base": 40,
+    "ratio": 2.2,
+    "description": "Un tir dévastateur.",
+    "projectile": true,
+    "weapon": true
+  }
+]

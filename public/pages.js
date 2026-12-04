@@ -9,6 +9,7 @@ const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 export const ART = gameArt;
 const NEW = [
   ['tcg', '2026-12-01', 'Nouveau ! Jeu de cartes à collectionner : 66 cartes, 4 factions, boosters, artisanat, decks et duels. Collection sauvegardée.'],
+  ['mmo', '2026-12-04', 'Nouveau ! MMORPG en ligne : 5 races, 6 classes, 9 zones, 4 donjons avec boss, quêtes, guildes et échanges.'],
   ['mine', '2026-12-01', 'Nouveau ! Jeu idle : puits, ascenseur, entrepôt, managers, 5 mines et prestige. Vos gains continuent hors ligne.'],
   ['loupgarou', '2026-11-30', 'Nouveau ! Le village s’endort… 9 rôles, narrateur vocal, chats de la meute et des morts, bots.'],
   ['quest', '2026-11-30', 'Héros sauvegardé dans votre compte, butin à raretés, talents, Donjon des Ombres, invasions, cheval et téléporteurs.'],

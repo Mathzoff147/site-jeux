@@ -1,0 +1,182 @@
+[
+  {
+    "id": "peau_de_loup",
+    "name": "Peau de loup",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 3,
+    "stack": 50
+  },
+  {
+    "id": "croc_de_sanglier",
+    "name": "Croc de sanglier",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 3,
+    "stack": 50
+  },
+  {
+    "id": "insigne_bandit",
+    "name": "Insigne de bandit",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 3,
+    "stack": 50
+  },
+  {
+    "id": "soie_araignee",
+    "name": "Soie d’araignée",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 3,
+    "stack": 50
+  },
+  {
+    "id": "fleur_lune",
+    "name": "Fleur de lune",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 3,
+    "stack": 50
+  },
+  {
+    "id": "perle_marine",
+    "name": "Perle marine",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 3,
+    "stack": 50
+  },
+  {
+    "id": "dent_requin",
+    "name": "Bandeau de pirate",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 3,
+    "stack": 50
+  },
+  {
+    "id": "dard_scorpion",
+    "name": "Dard de scorpion",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 3,
+    "stack": 50
+  },
+  {
+    "id": "bandelette",
+    "name": "Bandelette ancienne",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 3,
+    "stack": 50
+  },
+  {
+    "id": "herbe_marais",
+    "name": "Herbe des marais",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 3,
+    "stack": 50
+  },
+  {
+    "id": "oeil_hydre",
+    "name": "Œil d’hydre",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 3,
+    "stack": 50
+  },
+  {
+    "id": "fourrure_yeti",
+    "name": "Fourrure de yéti",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 3,
+    "stack": 50
+  },
+  {
+    "id": "cristal_givre",
+    "name": "Cristal de givre",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 3,
+    "stack": 50
+  },
+  {
+    "id": "ecaille_drake",
+    "name": "Écaille de drake",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 3,
+    "stack": 50
+  },
+  {
+    "id": "braise",
+    "name": "Braise éternelle",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 3,
+    "stack": 50
+  },
+  {
+    "id": "os_maudit",
+    "name": "Os maudit",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 3,
+    "stack": 50
+  },
+  {
+    "id": "essence_spectrale",
+    "name": "Essence spectrale",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 3,
+    "stack": 50
+  },
+  {
+    "id": "minerai_fer",
+    "name": "Minerai de fer",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 3,
+    "stack": 50
+  },
+  {
+    "id": "lettre_scellee",
+    "name": "Lettre scellée",
+    "type": "quest",
+    "rarity": "common",
+    "level": 1,
+    "price": 3,
+    "stack": 50
+  },
+  {
+    "id": "colis",
+    "name": "Colis de la marchande",
+    "type": "quest",
+    "rarity": "common",
+    "level": 1,
+    "price": 3,
+    "stack": 50
+  }
+]

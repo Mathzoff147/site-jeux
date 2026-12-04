@@ -1,0 +1,119 @@
+[
+  {
+    "id": "eclair_de_feu",
+    "name": "Boule de feu",
+    "icon": "🔥",
+    "cost": 12,
+    "cooldown": 0,
+    "range": 380,
+    "target": "enemy",
+    "kind": "damage",
+    "school": "magic",
+    "base": 14,
+    "ratio": 1.1,
+    "description": "Lance une boule de feu.",
+    "projectile": true
+  },
+  {
+    "id": "nova_de_givre",
+    "name": "Nova de givre",
+    "icon": "❄️",
+    "cost": 20,
+    "cooldown": 12,
+    "range": 0,
+    "target": "area",
+    "kind": "damage",
+    "school": "magic",
+    "base": 10,
+    "ratio": 0.6,
+    "description": "Gèle et ralentit les ennemis autour de vous.",
+    "radius": 140,
+    "effects": [
+      {
+        "type": "slow",
+        "value": 50,
+        "dur": 4
+      }
+    ]
+  },
+  {
+    "id": "trait_arcanique",
+    "name": "Projectiles arcaniques",
+    "icon": "✨",
+    "cost": 18,
+    "cooldown": 5,
+    "range": 380,
+    "target": "enemy",
+    "kind": "damage",
+    "school": "magic",
+    "base": 22,
+    "ratio": 1.4,
+    "description": "Une rafale de projectiles arcaniques.",
+    "projectile": true
+  },
+  {
+    "id": "bouclier_de_mana",
+    "name": "Barrière de glace",
+    "icon": "🧊",
+    "cost": 25,
+    "cooldown": 25,
+    "range": 0,
+    "target": "self",
+    "kind": "buff",
+    "school": "magic",
+    "base": 0,
+    "ratio": 0,
+    "description": "Une barrière absorbe les dégâts.",
+    "effects": [
+      {
+        "type": "shield",
+        "value": 80,
+        "scale": 8,
+        "dur": 12
+      }
+    ]
+  },
+  {
+    "id": "pluie_de_feu",
+    "name": "Pluie de feu",
+    "icon": "☄️",
+    "cost": 40,
+    "cooldown": 15,
+    "range": 380,
+    "target": "point",
+    "kind": "damage",
+    "school": "magic",
+    "base": 26,
+    "ratio": 1.2,
+    "description": "Embrase une zone et brûle les ennemis.",
+    "radius": 120,
+    "effects": [
+      {
+        "type": "dot",
+        "value": 6,
+        "scale": 0.3,
+        "dur": 6
+      }
+    ]
+  },
+  {
+    "id": "metamorphose",
+    "name": "Métamorphose",
+    "icon": "🐑",
+    "cost": 20,
+    "cooldown": 20,
+    "range": 350,
+    "target": "enemy",
+    "kind": "damage",
+    "school": "magic",
+    "base": 0,
+    "ratio": 0,
+    "description": "Transforme la cible en mouton (étourdie 4 s).",
+    "effects": [
+      {
+        "type": "stun",
+        "dur": 4
+      }
+    ]
+  }
+]

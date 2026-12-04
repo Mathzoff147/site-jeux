@@ -402,3 +402,6 @@ module.exports.admin = {
     return out;
   },
 };
+
+module.exports.admin.takeFields = [{ k: 'weapons', label: '🔫 Retirer les armes', type: 'bool' }, { k: 'hp', label: '❤️ Points de vie retirés', type: 'num' }];
+module.exports.admin.take = function (p, v) { const out = []; if (v.weapons) { p.slots = [null, null]; out.push('armes retirées'); } const x = Math.max(0, +v.hp || 0); if (x) { p.hp = Math.max(1, p.hp - x); out.push(`−${x} PV`); } return out; };

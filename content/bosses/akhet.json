@@ -1,0 +1,102 @@
+{
+  "id": "akhet",
+  "name": "Pharaon Akhet",
+  "level": 15,
+  "hp": 5200,
+  "dmg": 30,
+  "armor": 40,
+  "shape": "pharaoh",
+  "color": "#facc15",
+  "size": 42,
+  "speed": 80,
+  "attackRange": 260,
+  "attackCooldown": 2.0,
+  "school": "magic",
+  "xp": 2600,
+  "gold": [
+    250,
+    400
+  ],
+  "phases": [
+    {
+      "at": 1.0,
+      "attacks": [
+        "akhet_rayon",
+        "akhet_sables"
+      ]
+    },
+    {
+      "at": 0.6,
+      "say": "Levez-vous, mes serviteurs !",
+      "attacks": [
+        "akhet_rayon",
+        "akhet_sables",
+        "akhet_momies"
+      ]
+    },
+    {
+      "at": 0.3,
+      "speedMul": 1.2,
+      "say": "Le soleil vous consumera !",
+      "attacks": [
+        "akhet_rayon",
+        "akhet_nova",
+        "akhet_momies"
+      ]
+    }
+  ],
+  "attacks": {
+    "akhet_rayon": {
+      "type": "line",
+      "name": "Rayon solaire",
+      "width": 60,
+      "length": 600,
+      "telegraph": 1.1,
+      "dmg": 70,
+      "cooldown": 6
+    },
+    "akhet_sables": {
+      "type": "circle",
+      "name": "Sables mouvants",
+      "radius": 90,
+      "telegraph": 1.5,
+      "dmg": 55,
+      "cooldown": 8,
+      "onTarget": true
+    },
+    "akhet_momies": {
+      "type": "summon",
+      "name": "Serviteurs",
+      "mob": "momie",
+      "count": 2,
+      "cooldown": 25
+    },
+    "akhet_nova": {
+      "type": "nova",
+      "name": "Colère du soleil",
+      "radius": 380,
+      "safeRadius": 110,
+      "telegraph": 2.2,
+      "dmg": 120,
+      "cooldown": 14
+    }
+  },
+  "loot": [
+    {
+      "item": "sceptre_d_akhet",
+      "chance": 0.35
+    },
+    {
+      "item": "arc_du_scarabee",
+      "chance": 0.35
+    },
+    {
+      "item": "amulette_des_sables",
+      "chance": 0.5
+    },
+    {
+      "item": "potion_soin_2",
+      "chance": 1
+    }
+  ]
+}

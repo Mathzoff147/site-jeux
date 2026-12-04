@@ -1,0 +1,41 @@
+{
+  "id": "desert",
+  "name": "Dunes Ardentes",
+  "description": "Un désert brûlant où dorment des pyramides.",
+  "level": [
+    8,
+    13
+  ],
+  "rect": {
+    "x": 4000,
+    "y": 1600,
+    "w": 2000,
+    "h": 1600
+  },
+  "safe": false,
+  "theme": {
+    "ground": "#d6a85a",
+    "ground2": "#e3b86a",
+    "deco": "cactus",
+    "density": 0.5
+  },
+  "spawns": [
+    {
+      "mob": "scorpion",
+      "count": 10
+    },
+    {
+      "mob": "chacal",
+      "count": 8
+    },
+    {
+      "mob": "momie",
+      "count": 8
+    },
+    {
+      "mob": "elementaire_sable",
+      "count": 6
+    }
+  ],
+  "nodes": []
+}

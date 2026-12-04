@@ -708,3 +708,6 @@ module.exports.admin = {
   live: (s, id) => s.players?.find(p => p.id === id) || null,
   apply(p, v) { const n = Math.floor(+v.money || 0); if (!n) return []; p.money += n; if (p.bankrupt) p.bankrupt = false; return [`+${n} €`]; },
 };
+
+module.exports.admin.takeFields = [{ k: 'money', label: '💶 Argent', type: 'num' }];
+module.exports.admin.take = function (p, v) { const out = []; const n = k => Math.max(0, +v[k] || 0), sub = (o, k, l, out) => { const x = n(k); if (!x) return; const before = o[k] || 0; o[k] = Math.max(0, before - x); out.push(`−${Math.round(before - o[k])} ${l}`); }; sub(p, 'money', '€', out); return out; };

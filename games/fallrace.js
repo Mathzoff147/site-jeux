@@ -308,3 +308,6 @@ module.exports.admin = {
 };
 
 module.exports._genCourse = genCourse;
+
+module.exports.admin.takeFields = [{ k: 'crowns', label: '👑 Couronnes', type: 'num' }, { k: 'costume', label: 'Retirer le costume porté', type: 'bool' }];
+module.exports.admin.take = function (o, v) { const out = []; const n = k => Math.max(0, +v[k] || 0), sub = (o, k, l, out) => { const x = n(k); if (!x) return; const before = o[k] || 0; o[k] = Math.max(0, before - x); out.push(`−${Math.round(before - o[k])} ${l}`); }; sub(o, 'crowns', 'couronnes', out); if (v.costume) { o.costume = 'aucun'; out.push('costume retiré'); } return out; };

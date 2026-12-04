@@ -166,7 +166,7 @@ const MOODS = {
   mystic:    { bpm: 84,  root: 48, scale: [0, 2, 3, 5, 7, 8, 11], prog: [0, 5, 3, 4], lead: 'triangle', swing: 0, drums: 'pulse', dens: 0.35 },
 };
 export const GAME_MOOD = { poker: 'casino', blackjack: 'casino', cards: 'cards', empire: 'cards', arena: 'action', tactical: 'action', royale: 'action', fallrace: 'party',
-  zombie: 'tension', loupgarou: 'tension', quest: 'adventure', towers: 'adventure', chess: 'calm', mine: 'calm', impostor: 'party', draw: 'party', tcg: 'mystic' };
+  zombie: 'tension', loupgarou: 'tension', quest: 'adventure', towers: 'adventure', chess: 'calm', mine: 'calm', impostor: 'party', draw: 'party', tcg: 'mystic', mmo: 'adventure' };
 export const music = {
   on: localStorage.getItem('music') !== '0', mood: null, timer: null, out: null,
   start(mood) {

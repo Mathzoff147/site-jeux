@@ -1,0 +1,19 @@
+{
+  "id": "nain",
+  "name": "Nain",
+  "description": "Race jouable : Nain.",
+  "stats": {
+    "sta": 3,
+    "str": 2,
+    "agi": -1
+  },
+  "ability": {
+    "name": "Peau de pierre",
+    "description": "+15 % d’armure et +5 % de points de vie",
+    "mods": {
+      "armorPct": 15,
+      "hpPct": 5
+    }
+  },
+  "skin": "#d9a27a"
+}

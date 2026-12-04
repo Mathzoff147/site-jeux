@@ -1,0 +1,21 @@
+{
+  "id": "humain",
+  "name": "Humain",
+  "description": "Race jouable : Humain.",
+  "stats": {
+    "str": 1,
+    "agi": 1,
+    "int": 1,
+    "sta": 1,
+    "spi": 1
+  },
+  "ability": {
+    "name": "Esprit d’entreprise",
+    "description": "+10 % d’expérience et +10 % d’or gagnés",
+    "mods": {
+      "xpPct": 10,
+      "goldPct": 10
+    }
+  },
+  "skin": "#e2b08a"
+}

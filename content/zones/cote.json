@@ -1,0 +1,42 @@
+{
+  "id": "cote",
+  "name": "Rivage des Naufragés",
+  "description": "Des plages couvertes d’épaves.",
+  "level": [
+    6,
+    10
+  ],
+  "rect": {
+    "x": 4000,
+    "y": 3200,
+    "w": 2000,
+    "h": 1600
+  },
+  "safe": false,
+  "theme": {
+    "ground": "#d9c48b",
+    "ground2": "#e6d39b",
+    "deco": "palm",
+    "density": 0.5
+  },
+  "spawns": [
+    {
+      "mob": "crabe",
+      "count": 10
+    },
+    {
+      "mob": "pirate",
+      "count": 10
+    },
+    {
+      "mob": "noye",
+      "count": 8
+    }
+  ],
+  "nodes": [
+    {
+      "item": "perle_marine",
+      "count": 8
+    }
+  ]
+}

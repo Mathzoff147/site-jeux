@@ -1,11 +1,12 @@
 {
   "name": "salle-de-jeux-multijoueur",
   "version": "1.0.0",
-  "description": "Salle de Jeux : 17 jeux multijoueur, comptes, progression, classements, tournois",
+  "description": "Salle de Jeux : 18 jeux multijoueur dont un MMORPG, comptes, progression, classements, tournois",
   "main": "server.js",
   "scripts": {
     "start": "node boot.js",
-    "admin": "node admin.js"
+    "admin": "node admin.js",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "three": "^0.160.0",

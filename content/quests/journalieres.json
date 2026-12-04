@@ -1,0 +1,88 @@
+[
+  {
+    "id": "d_chasse",
+    "name": "Chasse quotidienne",
+    "type": "daily",
+    "level": 2,
+    "giver": "liora",
+    "turnIn": "liora",
+    "text": "Abattez des loups pour protéger les fermes.",
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "loup",
+        "count": 10
+      }
+    ],
+    "rewards": {
+      "xp": 250,
+      "gold": 40
+    }
+  },
+  {
+    "id": "d_colis",
+    "name": "Livraison express",
+    "type": "daily",
+    "level": 5,
+    "giver": "liora",
+    "turnIn": "sylve",
+    "text": "Portez ce colis à la garde forestière Sylve.",
+    "objectives": [
+      {
+        "type": "deliver",
+        "target": "colis",
+        "npc": "sylve",
+        "count": 1
+      }
+    ],
+    "rewards": {
+      "xp": 350,
+      "gold": 50
+    },
+    "onAccept": {
+      "items": [
+        "colis"
+      ]
+    }
+  },
+  {
+    "id": "d_minerai",
+    "name": "Minerai pour la forge",
+    "type": "daily",
+    "level": 12,
+    "giver": "liora",
+    "turnIn": "liora",
+    "text": "Récoltez du minerai de fer.",
+    "objectives": [
+      {
+        "type": "collect",
+        "target": "minerai_fer",
+        "count": 6
+      }
+    ],
+    "rewards": {
+      "xp": 1200,
+      "gold": 150
+    }
+  },
+  {
+    "id": "d_patrouille",
+    "name": "Patrouille des Marches",
+    "type": "daily",
+    "level": 20,
+    "giver": "liora",
+    "turnIn": "liora",
+    "text": "Repoussez les squelettes des Marches Funestes.",
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "squelette",
+        "count": 8
+      }
+    ],
+    "rewards": {
+      "xp": 4000,
+      "gold": 350
+    }
+  }
+]

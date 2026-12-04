@@ -1,0 +1,193 @@
+[
+  {
+    "id": "crapaud",
+    "name": "Crapaud géant",
+    "level": 10,
+    "hp": 210,
+    "dmg": 16,
+    "armor": 20,
+    "behavior": "passive",
+    "shape": "beast",
+    "color": "#4d7c0f",
+    "size": 20,
+    "speed": 95,
+    "attackRange": 55,
+    "attackCooldown": 2.0,
+    "school": "physical",
+    "xp": 140,
+    "gold": [
+      10,
+      30
+    ],
+    "loot": [
+      {
+        "item": "herbe_marais",
+        "chance": 0.4
+      }
+    ]
+  },
+  {
+    "id": "sangsue",
+    "name": "Sangsue des tourbières",
+    "level": 11,
+    "hp": 165,
+    "dmg": 15,
+    "armor": 10,
+    "behavior": "aggressive",
+    "shape": "slime",
+    "color": "#7f1d1d",
+    "size": 18,
+    "speed": 95,
+    "attackRange": 55,
+    "attackCooldown": 2.0,
+    "school": "physical",
+    "xp": 145,
+    "gold": [
+      11,
+      33
+    ],
+    "loot": [
+      {
+        "item": "potion_soin_2",
+        "chance": 0.15
+      }
+    ],
+    "abilities": [
+      {
+        "type": "drain",
+        "value": 0.5,
+        "chance": 1
+      }
+    ]
+  },
+  {
+    "id": "sorciere",
+    "name": "Sorcière des marais",
+    "level": 12,
+    "hp": 230,
+    "dmg": 22,
+    "armor": 15,
+    "behavior": "aggressive",
+    "shape": "humanoid",
+    "color": "#581c87",
+    "size": 18,
+    "speed": 95,
+    "attackRange": 260,
+    "attackCooldown": 2.0,
+    "school": "magic",
+    "xp": 180,
+    "gold": [
+      12,
+      36
+    ],
+    "loot": [
+      {
+        "item": "herbe_marais",
+        "chance": 0.5
+      },
+      {
+        "item": "potion_mana_2",
+        "chance": 0.2
+      },
+      {
+        "item": "epee_10",
+        "chance": 0.06
+      },
+      {
+        "item": "baton_10",
+        "chance": 0.06
+      },
+      {
+        "item": "arc_10",
+        "chance": 0.06
+      },
+      {
+        "item": "dagues_10",
+        "chance": 0.06
+      },
+      {
+        "item": "head_10",
+        "chance": 0.06
+      },
+      {
+        "item": "chest_10",
+        "chance": 0.06
+      },
+      {
+        "item": "legs_10",
+        "chance": 0.06
+      },
+      {
+        "item": "feet_10",
+        "chance": 0.06
+      },
+      {
+        "item": "hands_10",
+        "chance": 0.06
+      }
+    ]
+  },
+  {
+    "id": "hydre",
+    "name": "Jeune hydre",
+    "level": 14,
+    "hp": 430,
+    "dmg": 26,
+    "armor": 35,
+    "behavior": "aggressive",
+    "shape": "dragon",
+    "color": "#166534",
+    "size": 28,
+    "speed": 80,
+    "attackRange": 55,
+    "attackCooldown": 2.0,
+    "school": "physical",
+    "xp": 260,
+    "gold": [
+      14,
+      42
+    ],
+    "loot": [
+      {
+        "item": "oeil_hydre",
+        "chance": 0.7
+      },
+      {
+        "item": "epee_15",
+        "chance": 0.07
+      },
+      {
+        "item": "baton_15",
+        "chance": 0.07
+      },
+      {
+        "item": "arc_15",
+        "chance": 0.07
+      },
+      {
+        "item": "dagues_15",
+        "chance": 0.07
+      },
+      {
+        "item": "head_15",
+        "chance": 0.07
+      },
+      {
+        "item": "chest_15",
+        "chance": 0.07
+      },
+      {
+        "item": "legs_15",
+        "chance": 0.07
+      },
+      {
+        "item": "feet_15",
+        "chance": 0.07
+      },
+      {
+        "item": "hands_15",
+        "chance": 0.07
+      }
+    ]
+  }
+]

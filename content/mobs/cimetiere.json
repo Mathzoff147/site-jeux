@@ -1,0 +1,254 @@
+[
+  {
+    "id": "squelette",
+    "name": "Squelette guerrier",
+    "level": 20,
+    "hp": 540,
+    "dmg": 40,
+    "armor": 40,
+    "behavior": "aggressive",
+    "shape": "undead",
+    "color": "#e7e5e4",
+    "size": 18,
+    "speed": 95,
+    "attackRange": 55,
+    "attackCooldown": 2.0,
+    "school": "physical",
+    "xp": 470,
+    "gold": [
+      20,
+      60
+    ],
+    "loot": [
+      {
+        "item": "os_maudit",
+        "chance": 0.55
+      },
+      {
+        "item": "epee_25",
+        "chance": 0.04
+      },
+      {
+        "item": "baton_25",
+        "chance": 0.04
+      },
+      {
+        "item": "arc_25",
+        "chance": 0.04
+      },
+      {
+        "item": "dagues_25",
+        "chance": 0.04
+      },
+      {
+        "item": "head_25",
+        "chance": 0.04
+      },
+      {
+        "item": "chest_25",
+        "chance": 0.04
+      },
+      {
+        "item": "legs_25",
+        "chance": 0.04
+      },
+      {
+        "item": "feet_25",
+        "chance": 0.04
+      },
+      {
+        "item": "hands_25",
+        "chance": 0.04
+      }
+    ]
+  },
+  {
+    "id": "goule",
+    "name": "Goule affamée",
+    "level": 21,
+    "hp": 580,
+    "dmg": 44,
+    "armor": 30,
+    "behavior": "aggressive",
+    "shape": "undead",
+    "color": "#4d7c0f",
+    "size": 18,
+    "speed": 125,
+    "attackRange": 55,
+    "attackCooldown": 2.0,
+    "school": "physical",
+    "xp": 500,
+    "gold": [
+      21,
+      63
+    ],
+    "loot": [
+      {
+        "item": "os_maudit",
+        "chance": 0.4
+      },
+      {
+        "item": "epee_25",
+        "chance": 0.05
+      },
+      {
+        "item": "baton_25",
+        "chance": 0.05
+      },
+      {
+        "item": "arc_25",
+        "chance": 0.05
+      },
+      {
+        "item": "dagues_25",
+        "chance": 0.05
+      },
+      {
+        "item": "head_25",
+        "chance": 0.05
+      },
+      {
+        "item": "chest_25",
+        "chance": 0.05
+      },
+      {
+        "item": "legs_25",
+        "chance": 0.05
+      },
+      {
+        "item": "feet_25",
+        "chance": 0.05
+      },
+      {
+        "item": "hands_25",
+        "chance": 0.05
+      }
+    ]
+  },
+  {
+    "id": "spectre",
+    "name": "Spectre hurlant",
+    "level": 23,
+    "hp": 500,
+    "dmg": 48,
+    "armor": 10,
+    "behavior": "aggressive",
+    "shape": "ghost",
+    "color": "#c7d2fe",
+    "size": 18,
+    "speed": 95,
+    "attackRange": 230,
+    "attackCooldown": 2.0,
+    "school": "magic",
+    "xp": 560,
+    "gold": [
+      23,
+      69
+    ],
+    "loot": [
+      {
+        "item": "essence_spectrale",
+        "chance": 0.55
+      },
+      {
+        "item": "epee_25",
+        "chance": 0.05
+      },
+      {
+        "item": "baton_25",
+        "chance": 0.05
+      },
+      {
+        "item": "arc_25",
+        "chance": 0.05
+      },
+      {
+        "item": "dagues_25",
+        "chance": 0.05
+      },
+      {
+        "item": "head_25",
+        "chance": 0.05
+      },
+      {
+        "item": "chest_25",
+        "chance": 0.05
+      },
+      {
+        "item": "legs_25",
+        "chance": 0.05
+      },
+      {
+        "item": "feet_25",
+        "chance": 0.05
+      },
+      {
+        "item": "hands_25",
+        "chance": 0.05
+      }
+    ]
+  },
+  {
+    "id": "chevalier_maudit",
+    "name": "Chevalier maudit",
+    "level": 25,
+    "hp": 950,
+    "dmg": 55,
+    "armor": 90,
+    "behavior": "aggressive",
+    "shape": "humanoid",
+    "color": "#1f2937",
+    "size": 24,
+    "speed": 95,
+    "attackRange": 55,
+    "attackCooldown": 2.0,
+    "school": "physical",
+    "xp": 760,
+    "gold": [
+      25,
+      75
+    ],
+    "loot": [
+      {
+        "item": "potion_soin_3",
+        "chance": 0.2
+      },
+      {
+        "item": "epee_25",
+        "chance": 0.1
+      },
+      {
+        "item": "baton_25",
+        "chance": 0.1
+      },
+      {
+        "item": "arc_25",
+        "chance": 0.1
+      },
+      {
+        "item": "dagues_25",
+        "chance": 0.1
+      },
+      {
+        "item": "head_25",
+        "chance": 0.1
+      },
+      {
+        "item": "chest_25",
+        "chance": 0.1
+      },
+      {
+        "item": "legs_25",
+        "chance": 0.1
+      },
+      {
+        "item": "feet_25",
+        "chance": 0.1
+      },
+      {
+        "item": "hands_25",
+        "chance": 0.1
+      }
+    ]
+  }
+]

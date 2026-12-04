@@ -1,0 +1,446 @@
+[
+  {
+    "id": "epee_1",
+    "name": "Épée Rouillée",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "epee",
+    "rarity": "common",
+    "level": 1,
+    "classes": [
+      "guerrier",
+      "paladin"
+    ],
+    "stats": {
+      "dmg": 6,
+      "str": 1,
+      "sta": 0
+    },
+    "price": 14
+  },
+  {
+    "id": "epee_5",
+    "name": "Épée de Fer",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "epee",
+    "rarity": "uncommon",
+    "level": 5,
+    "classes": [
+      "guerrier",
+      "paladin"
+    ],
+    "stats": {
+      "dmg": 12,
+      "str": 3,
+      "sta": 1
+    },
+    "price": 110
+  },
+  {
+    "id": "epee_10",
+    "name": "Épée d’Acier",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "epee",
+    "rarity": "uncommon",
+    "level": 10,
+    "classes": [
+      "guerrier",
+      "paladin"
+    ],
+    "stats": {
+      "dmg": 20,
+      "str": 6,
+      "sta": 3
+    },
+    "price": 410
+  },
+  {
+    "id": "epee_15",
+    "name": "Épée Runique",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "epee",
+    "rarity": "rare",
+    "level": 15,
+    "classes": [
+      "guerrier",
+      "paladin"
+    ],
+    "stats": {
+      "dmg": 28,
+      "str": 8,
+      "sta": 4
+    },
+    "price": 910
+  },
+  {
+    "id": "epee_20",
+    "name": "Épée de Mithril",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "epee",
+    "rarity": "epic",
+    "level": 20,
+    "classes": [
+      "guerrier",
+      "paladin"
+    ],
+    "stats": {
+      "dmg": 36,
+      "str": 11,
+      "sta": 5
+    },
+    "price": 1610
+  },
+  {
+    "id": "epee_25",
+    "name": "Épée Draconique",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "epee",
+    "rarity": "epic",
+    "level": 25,
+    "classes": [
+      "guerrier",
+      "paladin"
+    ],
+    "stats": {
+      "dmg": 44,
+      "str": 13,
+      "sta": 6
+    },
+    "price": 2510
+  },
+  {
+    "id": "baton_1",
+    "name": "Bâton Rouillé",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "baton",
+    "rarity": "common",
+    "level": 1,
+    "classes": [
+      "mage",
+      "pretre"
+    ],
+    "stats": {
+      "dmg": 6,
+      "int": 1,
+      "sta": 0
+    },
+    "price": 14
+  },
+  {
+    "id": "baton_5",
+    "name": "Bâton de Fer",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "baton",
+    "rarity": "uncommon",
+    "level": 5,
+    "classes": [
+      "mage",
+      "pretre"
+    ],
+    "stats": {
+      "dmg": 12,
+      "int": 3,
+      "sta": 1
+    },
+    "price": 110
+  },
+  {
+    "id": "baton_10",
+    "name": "Bâton d’Acier",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "baton",
+    "rarity": "uncommon",
+    "level": 10,
+    "classes": [
+      "mage",
+      "pretre"
+    ],
+    "stats": {
+      "dmg": 20,
+      "int": 6,
+      "sta": 3
+    },
+    "price": 410
+  },
+  {
+    "id": "baton_15",
+    "name": "Bâton Runique",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "baton",
+    "rarity": "rare",
+    "level": 15,
+    "classes": [
+      "mage",
+      "pretre"
+    ],
+    "stats": {
+      "dmg": 28,
+      "int": 8,
+      "sta": 4
+    },
+    "price": 910
+  },
+  {
+    "id": "baton_20",
+    "name": "Bâton de Mithril",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "baton",
+    "rarity": "epic",
+    "level": 20,
+    "classes": [
+      "mage",
+      "pretre"
+    ],
+    "stats": {
+      "dmg": 36,
+      "int": 11,
+      "sta": 5
+    },
+    "price": 1610
+  },
+  {
+    "id": "baton_25",
+    "name": "Bâton Draconique",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "baton",
+    "rarity": "epic",
+    "level": 25,
+    "classes": [
+      "mage",
+      "pretre"
+    ],
+    "stats": {
+      "dmg": 44,
+      "int": 13,
+      "sta": 6
+    },
+    "price": 2510
+  },
+  {
+    "id": "arc_1",
+    "name": "Arc Rouillé",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "arc",
+    "rarity": "common",
+    "level": 1,
+    "classes": [
+      "archer"
+    ],
+    "stats": {
+      "dmg": 6,
+      "agi": 1,
+      "sta": 0
+    },
+    "price": 14
+  },
+  {
+    "id": "arc_5",
+    "name": "Arc de Fer",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "arc",
+    "rarity": "uncommon",
+    "level": 5,
+    "classes": [
+      "archer"
+    ],
+    "stats": {
+      "dmg": 12,
+      "agi": 3,
+      "sta": 1
+    },
+    "price": 110
+  },
+  {
+    "id": "arc_10",
+    "name": "Arc d’Acier",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "arc",
+    "rarity": "uncommon",
+    "level": 10,
+    "classes": [
+      "archer"
+    ],
+    "stats": {
+      "dmg": 20,
+      "agi": 6,
+      "sta": 3
+    },
+    "price": 410
+  },
+  {
+    "id": "arc_15",
+    "name": "Arc Runique",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "arc",
+    "rarity": "rare",
+    "level": 15,
+    "classes": [
+      "archer"
+    ],
+    "stats": {
+      "dmg": 28,
+      "agi": 8,
+      "sta": 4
+    },
+    "price": 910
+  },
+  {
+    "id": "arc_20",
+    "name": "Arc de Mithril",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "arc",
+    "rarity": "epic",
+    "level": 20,
+    "classes": [
+      "archer"
+    ],
+    "stats": {
+      "dmg": 36,
+      "agi": 11,
+      "sta": 5
+    },
+    "price": 1610
+  },
+  {
+    "id": "arc_25",
+    "name": "Arc Draconique",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "arc",
+    "rarity": "epic",
+    "level": 25,
+    "classes": [
+      "archer"
+    ],
+    "stats": {
+      "dmg": 44,
+      "agi": 13,
+      "sta": 6
+    },
+    "price": 2510
+  },
+  {
+    "id": "dagues_1",
+    "name": "Dagues Rouillées",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "dagues",
+    "rarity": "common",
+    "level": 1,
+    "classes": [
+      "voleur"
+    ],
+    "stats": {
+      "dmg": 6,
+      "agi": 1,
+      "sta": 0
+    },
+    "price": 14
+  },
+  {
+    "id": "dagues_5",
+    "name": "Dagues de Fer",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "dagues",
+    "rarity": "uncommon",
+    "level": 5,
+    "classes": [
+      "voleur"
+    ],
+    "stats": {
+      "dmg": 12,
+      "agi": 3,
+      "sta": 1
+    },
+    "price": 110
+  },
+  {
+    "id": "dagues_10",
+    "name": "Dagues d’Acier",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "dagues",
+    "rarity": "uncommon",
+    "level": 10,
+    "classes": [
+      "voleur"
+    ],
+    "stats": {
+      "dmg": 20,
+      "agi": 6,
+      "sta": 3
+    },
+    "price": 410
+  },
+  {
+    "id": "dagues_15",
+    "name": "Dagues Runiques",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "dagues",
+    "rarity": "rare",
+    "level": 15,
+    "classes": [
+      "voleur"
+    ],
+    "stats": {
+      "dmg": 28,
+      "agi": 8,
+      "sta": 4
+    },
+    "price": 910
+  },
+  {
+    "id": "dagues_20",
+    "name": "Dagues de Mithril",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "dagues",
+    "rarity": "epic",
+    "level": 20,
+    "classes": [
+      "voleur"
+    ],
+    "stats": {
+      "dmg": 36,
+      "agi": 11,
+      "sta": 5
+    },
+    "price": 1610
+  },
+  {
+    "id": "dagues_25",
+    "name": "Dagues Draconique",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "dagues",
+    "rarity": "epic",
+    "level": 25,
+    "classes": [
+      "voleur"
+    ],
+    "stats": {
+      "dmg": 44,
+      "agi": 13,
+      "sta": 6
+    },
+    "price": 2510
+  }
+]

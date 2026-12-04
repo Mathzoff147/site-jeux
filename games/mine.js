@@ -558,3 +558,26 @@ module.exports.admin = {
     return out;
   },
 };
+
+// Retrait d'administration : chaque champ enlève la quantité donnée (1e300 = tout)
+module.exports.admin.takeFields = [
+  { k: 'cash', label: '💰 Argent', type: 'num' }, { k: 'gems', label: '💎 Gemmes', type: 'num' }, { k: 'nug', label: '🔶 Pépites', type: 'num' },
+  { k: 'chests', label: 'Tous les coffres', type: 'bool' }, { k: 'items', label: 'Tous les objets (distorsions, parchemins, dynamites)', type: 'bool' },
+  { k: 'mine', label: '⛏️ Supprimer une mine', type: 'select', options: [['', '— aucune —'], ...MINES.map(m => [m.id, m.name])] },
+  { k: 'levels', label: '⬇️ Niveaux retirés à chaque puits', type: 'num' }, { k: 'prestige', label: 'Remettre les prestiges à 0', type: 'bool' },
+  { k: 'mgr', label: 'Renvoyer tous les managers', type: 'bool' }, { k: 'lab', label: 'Effacer le laboratoire', type: 'bool' }, { k: 'relics', label: 'Retirer toutes les reliques', type: 'bool' }, { k: 'hats', label: 'Retirer les casques', type: 'bool' },
+];
+module.exports.admin.take = function (sv, v) {
+  const out = []; const n = k => Math.max(0, +v[k] || 0), sub = (o, k, l, out) => { const x = n(k); if (!x) return; const before = o[k] || 0; o[k] = Math.max(0, before - x); out.push(`−${Math.round(before - o[k])} ${l}`); };
+  sub(sv, 'cash', '💰', out); sub(sv, 'gems', '💎', out); sub(sv, 'nug', '🔶', out);
+  if (v.chests) { sv.chests = { b: 0, s: 0, g: 0 }; out.push('coffres retirés'); }
+  if (v.items) { sv.items = {}; out.push('objets retirés'); }
+  if (v.mine && sv.mines[v.mine]) { if (Object.keys(sv.mines).length <= 1) out.push('mine gardée (c’est la seule)'); else { delete sv.mines[v.mine]; if (sv.active === v.mine) sv.active = Object.keys(sv.mines)[0]; out.push(`mine « ${MINE[v.mine].name} » supprimée`); } }
+  if (n('levels')) { for (const m of Object.values(sv.mines)) { m.shafts = m.shafts.map(l => Math.max(1, l - n('levels'))); m.elev = Math.max(1, m.elev - n('levels')); m.ware = Math.max(1, m.ware - n('levels')); } out.push(`−${n('levels')} niveaux partout`); }
+  if (v.prestige) { for (const m of Object.values(sv.mines)) m.prestige = 0; out.push('prestiges à 0'); }
+  if (v.mgr) { for (const m of Object.values(sv.mines)) { m.mgr = {}; m.boost = {}; } out.push('managers renvoyés'); }
+  if (v.lab) { sv.lab = {}; out.push('labo effacé'); }
+  if (v.relics) { sv.relics = {}; out.push('reliques retirées'); }
+  if (v.hats) { sv.hats = ['jaune']; sv.hat = 'jaune'; out.push('casques retirés'); }
+  return out;
+};

@@ -76,16 +76,22 @@ export async function adminPage(el, param, hub, alive) {
         if (isAdmin) hub.api('admin.gameGifts').then(list => {
           const sel = d.querySelector('#ggGame'), form = d.querySelector('#ggForm'); if (!sel) return;
           sel.innerHTML += list.map(g => `<option value="${g.id}">${g.icon || ''} ${esc(g.name)}${g.saved ? '' : ' (en partie uniquement)'}</option>`).join('');
+          let mode = 'give';
           sel.onchange = () => {
             const G = list.find(g => g.id === sel.value); if (!G) { form.innerHTML = ''; return; }
-            form.innerHTML = `<p class="muted" style="margin:6px 0">${G.saved ? 'Ajouté à sa sauvegarde (ou directement dans sa partie s’il joue en ce moment). Les champs marqués ⚡ ne marchent que s’il est en partie.' : `${esc(u.name)} doit être <b>en train de jouer</b> à ce jeu : le bonus s’applique à sa partie en cours.`}</p>
-              <div class="adm-form">${G.fields.map(f => f.type === 'bool' ? `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-gf="${f.k}" style="width:auto;margin:0"> ${esc(f.label)}${f.live ? ' ⚡' : ''}</label>`
+            if (mode === 'take' && !G.takeFields) mode = 'give';
+            const FIELDS = mode === 'take' ? G.takeFields : G.fields;
+            form.innerHTML = `<div class="seg" style="margin:8px 0;max-width:320px"><button class="${mode === 'give' ? 'on' : ''}" data-gm="give">🎁 Donner</button>${G.takeFields ? `<button class="${mode === 'take' ? 'on' : ''}" data-gm="take">➖ Retirer</button>` : ''}</div>
+              ${mode === 'take' ? '<p class="muted" style="margin:6px 0">Chaque nombre est retiré du compte (écrivez <b>1e300</b> pour tout retirer). Irréversible.</p>' : ''}<p class="muted" style="margin:6px 0">${G.saved ? 'Ajouté à sa sauvegarde (ou directement dans sa partie s’il joue en ce moment). Les champs marqués ⚡ ne marchent que s’il est en partie.' : `${esc(u.name)} doit être <b>en train de jouer</b> à ce jeu : le bonus s’applique à sa partie en cours.`}</p>
+              <div class="adm-form">${FIELDS.map(f => f.type === 'bool' ? `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-gf="${f.k}" style="width:auto;margin:0"> ${esc(f.label)}${f.live ? ' ⚡' : ''}</label>`
                 : f.type === 'select' ? `<label>${esc(f.label)}${f.live ? ' ⚡' : ''}<select data-gf="${f.k}">${f.options.map(([v2, l]) => `<option value="${esc(v2)}">${esc(l)}</option>`).join('')}</select></label>`
                 : `<label>${esc(f.label)}${f.live ? ' ⚡' : ''}<input data-gf="${f.k}" inputmode="decimal" placeholder="0"></label>`).join('')}
-              <button class="btn gold small" data-gg>🎁 Donner</button></div>`;
+              <button class="btn ${mode === 'take' ? 'danger' : 'gold'} small" data-gg>${mode === 'take' ? '➖ Retirer' : '🎁 Donner'}</button></div>`;
+            form.querySelectorAll('[data-gm]').forEach(b => { b.onclick = () => { mode = b.dataset.gm; sel.onchange(); }; });
             form.querySelector('[data-gg]').onclick = async () => {
               const values = {}; form.querySelectorAll('[data-gf]').forEach(i => { values[i.dataset.gf] = i.type === 'checkbox' ? i.checked : i.value; });
-              try { const r = await act('admin.gameGive', { id, game: G.id, values }); hub.toast(`🎁 ${esc(G.name)} : ${r.done.map(esc).join(', ')}${r.live ? ' (dans sa partie en cours)' : ''}${r.skipped?.length ? ` — ignoré hors partie : ${r.skipped.map(esc).join(', ')}` : ''}`, 'ok'); form.querySelectorAll('[data-gf]').forEach(i => { if (i.type === 'checkbox') i.checked = false; else if (i.tagName === 'INPUT') i.value = ''; }); } catch { }
+              if (mode === 'take' && !confirm(`Retirer cela du compte de ${u.name} dans ${G.name} ? C’est irréversible.`)) return;
+              try { const r = await act('admin.gameGive', { id, game: G.id, values, mode }); hub.toast(`${mode === "take" ? "➖" : "🎁"} ${esc(G.name)} : ${r.done.map(esc).join(', ')}${r.live ? ' (dans sa partie en cours)' : ''}${r.skipped?.length ? ` — ignoré hors partie : ${r.skipped.map(esc).join(', ')}` : ''}`, 'ok'); form.querySelectorAll('[data-gf]').forEach(i => { if (i.type === 'checkbox') i.checked = false; else if (i.tagName === 'INPUT') i.value = ''; }); } catch { }
             };
           };
         });

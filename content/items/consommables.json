@@ -1,0 +1,87 @@
+[
+  {
+    "id": "potion_soin_1",
+    "name": "Petite potion de soin",
+    "type": "consumable",
+    "rarity": "common",
+    "level": 1,
+    "use": {
+      "heal": 60
+    },
+    "price": 10,
+    "stack": 20
+  },
+  {
+    "id": "potion_soin_2",
+    "name": "Potion de soin",
+    "type": "consumable",
+    "rarity": "common",
+    "level": 10,
+    "use": {
+      "heal": 220
+    },
+    "price": 40,
+    "stack": 20
+  },
+  {
+    "id": "potion_soin_3",
+    "name": "Grande potion de soin",
+    "type": "consumable",
+    "rarity": "uncommon",
+    "level": 20,
+    "use": {
+      "heal": 600
+    },
+    "price": 120,
+    "stack": 20
+  },
+  {
+    "id": "potion_mana_1",
+    "name": "Petite potion de mana",
+    "type": "consumable",
+    "rarity": "common",
+    "level": 1,
+    "use": {
+      "mana": 50
+    },
+    "price": 10,
+    "stack": 20
+  },
+  {
+    "id": "potion_mana_2",
+    "name": "Potion de mana",
+    "type": "consumable",
+    "rarity": "common",
+    "level": 10,
+    "use": {
+      "mana": 180
+    },
+    "price": 40,
+    "stack": 20
+  },
+  {
+    "id": "potion_mana_3",
+    "name": "Grande potion de mana",
+    "type": "consumable",
+    "rarity": "uncommon",
+    "level": 20,
+    "use": {
+      "mana": 450
+    },
+    "price": 120,
+    "stack": 20
+  },
+  {
+    "id": "pain",
+    "name": "Pain de campagne",
+    "type": "consumable",
+    "rarity": "common",
+    "level": 1,
+    "use": {
+      "heal": 30,
+      "mana": 30
+    },
+    "price": 4,
+    "stack": 20
+  }
+]

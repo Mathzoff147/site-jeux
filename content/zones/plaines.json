@@ -1,0 +1,41 @@
+{
+  "id": "plaines",
+  "name": "Plaines d’Émeraude",
+  "description": "Prairies paisibles au sud de la capitale.",
+  "level": [
+    1,
+    5
+  ],
+  "rect": {
+    "x": 2000,
+    "y": 3200,
+    "w": 2000,
+    "h": 1600
+  },
+  "safe": false,
+  "theme": {
+    "ground": "#5f9e43",
+    "ground2": "#6fae4f",
+    "deco": "tree",
+    "density": 0.35
+  },
+  "spawns": [
+    {
+      "mob": "lapin",
+      "count": 8
+    },
+    {
+      "mob": "loup",
+      "count": 10
+    },
+    {
+      "mob": "sanglier",
+      "count": 8
+    },
+    {
+      "mob": "bandit",
+      "count": 8
+    }
+  ],
+  "nodes": []
+}

@@ -118,8 +118,9 @@ function broadcastRoom(room) { const info = roomInfo(room); for (const p of room
 
 function makeCtx(room) {
   return {
-    emit(e, to) {
-      for (const p of room.players.values()) if (to === undefined || to === p.id) send(p.ws, { t: 'event', e });
+    emit(e, to) { // to : un joueur, une liste de joueurs, ou rien (tout le salon)
+      const set = Array.isArray(to) ? new Set(to) : null;
+      for (const p of room.players.values()) if (set ? set.has(p.id) : to === undefined || to === p.id) send(p.ws, { t: 'event', e });
     },
     now: () => Date.now(),
     // progression sauvegardée dans le compte du joueur (null pour un invité)
@@ -477,7 +478,7 @@ const adminCtx = {
     }
   },
   gameAdmin: id => GAMES[id]?.admin || null,
-  gameAdminList: () => Object.values(GAMES).filter(g => g.admin).sort((x, y) => (x.admin.saved ? 0 : 1) - (y.admin.saved ? 0 : 1) || x.name.localeCompare(y.name)).map(g => ({ id: g.id, name: g.name, icon: g.icon, saved: !!g.admin.saved, fields: g.admin.fields })),
+  gameAdminList: () => Object.values(GAMES).filter(g => g.admin).sort((x, y) => (x.admin.saved ? 0 : 1) - (y.admin.saved ? 0 : 1) || x.name.localeCompare(y.name)).map(g => ({ id: g.id, name: g.name, icon: g.icon, saved: !!g.admin.saved, fields: g.admin.fields, takeFields: g.admin.takeFields || null })),
   liveFor(uid, gameId) { const out = []; for (const c of online.get(uid) || []) if (c.room?.gameId === gameId && c.room.state) out.push({ room: c.room, pid: c.id }); return out; },
   persistNow(room, pid) { persist(room, pid); broadcastState(room); },
   broadcast(msg) { for (const c of clients) send(c.ws, msg); },

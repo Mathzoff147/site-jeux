@@ -261,3 +261,6 @@ module.exports.admin = {
   live: (s, id) => s.players?.find(p => p.id === id) || null,
   apply(p, v) { const n = Math.max(0, Math.floor(+v.chips || 0)); if (!n) return []; p.chips += n; p.best = Math.max(p.best || 0, p.chips); if (p.out) p.out = false; return [`+${n} jetons`]; },
 };
+
+module.exports.admin.takeFields = [{ k: 'chips', label: '🪙 Jetons', type: 'num' }];
+module.exports.admin.take = function (p, v) { const out = []; const n = k => Math.max(0, +v[k] || 0), sub = (o, k, l, out) => { const x = n(k); if (!x) return; const before = o[k] || 0; o[k] = Math.max(0, before - x); out.push(`−${Math.round(before - o[k])} ${l}`); }; sub(p, 'chips', 'jetons', out); return out; };

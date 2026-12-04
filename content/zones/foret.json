@@ -1,0 +1,46 @@
+{
+  "id": "foret",
+  "name": "Bois-Murmure",
+  "description": "Une forêt dense où les arbres semblent chuchoter.",
+  "level": [
+    4,
+    9
+  ],
+  "rect": {
+    "x": 0,
+    "y": 1600,
+    "w": 2000,
+    "h": 1600
+  },
+  "safe": false,
+  "theme": {
+    "ground": "#2f6b2a",
+    "ground2": "#3a7d32",
+    "deco": "tree",
+    "density": 1.4
+  },
+  "spawns": [
+    {
+      "mob": "araignee",
+      "count": 10
+    },
+    {
+      "mob": "ours",
+      "count": 6
+    },
+    {
+      "mob": "feu_follet",
+      "count": 8
+    },
+    {
+      "mob": "gobelin",
+      "count": 8
+    }
+  ],
+  "nodes": [
+    {
+      "item": "fleur_lune",
+      "count": 10
+    }
+  ]
+}

@@ -1,0 +1,355 @@
+[
+  {
+    "id": "s_sangliers",
+    "name": "Crocs pour Brom",
+    "type": "side",
+    "level": 3,
+    "giver": "aldric",
+    "turnIn": "aldric",
+    "text": "Le forgeron veut des crocs de sanglier pour ses manches.",
+    "objectives": [
+      {
+        "type": "collect",
+        "target": "croc_de_sanglier",
+        "count": 5
+      }
+    ],
+    "rewards": {
+      "xp": 200,
+      "gold": 30
+    }
+  },
+  {
+    "id": "s_peaux",
+    "name": "Des peaux pour l’hiver",
+    "type": "side",
+    "level": 2,
+    "giver": "elsa",
+    "turnIn": "elsa",
+    "text": "Rapportez des peaux de loup.",
+    "objectives": [
+      {
+        "type": "collect",
+        "target": "peau_de_loup",
+        "count": 6
+      }
+    ],
+    "rewards": {
+      "xp": 160,
+      "gold": 25,
+      "items": [
+        "pain",
+        "pain",
+        "pain"
+      ]
+    }
+  },
+  {
+    "id": "s_soie",
+    "name": "Soie précieuse",
+    "type": "side",
+    "level": 6,
+    "giver": "sylve",
+    "turnIn": "sylve",
+    "text": "La soie des araignées sylvestres fait de superbes cordes d’arc.",
+    "objectives": [
+      {
+        "type": "collect",
+        "target": "soie_araignee",
+        "count": 6
+      }
+    ],
+    "rewards": {
+      "xp": 450,
+      "gold": 50
+    }
+  },
+  {
+    "id": "s_fleurs",
+    "name": "Fleurs de lune",
+    "type": "side",
+    "level": 6,
+    "giver": "sylve",
+    "turnIn": "sylve",
+    "text": "Récoltez des fleurs de lune dans le Bois-Murmure.",
+    "objectives": [
+      {
+        "type": "collect",
+        "target": "fleur_lune",
+        "count": 5
+      }
+    ],
+    "rewards": {
+      "xp": 400,
+      "gold": 40,
+      "items": [
+        "potion_mana_1",
+        "potion_mana_1"
+      ]
+    }
+  },
+  {
+    "id": "s_ours",
+    "name": "L’ours grognon",
+    "type": "side",
+    "level": 7,
+    "giver": "sylve",
+    "turnIn": "sylve",
+    "text": "Un ours brun terrorise les bûcherons.",
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "ours",
+        "count": 4
+      }
+    ],
+    "rewards": {
+      "xp": 520,
+      "gold": 55
+    }
+  },
+  {
+    "id": "s_perles",
+    "name": "Perles du récif",
+    "type": "side",
+    "level": 8,
+    "giver": "marin",
+    "turnIn": "marin",
+    "text": "Récoltez des perles marines sur le rivage.",
+    "objectives": [
+      {
+        "type": "collect",
+        "target": "perle_marine",
+        "count": 5
+      }
+    ],
+    "rewards": {
+      "xp": 600,
+      "gold": 90
+    }
+  },
+  {
+    "id": "s_noyes",
+    "name": "Repos des noyés",
+    "type": "side",
+    "level": 9,
+    "giver": "marin",
+    "turnIn": "marin",
+    "text": "Libérez les âmes des noyés.",
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "noye",
+        "count": 6
+      }
+    ],
+    "rewards": {
+      "xp": 750,
+      "gold": 70
+    }
+  },
+  {
+    "id": "s_dards",
+    "name": "Antidote",
+    "type": "side",
+    "level": 10,
+    "giver": "zahir",
+    "turnIn": "zahir",
+    "text": "J’ai besoin de dards de scorpion pour un antidote.",
+    "objectives": [
+      {
+        "type": "collect",
+        "target": "dard_scorpion",
+        "count": 6
+      }
+    ],
+    "rewards": {
+      "xp": 900,
+      "gold": 90
+    }
+  },
+  {
+    "id": "s_momies",
+    "name": "Bandelettes anciennes",
+    "type": "side",
+    "level": 12,
+    "giver": "zahir",
+    "turnIn": "zahir",
+    "text": "Les momies portent des bandelettes très recherchées.",
+    "objectives": [
+      {
+        "type": "collect",
+        "target": "bandelette",
+        "count": 6
+      }
+    ],
+    "rewards": {
+      "xp": 1150,
+      "gold": 120
+    }
+  },
+  {
+    "id": "s_herbes",
+    "name": "Herbes des marais",
+    "type": "side",
+    "level": 11,
+    "giver": "mara",
+    "turnIn": "mara",
+    "text": "Récoltez des herbes des marais.",
+    "objectives": [
+      {
+        "type": "collect",
+        "target": "herbe_marais",
+        "count": 8
+      }
+    ],
+    "rewards": {
+      "xp": 1000,
+      "gold": 100,
+      "items": [
+        "potion_soin_2",
+        "potion_soin_2"
+      ]
+    }
+  },
+  {
+    "id": "s_sorcieres",
+    "name": "Le cercle des sorcières",
+    "type": "side",
+    "level": 13,
+    "giver": "mara",
+    "turnIn": "mara",
+    "text": "Dispersez le cercle des sorcières.",
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "sorciere",
+        "count": 6
+      }
+    ],
+    "rewards": {
+      "xp": 1400,
+      "gold": 130
+    }
+  },
+  {
+    "id": "s_yeti",
+    "name": "Fourrure de yéti",
+    "type": "side",
+    "level": 15,
+    "giver": "torvald",
+    "turnIn": "torvald",
+    "text": "Une bonne fourrure de yéti, voilà qui tient chaud.",
+    "objectives": [
+      {
+        "type": "collect",
+        "target": "fourrure_yeti",
+        "count": 5
+      }
+    ],
+    "rewards": {
+      "xp": 1900,
+      "gold": 160
+    }
+  },
+  {
+    "id": "s_cristaux",
+    "name": "Cristaux de givre",
+    "type": "side",
+    "level": 16,
+    "giver": "torvald",
+    "turnIn": "torvald",
+    "text": "Récoltez des cristaux de givre dans les cimes.",
+    "objectives": [
+      {
+        "type": "collect",
+        "target": "cristal_givre",
+        "count": 6
+      }
+    ],
+    "rewards": {
+      "xp": 2100,
+      "gold": 180
+    }
+  },
+  {
+    "id": "s_braises",
+    "name": "Braises éternelles",
+    "type": "side",
+    "level": 18,
+    "giver": "bran",
+    "turnIn": "bran",
+    "text": "Rapportez des braises pour forger nos armes.",
+    "objectives": [
+      {
+        "type": "collect",
+        "target": "braise",
+        "count": 8
+      }
+    ],
+    "rewards": {
+      "xp": 3000,
+      "gold": 260
+    }
+  },
+  {
+    "id": "s_drakes",
+    "name": "Chasse au drake",
+    "type": "side",
+    "level": 21,
+    "giver": "bran",
+    "turnIn": "bran",
+    "text": "Abattez les drakes qui survolent les coulées.",
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "drake",
+        "count": 5
+      }
+    ],
+    "rewards": {
+      "xp": 4200,
+      "gold": 380
+    }
+  },
+  {
+    "id": "s_os",
+    "name": "Os maudits",
+    "type": "side",
+    "level": 21,
+    "giver": "ysolde",
+    "turnIn": "ysolde",
+    "text": "Les os maudits doivent être purifiés.",
+    "objectives": [
+      {
+        "type": "collect",
+        "target": "os_maudit",
+        "count": 8
+      }
+    ],
+    "rewards": {
+      "xp": 4500,
+      "gold": 400
+    }
+  },
+  {
+    "id": "s_spectres",
+    "name": "Hurlements dans la nuit",
+    "type": "side",
+    "level": 23,
+    "giver": "ysolde",
+    "turnIn": "ysolde",
+    "text": "Faites taire les spectres hurlants.",
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "spectre",
+        "count": 6
+      }
+    ],
+    "rewards": {
+      "xp": 5200,
+      "gold": 450
+    }
+  }
+]

@@ -1,0 +1,258 @@
+[
+  {
+    "id": "salamandre",
+    "name": "Salamandre",
+    "level": 17,
+    "hp": 410,
+    "dmg": 32,
+    "armor": 30,
+    "behavior": "aggressive",
+    "shape": "beast",
+    "color": "#ea580c",
+    "size": 18,
+    "speed": 95,
+    "attackRange": 55,
+    "attackCooldown": 2.0,
+    "school": "physical",
+    "xp": 360,
+    "gold": [
+      17,
+      51
+    ],
+    "loot": [
+      {
+        "item": "braise",
+        "chance": 0.4
+      },
+      {
+        "item": "epee_20",
+        "chance": 0.06
+      },
+      {
+        "item": "baton_20",
+        "chance": 0.06
+      },
+      {
+        "item": "arc_20",
+        "chance": 0.06
+      },
+      {
+        "item": "dagues_20",
+        "chance": 0.06
+      },
+      {
+        "item": "head_20",
+        "chance": 0.06
+      },
+      {
+        "item": "chest_20",
+        "chance": 0.06
+      },
+      {
+        "item": "legs_20",
+        "chance": 0.06
+      },
+      {
+        "item": "feet_20",
+        "chance": 0.06
+      },
+      {
+        "item": "hands_20",
+        "chance": 0.06
+      }
+    ]
+  },
+  {
+    "id": "diablotin",
+    "name": "Diablotin",
+    "level": 18,
+    "hp": 370,
+    "dmg": 34,
+    "armor": 20,
+    "behavior": "cowardly",
+    "shape": "humanoid",
+    "color": "#dc2626",
+    "size": 14,
+    "speed": 95,
+    "attackRange": 240,
+    "attackCooldown": 2.0,
+    "school": "magic",
+    "xp": 380,
+    "gold": [
+      18,
+      54
+    ],
+    "loot": [
+      {
+        "item": "potion_mana_3",
+        "chance": 0.1
+      },
+      {
+        "item": "epee_20",
+        "chance": 0.06
+      },
+      {
+        "item": "baton_20",
+        "chance": 0.06
+      },
+      {
+        "item": "arc_20",
+        "chance": 0.06
+      },
+      {
+        "item": "dagues_20",
+        "chance": 0.06
+      },
+      {
+        "item": "head_20",
+        "chance": 0.06
+      },
+      {
+        "item": "chest_20",
+        "chance": 0.06
+      },
+      {
+        "item": "legs_20",
+        "chance": 0.06
+      },
+      {
+        "item": "feet_20",
+        "chance": 0.06
+      },
+      {
+        "item": "hands_20",
+        "chance": 0.06
+      }
+    ]
+  },
+  {
+    "id": "golem_lave",
+    "name": "Golem de lave",
+    "level": 20,
+    "hp": 720,
+    "dmg": 40,
+    "armor": 80,
+    "behavior": "aggressive",
+    "shape": "elemental",
+    "color": "#c2410c",
+    "size": 32,
+    "speed": 65,
+    "attackRange": 55,
+    "attackCooldown": 2.0,
+    "school": "physical",
+    "xp": 470,
+    "gold": [
+      20,
+      60
+    ],
+    "loot": [
+      {
+        "item": "braise",
+        "chance": 0.7
+      },
+      {
+        "item": "epee_20",
+        "chance": 0.08
+      },
+      {
+        "item": "baton_20",
+        "chance": 0.08
+      },
+      {
+        "item": "arc_20",
+        "chance": 0.08
+      },
+      {
+        "item": "dagues_20",
+        "chance": 0.08
+      },
+      {
+        "item": "head_20",
+        "chance": 0.08
+      },
+      {
+        "item": "chest_20",
+        "chance": 0.08
+      },
+      {
+        "item": "legs_20",
+        "chance": 0.08
+      },
+      {
+        "item": "feet_20",
+        "chance": 0.08
+      },
+      {
+        "item": "hands_20",
+        "chance": 0.08
+      }
+    ]
+  },
+  {
+    "id": "drake",
+    "name": "Drake de braise",
+    "level": 21,
+    "hp": 640,
+    "dmg": 42,
+    "armor": 45,
+    "behavior": "aggressive",
+    "shape": "dragon",
+    "color": "#b91c1c",
+    "size": 28,
+    "speed": 95,
+    "attackRange": 55,
+    "attackCooldown": 2.0,
+    "school": "physical",
+    "xp": 500,
+    "gold": [
+      21,
+      63
+    ],
+    "loot": [
+      {
+        "item": "ecaille_drake",
+        "chance": 0.6
+      },
+      {
+        "item": "amulette_de_braise",
+        "chance": 0.02
+      },
+      {
+        "item": "epee_20",
+        "chance": 0.07
+      },
+      {
+        "item": "baton_20",
+        "chance": 0.07
+      },
+      {
+        "item": "arc_20",
+        "chance": 0.07
+      },
+      {
+        "item": "dagues_20",
+        "chance": 0.07
+      },
+      {
+        "item": "head_20",
+        "chance": 0.07
+      },
+      {
+        "item": "chest_20",
+        "chance": 0.07
+      },
+      {
+        "item": "legs_20",
+        "chance": 0.07
+      },
+      {
+        "item": "feet_20",
+        "chance": 0.07
+      },
+      {
+        "item": "hands_20",
+        "chance": 0.07
+      }
+    ]
+  }
+]

@@ -1,0 +1,101 @@
+{
+  "id": "ignarok",
+  "name": "Ignarok, Seigneur des Flammes",
+  "level": 23,
+  "hp": 12000,
+  "dmg": 52,
+  "armor": 70,
+  "shape": "dragon",
+  "color": "#dc2626",
+  "size": 56,
+  "speed": 75,
+  "attackRange": 90,
+  "attackCooldown": 2.0,
+  "xp": 7000,
+  "gold": [
+    700,
+    1100
+  ],
+  "phases": [
+    {
+      "at": 1.0,
+      "attacks": [
+        "ignarok_souffle",
+        "ignarok_pluie"
+      ]
+    },
+    {
+      "at": 0.66,
+      "say": "Brûlez !",
+      "attacks": [
+        "ignarok_souffle",
+        "ignarok_pluie",
+        "ignarok_drakes"
+      ]
+    },
+    {
+      "at": 0.33,
+      "speedMul": 1.25,
+      "say": "JE SUIS LE FEU !",
+      "attacks": [
+        "ignarok_souffle",
+        "ignarok_nova",
+        "ignarok_pluie"
+      ]
+    }
+  ],
+  "attacks": {
+    "ignarok_souffle": {
+      "type": "line",
+      "name": "Souffle de feu",
+      "width": 110,
+      "length": 500,
+      "telegraph": 1.2,
+      "dmg": 110,
+      "cooldown": 7
+    },
+    "ignarok_pluie": {
+      "type": "circle",
+      "name": "Météore",
+      "radius": 100,
+      "telegraph": 1.6,
+      "dmg": 90,
+      "cooldown": 5,
+      "onTarget": true
+    },
+    "ignarok_drakes": {
+      "type": "summon",
+      "name": "Drakes",
+      "mob": "drake",
+      "count": 2,
+      "cooldown": 28
+    },
+    "ignarok_nova": {
+      "type": "nova",
+      "name": "Explosion volcanique",
+      "radius": 420,
+      "safeRadius": 120,
+      "telegraph": 2.4,
+      "dmg": 200,
+      "cooldown": 15
+    }
+  },
+  "loot": [
+    {
+      "item": "lame_d_ignarok",
+      "chance": 0.3
+    },
+    {
+      "item": "crocs_d_ignarok",
+      "chance": 0.3
+    },
+    {
+      "item": "amulette_de_braise",
+      "chance": 0.4
+    },
+    {
+      "item": "potion_soin_3",
+      "chance": 1
+    }
+  ]
+}

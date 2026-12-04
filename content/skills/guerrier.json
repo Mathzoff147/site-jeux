@@ -1,0 +1,115 @@
+[
+  {
+    "id": "frappe_heroique",
+    "name": "Frappe héroïque",
+    "icon": "⚔️",
+    "cost": 15,
+    "cooldown": 0,
+    "range": 70,
+    "target": "enemy",
+    "kind": "damage",
+    "school": "physical",
+    "base": 8,
+    "ratio": 1.0,
+    "description": "Un coup puissant avec votre arme.",
+    "weapon": true
+  },
+  {
+    "id": "charge",
+    "name": "Charge",
+    "icon": "🐂",
+    "cost": 0,
+    "cooldown": 12,
+    "range": 300,
+    "target": "enemy",
+    "kind": "damage",
+    "school": "physical",
+    "base": 4,
+    "ratio": 0.3,
+    "description": "Fonce sur la cible et l’étourdit.",
+    "dash": true,
+    "effects": [
+      {
+        "type": "stun",
+        "dur": 1.5
+      }
+    ],
+    "gain": 20
+  },
+  {
+    "id": "tourbillon",
+    "name": "Tourbillon",
+    "icon": "🌀",
+    "cost": 25,
+    "cooldown": 8,
+    "range": 0,
+    "target": "area",
+    "kind": "damage",
+    "school": "physical",
+    "base": 10,
+    "ratio": 0.8,
+    "description": "Frappe tous les ennemis autour de vous.",
+    "radius": 110,
+    "weapon": true
+  },
+  {
+    "id": "cri_de_guerre",
+    "name": "Cri de guerre",
+    "icon": "📯",
+    "cost": 10,
+    "cooldown": 30,
+    "range": 0,
+    "target": "self",
+    "kind": "buff",
+    "school": "physical",
+    "base": 0,
+    "ratio": 0,
+    "description": "Augmente vos dégâts de 20 % pendant 15 s.",
+    "effects": [
+      {
+        "type": "buff",
+        "stat": "dmgPct",
+        "value": 20,
+        "dur": 15
+      }
+    ]
+  },
+  {
+    "id": "mur_de_bouclier",
+    "name": "Mur de bouclier",
+    "icon": "🛡️",
+    "cost": 15,
+    "cooldown": 40,
+    "range": 0,
+    "target": "self",
+    "kind": "buff",
+    "school": "physical",
+    "base": 0,
+    "ratio": 0,
+    "description": "Absorbe des dégâts pendant 10 s.",
+    "effects": [
+      {
+        "type": "shield",
+        "value": 120,
+        "scale": 6,
+        "dur": 10
+      }
+    ]
+  },
+  {
+    "id": "execution",
+    "name": "Exécution",
+    "icon": "🪓",
+    "cost": 30,
+    "cooldown": 6,
+    "range": 70,
+    "target": "enemy",
+    "kind": "damage",
+    "school": "physical",
+    "base": 30,
+    "ratio": 2.0,
+    "description": "Énorme coup contre une cible blessée (dégâts ×2 sous 30 % de vie).",
+    "weapon": true,
+    "execute": true
+  }
+]

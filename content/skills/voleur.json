@@ -1,0 +1,114 @@
+[
+  {
+    "id": "attaque_pernicieuse",
+    "name": "Attaque pernicieuse",
+    "icon": "🗡️",
+    "cost": 30,
+    "cooldown": 0,
+    "range": 70,
+    "target": "enemy",
+    "kind": "damage",
+    "school": "physical",
+    "base": 9,
+    "ratio": 1.0,
+    "description": "Un coup rapide et vicieux.",
+    "weapon": true
+  },
+  {
+    "id": "coup_de_pied",
+    "name": "Coup de pied",
+    "icon": "🦶",
+    "cost": 15,
+    "cooldown": 10,
+    "range": 70,
+    "target": "enemy",
+    "kind": "damage",
+    "school": "physical",
+    "base": 3,
+    "ratio": 0.2,
+    "description": "Étourdit brièvement la cible.",
+    "effects": [
+      {
+        "type": "stun",
+        "dur": 1.5
+      }
+    ]
+  },
+  {
+    "id": "poison_mortel",
+    "name": "Poison mortel",
+    "icon": "☠️",
+    "cost": 25,
+    "cooldown": 8,
+    "range": 70,
+    "target": "enemy",
+    "kind": "damage",
+    "school": "physical",
+    "base": 3,
+    "ratio": 0.3,
+    "description": "Un poison qui ronge la cible.",
+    "effects": [
+      {
+        "type": "dot",
+        "value": 6,
+        "scale": 0.35,
+        "dur": 12
+      }
+    ]
+  },
+  {
+    "id": "evasion",
+    "name": "Évasion",
+    "icon": "💨",
+    "cost": 0,
+    "cooldown": 30,
+    "range": 0,
+    "target": "self",
+    "kind": "buff",
+    "school": "physical",
+    "base": 0,
+    "ratio": 0,
+    "description": "Esquive 50 % des attaques pendant 8 s.",
+    "effects": [
+      {
+        "type": "buff",
+        "stat": "dodgePct",
+        "value": 50,
+        "dur": 8
+      }
+    ]
+  },
+  {
+    "id": "eventail",
+    "name": "Éventail de couteaux",
+    "icon": "🔪",
+    "cost": 40,
+    "cooldown": 8,
+    "range": 0,
+    "target": "area",
+    "kind": "damage",
+    "school": "physical",
+    "base": 14,
+    "ratio": 0.9,
+    "description": "Lance des couteaux tout autour.",
+    "radius": 120,
+    "weapon": true
+  },
+  {
+    "id": "embuscade",
+    "name": "Embuscade",
+    "icon": "🌑",
+    "cost": 60,
+    "cooldown": 15,
+    "range": 300,
+    "target": "enemy",
+    "kind": "damage",
+    "school": "physical",
+    "base": 45,
+    "ratio": 2.4,
+    "description": "Surgit derrière la cible pour un coup critique assuré.",
+    "dash": true,
+    "weapon": true,
+    "alwaysCrit": true
+  }
+]

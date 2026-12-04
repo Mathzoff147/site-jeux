@@ -307,3 +307,6 @@ module.exports.admin = {
     return out;
   },
 };
+
+module.exports.admin.takeFields = [{ k: 'money', label: '💰 Or', type: 'num' }, { k: 'lives', label: '❤️ Vies de la base', type: 'num' }];
+module.exports.admin.take = function (o, v) { const out = []; const n = k => Math.max(0, +v[k] || 0), sub = (o, k, l, out) => { const x = n(k); if (!x) return; const before = o[k] || 0; o[k] = Math.max(0, before - x); out.push(`−${Math.round(before - o[k])} ${l}`); }; sub(o.p, 'money', 'or', out); sub(o.s, 'lives', 'vies', out); return out; };

@@ -1,0 +1,50 @@
+{
+  "id": "montagnes",
+  "name": "Crêtes de Givre",
+  "description": "Des sommets enneigés battus par le vent.",
+  "level": [
+    12,
+    18
+  ],
+  "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 2000,
+    "h": 1600
+  },
+  "safe": false,
+  "theme": {
+    "ground": "#cfdce6",
+    "ground2": "#dfe9f1",
+    "deco": "pine",
+    "density": 0.8
+  },
+  "spawns": [
+    {
+      "mob": "loup_glace",
+      "count": 10
+    },
+    {
+      "mob": "yeti",
+      "count": 6
+    },
+    {
+      "mob": "harpie",
+      "count": 8
+    },
+    {
+      "mob": "golem_givre",
+      "count": 6
+    }
+  ],
+  "nodes": [
+    {
+      "item": "minerai_fer",
+      "count": 10
+    },
+    {
+      "item": "cristal_givre",
+      "count": 6
+    }
+  ]
+}

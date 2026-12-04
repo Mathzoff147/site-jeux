@@ -1,0 +1,105 @@
+[
+  {
+    "id": "sylve",
+    "name": "Garde forestière Sylve",
+    "zone": "foret",
+    "x": 1700,
+    "y": 2400,
+    "role": "quest",
+    "color": "#15803d",
+    "greeting": "Silence… la forêt écoute.",
+    "shop": [
+      "potion_soin_1",
+      "potion_mana_1",
+      "pain"
+    ]
+  },
+  {
+    "id": "marin",
+    "name": "Vieux Marin",
+    "zone": "cote",
+    "x": 4300,
+    "y": 3500,
+    "role": "quest",
+    "color": "#0369a1",
+    "greeting": "Les pirates ont pris mon bateau…"
+  },
+  {
+    "id": "zahir",
+    "name": "Zahir le nomade",
+    "zone": "desert",
+    "x": 4300,
+    "y": 2400,
+    "role": "quest",
+    "color": "#b45309",
+    "greeting": "Que le vent te guide.",
+    "shop": [
+      "potion_soin_2",
+      "potion_mana_2",
+      "pain"
+    ]
+  },
+  {
+    "id": "mara",
+    "name": "Mara l’herboriste",
+    "zone": "marais",
+    "x": 1700,
+    "y": 3500,
+    "role": "quest",
+    "color": "#4d7c0f",
+    "greeting": "Attention où tu mets les pieds."
+  },
+  {
+    "id": "torvald",
+    "name": "Torvald l’ermite",
+    "zone": "montagnes",
+    "x": 1700,
+    "y": 900,
+    "role": "quest",
+    "color": "#475569",
+    "greeting": "Le froid forge les braves.",
+    "shop": [
+      "potion_soin_2",
+      "potion_mana_2",
+      "head_15",
+      "chest_15"
+    ]
+  },
+  {
+    "id": "bran",
+    "name": "Sire Bran",
+    "zone": "volcan",
+    "x": 4300,
+    "y": 900,
+    "role": "quest",
+    "color": "#b91c1c",
+    "greeting": "Ignarok doit tomber.",
+    "shop": [
+      "potion_soin_3",
+      "potion_mana_3",
+      "epee_20",
+      "baton_20",
+      "arc_20",
+      "dagues_20"
+    ]
+  },
+  {
+    "id": "ysolde",
+    "name": "Prêtresse Ysolde",
+    "zone": "cimetiere",
+    "x": 3000,
+    "y": 1100,
+    "role": "quest",
+    "color": "#e5e7eb",
+    "greeting": "Les morts ne dorment plus.",
+    "shop": [
+      "potion_soin_3",
+      "potion_mana_3",
+      "head_25",
+      "chest_25",
+      "legs_25",
+      "feet_25",
+      "hands_25"
+    ]
+  }
+]

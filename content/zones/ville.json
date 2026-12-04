@@ -1,0 +1,24 @@
+{
+  "id": "ville",
+  "name": "Havre-Clair",
+  "description": "La capitale, refuge des aventuriers. Ici, aucun monstre ne peut vous atteindre.",
+  "level": [
+    1,
+    1
+  ],
+  "rect": {
+    "x": 2000,
+    "y": 1600,
+    "w": 2000,
+    "h": 1600
+  },
+  "safe": true,
+  "theme": {
+    "ground": "#8a7f62",
+    "ground2": "#9c9073",
+    "deco": "house",
+    "density": 0.25
+  },
+  "spawns": [],
+  "nodes": []
+}

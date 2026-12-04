@@ -1,0 +1,147 @@
+[
+  {
+    "id": "pioche_de_grokk",
+    "name": "Pioche de Grokk",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "epee",
+    "rarity": "rare",
+    "level": 7,
+    "classes": [
+      "guerrier",
+      "paladin"
+    ],
+    "stats": {
+      "dmg": 20,
+      "str": 8,
+      "sta": 6
+    },
+    "price": 400
+  },
+  {
+    "id": "sceptre_d_akhet",
+    "name": "Sceptre d’Akhet",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "baton",
+    "rarity": "epic",
+    "level": 14,
+    "classes": [
+      "mage",
+      "pretre"
+    ],
+    "stats": {
+      "dmg": 30,
+      "int": 16,
+      "spi": 10
+    },
+    "price": 1500
+  },
+  {
+    "id": "arc_du_scarabee",
+    "name": "Arc du Scarabée",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "arc",
+    "rarity": "epic",
+    "level": 14,
+    "classes": [
+      "archer"
+    ],
+    "stats": {
+      "dmg": 32,
+      "agi": 16,
+      "sta": 8
+    },
+    "price": 1500
+  },
+  {
+    "id": "crocs_d_ignarok",
+    "name": "Crocs d’Ignarok",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "dagues",
+    "rarity": "legendary",
+    "level": 23,
+    "classes": [
+      "voleur"
+    ],
+    "stats": {
+      "dmg": 52,
+      "agi": 30,
+      "sta": 15
+    },
+    "price": 6000
+  },
+  {
+    "id": "lame_d_ignarok",
+    "name": "Lame d’Ignarok",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "epee",
+    "rarity": "legendary",
+    "level": 23,
+    "classes": [
+      "guerrier",
+      "paladin"
+    ],
+    "stats": {
+      "dmg": 55,
+      "str": 30,
+      "sta": 18
+    },
+    "price": 6000
+  },
+  {
+    "id": "couronne_de_la_liche",
+    "name": "Couronne de la Reine Liche",
+    "type": "armor",
+    "slot": "head",
+    "rarity": "legendary",
+    "level": 25,
+    "stats": {
+      "armor": 60,
+      "int": 25,
+      "spi": 20,
+      "sta": 20
+    },
+    "price": 8000
+  },
+  {
+    "id": "baton_de_la_liche",
+    "name": "Bâton de la Reine Liche",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "baton",
+    "rarity": "legendary",
+    "level": 25,
+    "classes": [
+      "mage",
+      "pretre"
+    ],
+    "stats": {
+      "dmg": 50,
+      "int": 34,
+      "spi": 22
+    },
+    "price": 8000
+  },
+  {
+    "id": "arc_de_la_liche",
+    "name": "Arc des Âmes perdues",
+    "type": "weapon",
+    "slot": "weapon",
+    "weaponType": "arc",
+    "rarity": "legendary",
+    "level": 25,
+    "classes": [
+      "archer"
+    ],
+    "stats": {
+      "dmg": 56,
+      "agi": 34,
+      "sta": 16
+    },
+    "price": 8000
+  }
+]

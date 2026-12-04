@@ -775,3 +775,16 @@ module.exports.admin = {
     return out;
   },
 };
+
+module.exports.admin.takeFields = [
+  { k: 'eclats', label: '💎 Éclats', type: 'num' }, { k: 'dust', label: '✨ Poussière', type: 'num' }, { k: 'packs', label: '🎁 Boosters', type: 'num' }, { k: 'tickets', label: '🎟️ Tickets d’arène', type: 'num' },
+  { k: 'gold', label: 'Retirer toutes les cartes dorées', type: 'bool' }, { k: 'reset', label: 'Remettre la collection de départ', type: 'bool' }, { k: 'rating', label: 'Remettre la cote à 1000', type: 'bool' },
+];
+module.exports.admin.take = function (sv, v) {
+  const out = []; const n = k => Math.max(0, +v[k] || 0), sub = (o, k, l, out) => { const x = n(k); if (!x) return; const before = o[k] || 0; o[k] = Math.max(0, before - x); out.push(`−${Math.round(before - o[k])} ${l}`); };
+  sub(sv, 'eclats', 'éclats', out); sub(sv, 'dust', 'poussière', out); sub(sv, 'packs', 'boosters', out); sub(sv, 'tickets', 'tickets', out);
+  if (v.gold) { sv.gold = {}; out.push('cartes dorées retirées'); }
+  if (v.reset) { const f = newSave(); sv.col = f.col; sv.gold = {}; sv.decks = f.decks; out.push('collection de départ'); }
+  if (v.rating) { sv.rating = 1000; out.push('cote 1000'); }
+  return out;
+};

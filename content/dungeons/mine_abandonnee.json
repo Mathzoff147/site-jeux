@@ -1,0 +1,52 @@
+{
+  "id": "mine_abandonnee",
+  "name": "Mine abandonnée",
+  "description": "Les gobelins ont envahi une ancienne mine de fer.",
+  "level": 6,
+  "maxPlayers": 5,
+  "entrance": {
+    "zone": "foret",
+    "x": 700,
+    "y": 2250
+  },
+  "size": {
+    "w": 1600,
+    "h": 1100
+  },
+  "theme": {
+    "ground": "#3a3028",
+    "ground2": "#463a30",
+    "wall": "#1c1612"
+  },
+  "boss": "grokk",
+  "bossPos": {
+    "x": 1350,
+    "y": 550
+  },
+  "packs": [
+    {
+      "mob": "gobelin",
+      "count": 3,
+      "x": 400,
+      "y": 300
+    },
+    {
+      "mob": "gobelin",
+      "count": 3,
+      "x": 450,
+      "y": 800
+    },
+    {
+      "mob": "araignee",
+      "count": 3,
+      "x": 800,
+      "y": 550
+    },
+    {
+      "mob": "gobelin",
+      "count": 4,
+      "x": 1050,
+      "y": 300
+    }
+  ]
+}

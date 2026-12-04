@@ -1,0 +1,41 @@
+{
+  "id": "cimetiere",
+  "name": "Marches Funestes",
+  "description": "Un royaume des morts où règne la Reine Liche.",
+  "level": [
+    20,
+    25
+  ],
+  "rect": {
+    "x": 2000,
+    "y": 0,
+    "w": 2000,
+    "h": 1600
+  },
+  "safe": false,
+  "theme": {
+    "ground": "#3a3f3a",
+    "ground2": "#454b44",
+    "deco": "grave",
+    "density": 0.9
+  },
+  "spawns": [
+    {
+      "mob": "squelette",
+      "count": 10
+    },
+    {
+      "mob": "goule",
+      "count": 8
+    },
+    {
+      "mob": "spectre",
+      "count": 8
+    },
+    {
+      "mob": "chevalier_maudit",
+      "count": 5
+    }
+  ],
+  "nodes": []
+}

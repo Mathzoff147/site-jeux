@@ -1,0 +1,122 @@
+{
+  "id": "guerrier",
+  "name": "Guerrier",
+  "role": "tank",
+  "resource": "rage",
+  "primary": "str",
+  "attack": "melee",
+  "weaponType": "epee",
+  "color": "#b91c1c",
+  "description": "Combattant en armure, encaisse les coups et protège le groupe.",
+  "base": {
+    "str": 12,
+    "agi": 7,
+    "int": 3,
+    "sta": 12,
+    "spi": 4
+  },
+  "growth": {
+    "str": 2.4,
+    "agi": 1,
+    "int": 0.3,
+    "sta": 2.2,
+    "spi": 0.5
+  },
+  "skills": [
+    {
+      "skill": "frappe_heroique",
+      "level": 1
+    },
+    {
+      "skill": "charge",
+      "level": 2
+    },
+    {
+      "skill": "tourbillon",
+      "level": 4
+    },
+    {
+      "skill": "cri_de_guerre",
+      "level": 6
+    },
+    {
+      "skill": "mur_de_bouclier",
+      "level": 10
+    },
+    {
+      "skill": "execution",
+      "level": 14
+    }
+  ],
+  "talents": [
+    {
+      "name": "Armes",
+      "nodes": [
+        {
+          "id": "force_brute",
+          "name": "Force brute",
+          "description": "+2 Force par point",
+          "max": 5,
+          "per": {
+            "str": 2
+          }
+        },
+        {
+          "id": "lames_affutees",
+          "name": "Lames affûtées",
+          "description": "+2 % de critique par point",
+          "max": 5,
+          "per": {
+            "critPct": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "Furie",
+      "nodes": [
+        {
+          "id": "rage_sanglante",
+          "name": "Rage sanglante",
+          "description": "+3 % de dégâts par point",
+          "max": 5,
+          "per": {
+            "dmgPct": 3
+          }
+        },
+        {
+          "id": "frenesie",
+          "name": "Frénésie",
+          "description": "+3 % de vitesse par point",
+          "max": 3,
+          "per": {
+            "speedPct": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "Protection",
+      "nodes": [
+        {
+          "id": "robustesse",
+          "name": "Robustesse",
+          "description": "+3 Endurance par point",
+          "max": 5,
+          "per": {
+            "sta": 3
+          }
+        },
+        {
+          "id": "armure_lourde",
+          "name": "Armure lourde",
+          "description": "+6 % d’armure par point",
+          "max": 5,
+          "per": {
+            "armorPct": 6
+          }
+        }
+      ]
+    }
+  ]
+}

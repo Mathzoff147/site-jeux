@@ -1,0 +1,155 @@
+[
+  {
+    "id": "crabe",
+    "name": "Crabe des récifs",
+    "level": 6,
+    "hp": 120,
+    "dmg": 9,
+    "armor": 45,
+    "behavior": "passive",
+    "shape": "crab",
+    "color": "#ea580c",
+    "size": 18,
+    "speed": 95,
+    "attackRange": 55,
+    "attackCooldown": 2.0,
+    "school": "physical",
+    "xp": 60,
+    "gold": [
+      6,
+      18
+    ],
+    "loot": [
+      {
+        "item": "perle_marine",
+        "chance": 0.35
+      }
+    ]
+  },
+  {
+    "id": "pirate",
+    "name": "Pirate naufragé",
+    "level": 8,
+    "hp": 160,
+    "dmg": 14,
+    "armor": 20,
+    "behavior": "aggressive",
+    "shape": "humanoid",
+    "color": "#1e3a8a",
+    "size": 18,
+    "speed": 95,
+    "attackRange": 55,
+    "attackCooldown": 2.0,
+    "school": "physical",
+    "xp": 100,
+    "gold": [
+      8,
+      24
+    ],
+    "loot": [
+      {
+        "item": "dent_requin",
+        "chance": 0.5
+      },
+      {
+        "item": "potion_soin_1",
+        "chance": 0.25
+      },
+      {
+        "item": "epee_5",
+        "chance": 0.06
+      },
+      {
+        "item": "baton_5",
+        "chance": 0.06
+      },
+      {
+        "item": "arc_5",
+        "chance": 0.06
+      },
+      {
+        "item": "dagues_5",
+        "chance": 0.06
+      },
+      {
+        "item": "head_5",
+        "chance": 0.06
+      },
+      {
+        "item": "chest_5",
+        "chance": 0.06
+      },
+      {
+        "item": "legs_5",
+        "chance": 0.06
+      },
+      {
+        "item": "feet_5",
+        "chance": 0.06
+      },
+      {
+        "item": "hands_5",
+        "chance": 0.06
+      }
+    ]
+  },
+  {
+    "id": "noye",
+    "name": "Noyé",
+    "level": 9,
+    "hp": 180,
+    "dmg": 15,
+    "armor": 15,
+    "behavior": "aggressive",
+    "shape": "undead",
+    "color": "#0e7490",
+    "size": 18,
+    "speed": 80,
+    "attackRange": 55,
+    "attackCooldown": 2.0,
+    "school": "physical",
+    "xp": 115,
+    "gold": [
+      9,
+      27
+    ],
+    "loot": [
+      {
+        "item": "epee_10",
+        "chance": 0.05
+      },
+      {
+        "item": "baton_10",
+        "chance": 0.05
+      },
+      {
+        "item": "arc_10",
+        "chance": 0.05
+      },
+      {
+        "item": "dagues_10",
+        "chance": 0.05
+      },
+      {
+        "item": "head_10",
+        "chance": 0.05
+      },
+      {
+        "item": "chest_10",
+        "chance": 0.05
+      },
+      {
+        "item": "legs_10",
+        "chance": 0.05
+      },
+      {
+        "item": "feet_10",
+        "chance": 0.05
+      },
+      {
+        "item": "hands_10",
+        "chance": 0.05
+      }
+    ]
+  }
+]

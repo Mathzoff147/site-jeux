@@ -1,0 +1,52 @@
+{
+  "id": "citadelle",
+  "name": "Citadelle de Braise",
+  "description": "La forteresse d’Ignarok au cœur du volcan.",
+  "level": 21,
+  "maxPlayers": 5,
+  "entrance": {
+    "zone": "volcan",
+    "x": 5200,
+    "y": 600
+  },
+  "size": {
+    "w": 2000,
+    "h": 1200
+  },
+  "theme": {
+    "ground": "#3a1f18",
+    "ground2": "#4a271e",
+    "wall": "#1a0c08"
+  },
+  "boss": "ignarok",
+  "bossPos": {
+    "x": 1700,
+    "y": 600
+  },
+  "packs": [
+    {
+      "mob": "salamandre",
+      "count": 3,
+      "x": 450,
+      "y": 300
+    },
+    {
+      "mob": "diablotin",
+      "count": 4,
+      "x": 500,
+      "y": 900
+    },
+    {
+      "mob": "golem_lave",
+      "count": 2,
+      "x": 1000,
+      "y": 600
+    },
+    {
+      "mob": "drake",
+      "count": 2,
+      "x": 1350,
+      "y": 350
+    }
+  ]
+}

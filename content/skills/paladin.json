@@ -1,0 +1,125 @@
+[
+  {
+    "id": "frappe_croise",
+    "name": "Frappe du croisé",
+    "icon": "✝️",
+    "cost": 10,
+    "cooldown": 0,
+    "range": 70,
+    "target": "enemy",
+    "kind": "damage",
+    "school": "physical",
+    "base": 10,
+    "ratio": 1.0,
+    "description": "Un coup béni.",
+    "weapon": true
+  },
+  {
+    "id": "marteau_de_justice",
+    "name": "Marteau de la justice",
+    "icon": "🔨",
+    "cost": 15,
+    "cooldown": 15,
+    "range": 300,
+    "target": "enemy",
+    "kind": "damage",
+    "school": "magic",
+    "base": 6,
+    "ratio": 0.4,
+    "description": "Étourdit la cible.",
+    "projectile": true,
+    "effects": [
+      {
+        "type": "stun",
+        "dur": 3
+      }
+    ]
+  },
+  {
+    "id": "lumiere_sacree",
+    "name": "Lumière sacrée",
+    "icon": "🌟",
+    "cost": 20,
+    "cooldown": 2,
+    "range": 380,
+    "target": "ally",
+    "kind": "heal",
+    "school": "magic",
+    "base": 24,
+    "ratio": 1.2,
+    "description": "Un soin puissant."
+  },
+  {
+    "id": "consecration",
+    "name": "Consécration",
+    "icon": "🔥",
+    "cost": 25,
+    "cooldown": 10,
+    "range": 0,
+    "target": "area",
+    "kind": "damage",
+    "school": "magic",
+    "base": 4,
+    "ratio": 0.2,
+    "description": "Sanctifie le sol et brûle les ennemis.",
+    "radius": 130,
+    "effects": [
+      {
+        "type": "dot",
+        "value": 5,
+        "scale": 0.3,
+        "dur": 8
+      }
+    ]
+  },
+  {
+    "id": "bouclier_divin",
+    "name": "Bouclier divin",
+    "icon": "🛡️",
+    "cost": 30,
+    "cooldown": 60,
+    "range": 0,
+    "target": "self",
+    "kind": "buff",
+    "school": "magic",
+    "base": 0,
+    "ratio": 0,
+    "description": "Invulnérable pendant 6 s.",
+    "effects": [
+      {
+        "type": "buff",
+        "stat": "invuln",
+        "value": 1,
+        "dur": 6
+      }
+    ]
+  },
+  {
+    "id": "colere_vengeresse",
+    "name": "Colère vengeresse",
+    "icon": "👼",
+    "cost": 30,
+    "cooldown": 45,
+    "range": 0,
+    "target": "self",
+    "kind": "buff",
+    "school": "magic",
+    "base": 0,
+    "ratio": 0,
+    "description": "+20 % de dégâts et de soins pendant 15 s.",
+    "effects": [
+      {
+        "type": "buff",
+        "stat": "dmgPct",
+        "value": 20,
+        "dur": 15
+      },
+      {
+        "type": "buff",
+        "stat": "healPct",
+        "value": 20,
+        "dur": 15
+      }
+    ]
+  }
+]

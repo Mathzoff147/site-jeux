@@ -1161,3 +1161,16 @@ module.exports.admin = {
     return out;
   },
 };
+
+module.exports.admin.takeFields = [
+  { k: 'ps', label: '🧪 Points de survie', type: 'num' }, { k: 'labo', label: 'Effacer le laboratoire', type: 'bool' }, { k: 'best', label: 'Effacer le record de vagues', type: 'bool' },
+  { k: 'money', label: '💵 Argent (en partie)', type: 'num', live: true }, { k: 'weapons', label: '🔫 Retirer les armes (en partie)', type: 'bool', live: true },
+];
+module.exports.admin.take = function (o, v) {
+  const out = [], p = o.prog ? o : null, prog = o.prog || o; const n = k => Math.max(0, +v[k] || 0), sub = (o, k, l, out) => { const x = n(k); if (!x) return; const before = o[k] || 0; o[k] = Math.max(0, before - x); out.push(`−${Math.round(before - o[k])} ${l}`); };
+  sub(prog, 'ps', 'points de survie', out);
+  if (v.labo) { prog.up = {}; out.push('labo effacé'); if (p) applyLabo(p); }
+  if (v.best) { prog.best = 0; out.push('record effacé'); }
+  if (p) { sub(p, 'money', '$', out); if (v.weapons) { p.owned = ['pistolet']; p.weapon = 'pistolet'; p.ammo = { pistolet: { mag: 12, res: -1 } }; p.wl = { pistolet: 1 }; out.push('armes retirées'); } }
+  return out;
+};

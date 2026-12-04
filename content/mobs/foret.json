@@ -1,0 +1,226 @@
+[
+  {
+    "id": "araignee",
+    "name": "Araignée sylvestre",
+    "level": 5,
+    "hp": 100,
+    "dmg": 9,
+    "armor": 10,
+    "behavior": "aggressive",
+    "shape": "spider",
+    "color": "#3f3f46",
+    "size": 18,
+    "speed": 95,
+    "attackRange": 55,
+    "attackCooldown": 2.0,
+    "school": "physical",
+    "xp": 55,
+    "gold": [
+      5,
+      15
+    ],
+    "loot": [
+      {
+        "item": "soie_araignee",
+        "chance": 0.55
+      },
+      {
+        "item": "epee_5",
+        "chance": 0.06
+      },
+      {
+        "item": "baton_5",
+        "chance": 0.06
+      },
+      {
+        "item": "arc_5",
+        "chance": 0.06
+      },
+      {
+        "item": "dagues_5",
+        "chance": 0.06
+      },
+      {
+        "item": "head_5",
+        "chance": 0.06
+      },
+      {
+        "item": "chest_5",
+        "chance": 0.06
+      },
+      {
+        "item": "legs_5",
+        "chance": 0.06
+      },
+      {
+        "item": "feet_5",
+        "chance": 0.06
+      },
+      {
+        "item": "hands_5",
+        "chance": 0.06
+      }
+    ],
+    "abilities": [
+      {
+        "type": "dot",
+        "value": 3,
+        "dur": 6,
+        "chance": 0.25
+      }
+    ]
+  },
+  {
+    "id": "ours",
+    "name": "Ours brun",
+    "level": 7,
+    "hp": 190,
+    "dmg": 14,
+    "armor": 25,
+    "behavior": "passive",
+    "shape": "beast",
+    "color": "#5b3a1a",
+    "size": 26,
+    "speed": 90,
+    "attackRange": 55,
+    "attackCooldown": 2.0,
+    "school": "physical",
+    "xp": 85,
+    "gold": [
+      7,
+      21
+    ],
+    "loot": [
+      {
+        "item": "epee_5",
+        "chance": 0.08
+      },
+      {
+        "item": "baton_5",
+        "chance": 0.08
+      },
+      {
+        "item": "arc_5",
+        "chance": 0.08
+      },
+      {
+        "item": "dagues_5",
+        "chance": 0.08
+      },
+      {
+        "item": "head_5",
+        "chance": 0.08
+      },
+      {
+        "item": "chest_5",
+        "chance": 0.08
+      },
+      {
+        "item": "legs_5",
+        "chance": 0.08
+      },
+      {
+        "item": "feet_5",
+        "chance": 0.08
+      },
+      {
+        "item": "hands_5",
+        "chance": 0.08
+      }
+    ]
+  },
+  {
+    "id": "feu_follet",
+    "name": "Feu follet",
+    "level": 6,
+    "hp": 75,
+    "dmg": 11,
+    "armor": 0,
+    "behavior": "cowardly",
+    "shape": "elemental",
+    "color": "#67e8f9",
+    "size": 18,
+    "speed": 110,
+    "attackRange": 240,
+    "attackCooldown": 2.0,
+    "school": "magic",
+    "xp": 65,
+    "gold": [
+      6,
+      18
+    ],
+    "loot": [
+      {
+        "item": "fleur_lune",
+        "chance": 0.4
+      },
+      {
+        "item": "potion_mana_1",
+        "chance": 0.3
+      }
+    ]
+  },
+  {
+    "id": "gobelin",
+    "name": "Gobelin pillard",
+    "level": 8,
+    "hp": 150,
+    "dmg": 13,
+    "armor": 20,
+    "behavior": "cowardly",
+    "shape": "humanoid",
+    "color": "#4d7c0f",
+    "size": 15,
+    "speed": 95,
+    "attackRange": 55,
+    "attackCooldown": 2.0,
+    "school": "physical",
+    "xp": 100,
+    "gold": [
+      8,
+      24
+    ],
+    "loot": [
+      {
+        "item": "minerai_fer",
+        "chance": 0.4
+      },
+      {
+        "item": "epee_10",
+        "chance": 0.04
+      },
+      {
+        "item": "baton_10",
+        "chance": 0.04
+      },
+      {
+        "item": "arc_10",
+        "chance": 0.04
+      },
+      {
+        "item": "dagues_10",
+        "chance": 0.04
+      },
+      {
+        "item": "head_10",
+        "chance": 0.04
+      },
+      {
+        "item": "chest_10",
+        "chance": 0.04
+      },
+      {
+        "item": "legs_10",
+        "chance": 0.04
+      },
+      {
+        "item": "feet_10",
+        "chance": 0.04
+      },
+      {
+        "item": "hands_10",
+        "chance": 0.04
+      }
+    ]
+  }
+]

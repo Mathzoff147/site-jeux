@@ -1,0 +1,311 @@
+[
+  {
+    "id": "m1",
+    "name": "Bienvenue à Havre-Clair",
+    "type": "main",
+    "level": 1,
+    "giver": "aldric",
+    "turnIn": "elsa",
+    "text": "Présentez-vous à Elsa la marchande, sur la place.",
+    "objectives": [
+      {
+        "type": "talk",
+        "target": "elsa",
+        "count": 1
+      }
+    ],
+    "rewards": {
+      "xp": 60,
+      "gold": 10,
+      "items": [
+        "potion_soin_1",
+        "potion_soin_1"
+      ]
+    }
+  },
+  {
+    "id": "m2",
+    "name": "Les loups des plaines",
+    "type": "main",
+    "level": 2,
+    "giver": "aldric",
+    "turnIn": "aldric",
+    "text": "Les loups attaquent les voyageurs au sud de la ville. Chassez-en six.",
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "loup",
+        "count": 6
+      }
+    ],
+    "rewards": {
+      "xp": 180,
+      "gold": 25
+    },
+    "requires": [
+      "m1"
+    ]
+  },
+  {
+    "id": "m3",
+    "name": "Pistes de bandits",
+    "type": "main",
+    "level": 4,
+    "giver": "aldric",
+    "turnIn": "aldric",
+    "text": "Des bandits rançonnent la route. Rapportez trois de leurs insignes.",
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "bandit",
+        "count": 4
+      },
+      {
+        "type": "collect",
+        "target": "insigne_bandit",
+        "count": 3
+      }
+    ],
+    "rewards": {
+      "xp": 320,
+      "gold": 40,
+      "items": [
+        "epee_5"
+      ]
+    },
+    "requires": [
+      "m2"
+    ]
+  },
+  {
+    "id": "m4",
+    "name": "Vers le Bois-Murmure",
+    "type": "main",
+    "level": 5,
+    "giver": "aldric",
+    "turnIn": "sylve",
+    "text": "Rejoignez la garde forestière Sylve, à l’ouest.",
+    "objectives": [
+      {
+        "type": "explore",
+        "target": "foret",
+        "count": 1
+      },
+      {
+        "type": "talk",
+        "target": "sylve",
+        "count": 1
+      }
+    ],
+    "rewards": {
+      "xp": 300,
+      "gold": 30
+    },
+    "requires": [
+      "m3"
+    ]
+  },
+  {
+    "id": "m5",
+    "name": "La Mine abandonnée",
+    "type": "main",
+    "level": 6,
+    "giver": "sylve",
+    "turnIn": "sylve",
+    "text": "Un chef gobelin s’est installé dans la vieille mine. Abattez Grokk (donjon).",
+    "objectives": [
+      {
+        "type": "dungeon",
+        "target": "mine_abandonnee",
+        "count": 1
+      }
+    ],
+    "rewards": {
+      "xp": 900,
+      "gold": 90
+    },
+    "requires": [
+      "m4"
+    ]
+  },
+  {
+    "id": "m6",
+    "name": "Les naufragés",
+    "type": "main",
+    "level": 8,
+    "giver": "marin",
+    "turnIn": "marin",
+    "text": "Les pirates ont pris le bateau du vieux Marin. Donnez-leur une leçon.",
+    "objectives": [
+      {
+        "type": "explore",
+        "target": "cote",
+        "count": 1
+      },
+      {
+        "type": "kill",
+        "target": "pirate",
+        "count": 6
+      }
+    ],
+    "rewards": {
+      "xp": 700,
+      "gold": 80
+    },
+    "requires": [
+      "m5"
+    ]
+  },
+  {
+    "id": "m7",
+    "name": "Sables brûlants",
+    "type": "main",
+    "level": 9,
+    "giver": "aldric",
+    "turnIn": "zahir",
+    "text": "Portez cette lettre scellée à Zahir, dans les dunes à l’est.",
+    "objectives": [
+      {
+        "type": "deliver",
+        "target": "lettre_scellee",
+        "npc": "zahir",
+        "count": 1
+      }
+    ],
+    "rewards": {
+      "xp": 800,
+      "gold": 70
+    },
+    "requires": [
+      "m6"
+    ],
+    "onAccept": {
+      "items": [
+        "lettre_scellee"
+      ]
+    }
+  },
+  {
+    "id": "m8",
+    "name": "La Pyramide de Sable-Noir",
+    "type": "main",
+    "level": 13,
+    "giver": "zahir",
+    "turnIn": "zahir",
+    "text": "Le pharaon Akhet se réveille. Entrez dans la pyramide et détruisez-le.",
+    "objectives": [
+      {
+        "type": "dungeon",
+        "target": "pyramide",
+        "count": 1
+      }
+    ],
+    "rewards": {
+      "xp": 2600,
+      "gold": 250
+    },
+    "requires": [
+      "m7"
+    ]
+  },
+  {
+    "id": "m9",
+    "name": "Brumes du marais",
+    "type": "main",
+    "level": 14,
+    "giver": "mara",
+    "turnIn": "mara",
+    "text": "Les jeunes hydres empoisonnent le marais. Rapportez leurs yeux.",
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "hydre",
+        "count": 3
+      },
+      {
+        "type": "collect",
+        "target": "oeil_hydre",
+        "count": 2
+      }
+    ],
+    "rewards": {
+      "xp": 2000,
+      "gold": 180
+    },
+    "requires": [
+      "m8"
+    ]
+  },
+  {
+    "id": "m10",
+    "name": "Le Sommet gelé",
+    "type": "main",
+    "level": 16,
+    "giver": "torvald",
+    "turnIn": "torvald",
+    "text": "Les golems de givre descendent des cimes. Brisez-en quatre.",
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "golem_givre",
+        "count": 4
+      }
+    ],
+    "rewards": {
+      "xp": 2800,
+      "gold": 220
+    },
+    "requires": [
+      "m9"
+    ]
+  },
+  {
+    "id": "m11",
+    "name": "Au cœur du volcan",
+    "type": "main",
+    "level": 21,
+    "giver": "bran",
+    "turnIn": "bran",
+    "text": "Ignarok rassemble une armée de feu. Prenez la Citadelle de Braise.",
+    "objectives": [
+      {
+        "type": "dungeon",
+        "target": "citadelle",
+        "count": 1
+      }
+    ],
+    "rewards": {
+      "xp": 7000,
+      "gold": 700
+    },
+    "requires": [
+      "m10"
+    ]
+  },
+  {
+    "id": "m12",
+    "name": "La Reine Liche",
+    "type": "main",
+    "level": 25,
+    "giver": "ysolde",
+    "turnIn": "ysolde",
+    "text": "Descendez dans la Crypte des Rois et mettez fin au règne de la Reine Liche.",
+    "objectives": [
+      {
+        "type": "dungeon",
+        "target": "crypte",
+        "count": 1
+      }
+    ],
+    "rewards": {
+      "xp": 12000,
+      "gold": 1500,
+      "items": [
+        "potion_soin_3"
+      ]
+    },
+    "requires": [
+      "m11"
+    ]
+  }
+]

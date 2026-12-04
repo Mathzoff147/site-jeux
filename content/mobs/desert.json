@@ -1,0 +1,254 @@
+[
+  {
+    "id": "scorpion",
+    "name": "Scorpion géant",
+    "level": 9,
+    "hp": 175,
+    "dmg": 16,
+    "armor": 35,
+    "behavior": "aggressive",
+    "shape": "spider",
+    "color": "#ca8a04",
+    "size": 18,
+    "speed": 95,
+    "attackRange": 55,
+    "attackCooldown": 2.0,
+    "school": "physical",
+    "xp": 120,
+    "gold": [
+      9,
+      27
+    ],
+    "loot": [
+      {
+        "item": "dard_scorpion",
+        "chance": 0.55
+      },
+      {
+        "item": "epee_10",
+        "chance": 0.06
+      },
+      {
+        "item": "baton_10",
+        "chance": 0.06
+      },
+      {
+        "item": "arc_10",
+        "chance": 0.06
+      },
+      {
+        "item": "dagues_10",
+        "chance": 0.06
+      },
+      {
+        "item": "head_10",
+        "chance": 0.06
+      },
+      {
+        "item": "chest_10",
+        "chance": 0.06
+      },
+      {
+        "item": "legs_10",
+        "chance": 0.06
+      },
+      {
+        "item": "feet_10",
+        "chance": 0.06
+      },
+      {
+        "item": "hands_10",
+        "chance": 0.06
+      }
+    ],
+    "abilities": [
+      {
+        "type": "dot",
+        "value": 6,
+        "dur": 6,
+        "chance": 0.3
+      }
+    ]
+  },
+  {
+    "id": "chacal",
+    "name": "Chacal du désert",
+    "level": 10,
+    "hp": 150,
+    "dmg": 17,
+    "armor": 15,
+    "behavior": "aggressive",
+    "shape": "beast",
+    "color": "#d4a373",
+    "size": 18,
+    "speed": 140,
+    "attackRange": 55,
+    "attackCooldown": 2.0,
+    "school": "physical",
+    "xp": 125,
+    "gold": [
+      10,
+      30
+    ],
+    "loot": [
+      {
+        "item": "epee_10",
+        "chance": 0.06
+      },
+      {
+        "item": "baton_10",
+        "chance": 0.06
+      },
+      {
+        "item": "arc_10",
+        "chance": 0.06
+      },
+      {
+        "item": "dagues_10",
+        "chance": 0.06
+      },
+      {
+        "item": "head_10",
+        "chance": 0.06
+      },
+      {
+        "item": "chest_10",
+        "chance": 0.06
+      },
+      {
+        "item": "legs_10",
+        "chance": 0.06
+      },
+      {
+        "item": "feet_10",
+        "chance": 0.06
+      },
+      {
+        "item": "hands_10",
+        "chance": 0.06
+      }
+    ]
+  },
+  {
+    "id": "momie",
+    "name": "Momie errante",
+    "level": 11,
+    "hp": 250,
+    "dmg": 18,
+    "armor": 25,
+    "behavior": "aggressive",
+    "shape": "undead",
+    "color": "#e7e5e4",
+    "size": 18,
+    "speed": 70,
+    "attackRange": 55,
+    "attackCooldown": 2.0,
+    "school": "physical",
+    "xp": 150,
+    "gold": [
+      11,
+      33
+    ],
+    "loot": [
+      {
+        "item": "bandelette",
+        "chance": 0.5
+      },
+      {
+        "item": "epee_10",
+        "chance": 0.07
+      },
+      {
+        "item": "baton_10",
+        "chance": 0.07
+      },
+      {
+        "item": "arc_10",
+        "chance": 0.07
+      },
+      {
+        "item": "dagues_10",
+        "chance": 0.07
+      },
+      {
+        "item": "head_10",
+        "chance": 0.07
+      },
+      {
+        "item": "chest_10",
+        "chance": 0.07
+      },
+      {
+        "item": "legs_10",
+        "chance": 0.07
+      },
+      {
+        "item": "feet_10",
+        "chance": 0.07
+      },
+      {
+        "item": "hands_10",
+        "chance": 0.07
+      }
+    ]
+  },
+  {
+    "id": "elementaire_sable",
+    "name": "Élémentaire de sable",
+    "level": 12,
+    "hp": 310,
+    "dmg": 20,
+    "armor": 30,
+    "behavior": "aggressive",
+    "shape": "elemental",
+    "color": "#eab308",
+    "size": 24,
+    "speed": 95,
+    "attackRange": 55,
+    "attackCooldown": 2.0,
+    "school": "magic",
+    "xp": 175,
+    "gold": [
+      12,
+      36
+    ],
+    "loot": [
+      {
+        "item": "epee_15",
+        "chance": 0.04
+      },
+      {
+        "item": "baton_15",
+        "chance": 0.04
+      },
+      {
+        "item": "arc_15",
+        "chance": 0.04
+      },
+      {
+        "item": "dagues_15",
+        "chance": 0.04
+      },
+      {
+        "item": "head_15",
+        "chance": 0.04
+      },
+      {
+        "item": "chest_15",
+        "chance": 0.04
+      },
+      {
+        "item": "legs_15",
+        "chance": 0.04
+      },
+      {
+        "item": "feet_15",
+        "chance": 0.04
+      },
+      {
+        "item": "hands_15",
+        "chance": 0.04
+      }
+    ]
+  }
+]

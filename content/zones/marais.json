@@ -1,0 +1,46 @@
+{
+  "id": "marais",
+  "name": "Marais Brumeux",
+  "description": "Des eaux sombres d’où montent d’étranges brumes.",
+  "level": [
+    10,
+    15
+  ],
+  "rect": {
+    "x": 0,
+    "y": 3200,
+    "w": 2000,
+    "h": 1600
+  },
+  "safe": false,
+  "theme": {
+    "ground": "#3f5a3a",
+    "ground2": "#4a6644",
+    "deco": "swamp",
+    "density": 0.8
+  },
+  "spawns": [
+    {
+      "mob": "crapaud",
+      "count": 8
+    },
+    {
+      "mob": "sangsue",
+      "count": 10
+    },
+    {
+      "mob": "sorciere",
+      "count": 8
+    },
+    {
+      "mob": "hydre",
+      "count": 4
+    }
+  ],
+  "nodes": [
+    {
+      "item": "herbe_marais",
+      "count": 12
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "orc",
+  "name": "Orc",
+  "description": "Race jouable : Orc.",
+  "stats": {
+    "str": 3,
+    "sta": 2,
+    "int": -1
+  },
+  "ability": {
+    "name": "Fureur sanguinaire",
+    "description": "+8 % de dégâts infligés",
+    "mods": {
+      "dmgPct": 8
+    }
+  },
+  "skin": "#7fa35b"
+}

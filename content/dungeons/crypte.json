@@ -1,0 +1,52 @@
+{
+  "id": "crypte",
+  "name": "Crypte des Rois",
+  "description": "Sous les Marches Funestes, la Reine Liche prépare son armée.",
+  "level": 25,
+  "maxPlayers": 5,
+  "entrance": {
+    "zone": "cimetiere",
+    "x": 3000,
+    "y": 400
+  },
+  "size": {
+    "w": 2000,
+    "h": 1300
+  },
+  "theme": {
+    "ground": "#2e3330",
+    "ground2": "#383e3a",
+    "wall": "#111412"
+  },
+  "boss": "reine_liche",
+  "bossPos": {
+    "x": 1700,
+    "y": 650
+  },
+  "packs": [
+    {
+      "mob": "squelette",
+      "count": 4,
+      "x": 450,
+      "y": 350
+    },
+    {
+      "mob": "goule",
+      "count": 3,
+      "x": 500,
+      "y": 950
+    },
+    {
+      "mob": "spectre",
+      "count": 3,
+      "x": 1000,
+      "y": 650
+    },
+    {
+      "mob": "chevalier_maudit",
+      "count": 2,
+      "x": 1350,
+      "y": 400
+    }
+  ]
+}

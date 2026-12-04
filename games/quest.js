@@ -820,3 +820,20 @@ module.exports.admin = {
     return out;
   },
 };
+
+module.exports.admin.takeFields = [
+  { k: 'gold', label: '🪙 Or', type: 'num' }, { k: 'potions', label: '❤️ Potions', type: 'num' }, { k: 'ethers', label: '💧 Éthers', type: 'num' },
+  { k: 'levels', label: '⬇️ Niveaux', type: 'num' }, { k: 'inv', label: 'Vider l’inventaire', type: 'bool' }, { k: 'equip', label: 'Retirer l’équipement porté', type: 'bool' },
+  { k: 'mats', label: 'Retirer les matériaux', type: 'bool' }, { k: 'pets', label: 'Retirer les familiers et le cheval', type: 'bool' },
+];
+module.exports.admin.take = function (h, v) {
+  const out = [], isLive = h.maxHp != null; const n = k => Math.max(0, +v[k] || 0), sub = (o, k, l, out) => { const x = n(k); if (!x) return; const before = o[k] || 0; o[k] = Math.max(0, before - x); out.push(`−${Math.round(before - o[k])} ${l}`); };
+  sub(h, 'gold', 'or', out); sub(h, 'potions', 'potions', out); sub(h, 'ethers', 'éthers', out);
+  if (n('levels')) { const before = h.lvl || 1; h.lvl = Math.max(1, before - Math.floor(n('levels'))); h.xp = 0; out.push(`niveau ${before} → ${h.lvl}`); }
+  if (v.inv) { h.inv = []; out.push('inventaire vidé'); }
+  if (v.equip) { h.equip = { arme: null, armure: null, bijou: null }; out.push('équipement retiré'); }
+  if (v.mats) { h.mats = {}; out.push('matériaux retirés'); }
+  if (v.pets) { h.pets = []; h.pet = null; h.hasMount = false; h.mounted = false; out.push('familiers et cheval retirés'); }
+  if (isLive) { recalc(h); h.hp = Math.min(h.hp, h.maxHp); h.mp = Math.min(h.mp, h.maxMp); }
+  return out;
+};

@@ -1,0 +1,122 @@
+{
+  "id": "archer",
+  "name": "Archer",
+  "role": "dps",
+  "resource": "energy",
+  "primary": "agi",
+  "attack": "ranged",
+  "weaponType": "arc",
+  "color": "#15803d",
+  "description": "Tireur d’élite, frappe de loin et pose des pièges.",
+  "base": {
+    "str": 5,
+    "agi": 14,
+    "int": 4,
+    "sta": 10,
+    "spi": 6
+  },
+  "growth": {
+    "str": 0.6,
+    "agi": 2.8,
+    "int": 0.4,
+    "sta": 1.7,
+    "spi": 0.6
+  },
+  "skills": [
+    {
+      "skill": "tir_vise",
+      "level": 1
+    },
+    {
+      "skill": "fleche_empoisonnee",
+      "level": 2
+    },
+    {
+      "skill": "tir_multiple",
+      "level": 4
+    },
+    {
+      "skill": "piege_givrant",
+      "level": 6
+    },
+    {
+      "skill": "instinct",
+      "level": 10
+    },
+    {
+      "skill": "tir_mortel",
+      "level": 14
+    }
+  ],
+  "talents": [
+    {
+      "name": "Précision",
+      "nodes": [
+        {
+          "id": "oeil_de_lynx",
+          "name": "Œil de lynx",
+          "description": "+2 % de critique par point",
+          "max": 5,
+          "per": {
+            "critPct": 2
+          }
+        },
+        {
+          "id": "agilite",
+          "name": "Agilité",
+          "description": "+3 Agilité par point",
+          "max": 5,
+          "per": {
+            "agi": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "Survie",
+      "nodes": [
+        {
+          "id": "endurci",
+          "name": "Endurci",
+          "description": "+3 Endurance par point",
+          "max": 5,
+          "per": {
+            "sta": 3
+          }
+        },
+        {
+          "id": "pas_legers",
+          "name": "Pas légers",
+          "description": "+3 % de vitesse par point",
+          "max": 3,
+          "per": {
+            "speedPct": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bêtes",
+      "nodes": [
+        {
+          "id": "instinct_sauvage",
+          "name": "Instinct sauvage",
+          "description": "+3 % de dégâts par point",
+          "max": 5,
+          "per": {
+            "dmgPct": 3
+          }
+        },
+        {
+          "id": "esquive",
+          "name": "Esquive",
+          "description": "+2 % d’esquive par point",
+          "max": 5,
+          "per": {
+            "dodgePct": 2
+          }
+        }
+      ]
+    }
+  ]
+}

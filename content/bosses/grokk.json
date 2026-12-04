@@ -1,0 +1,77 @@
+{
+  "id": "grokk",
+  "name": "Grokk le Contremaître",
+  "level": 8,
+  "hp": 2200,
+  "dmg": 18,
+  "armor": 30,
+  "shape": "troll",
+  "color": "#57534e",
+  "size": 40,
+  "speed": 85,
+  "attackRange": 70,
+  "attackCooldown": 2.2,
+  "xp": 900,
+  "gold": [
+    80,
+    140
+  ],
+  "phases": [
+    {
+      "at": 1.0,
+      "attacks": [
+        "grokk_slam"
+      ]
+    },
+    {
+      "at": 0.5,
+      "speedMul": 1.3,
+      "say": "Les gars ! À l’aide !",
+      "attacks": [
+        "grokk_slam",
+        "grokk_renforts",
+        "grokk_charge"
+      ]
+    }
+  ],
+  "attacks": {
+    "grokk_slam": {
+      "type": "circle",
+      "name": "Coup de pioche",
+      "radius": 110,
+      "telegraph": 1.4,
+      "dmg": 45,
+      "cooldown": 7
+    },
+    "grokk_renforts": {
+      "type": "summon",
+      "name": "Renforts",
+      "mob": "gobelin",
+      "count": 3,
+      "cooldown": 22
+    },
+    "grokk_charge": {
+      "type": "line",
+      "name": "Ruée",
+      "width": 70,
+      "length": 420,
+      "telegraph": 1.2,
+      "dmg": 50,
+      "cooldown": 11
+    }
+  },
+  "loot": [
+    {
+      "item": "pioche_de_grokk",
+      "chance": 0.5
+    },
+    {
+      "item": "anneau_du_loup",
+      "chance": 0.4
+    },
+    {
+      "item": "potion_soin_2",
+      "chance": 1
+    }
+  ]
+}
