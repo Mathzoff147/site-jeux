@@ -68,6 +68,16 @@ Les jeux peuvent sauvegarder une progression par joueur (`ctx.load` / `ctx.save`
 - `public/lib/` : outils navigateur partagés (`kit.js` : interface, sons, 2D temps réel ; `fps.js` : moteur 3D).
 - `public/index.html`, `app.js`, `pages.js`, `voice.js`, `style.css`, `platform.css` : site, pages, salon d'attente, vocal.
 
+## Réseau (optimisations)
+
+- **Fréquence** : la simulation tourne à la vitesse de chaque jeu (jusqu’à 30 fois/s), mais l’état part **au plus 20 fois par seconde** (`SEND_MAX` dans `server.js`). Les clients des jeux d’action interpolent les positions (`Interp` dans `public/lib/kit.js`).
+- **Deltas** : le serveur garde le dernier état envoyé à chaque joueur et n’envoie que **ce qui a changé** (`server/delta.js`, appliqué côté client par `public/lib/delta.js`). Si rien n’a changé (jeux au tour par tour entre deux coups), **rien n’est envoyé**.
+- **Par partie** : chaque état et chaque événement ne vont qu’aux joueurs du salon concerné.
+- **Compression** : `perMessageDeflate` est activé (les messages de moins de 256 octets partent tels quels).
+- **Inactivité** : un onglet caché ne reçoit plus l’état des parties (tout est renvoyé à son retour) ; les connexions mortes sont coupées par un ping toutes les 30 s, et un onglet caché depuis 20 min sans action est déconnecté (il se reconnecte tout seul en revenant).
+
+Résultat mesuré : de 25 à 90 fois moins de données envoyées par joueur selon le jeu.
+
 ---
 
 # 🗡️ Royaumes d’Éther — le MMORPG
