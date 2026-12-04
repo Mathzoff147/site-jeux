@@ -360,7 +360,7 @@ function renderHUD() {
   const tg = S.mobs.find(x => x.id === m.target);
   if (tg) { const def = tg.b ? ST.bosses[tg.d] : ST.mobs[tg.d]; ui.target.innerHTML = `<div class="mo-uf">${frameHTML(def.name, def.level, tg.hp, tg.m)}</div>`; } else ui.target.innerHTML = '';
   ui.grp.innerHTML = S.group ? S.group.members.filter(g => g.id !== S.pid).map(g => `<div class="mo-uf" data-ally="${g.id}" style="cursor:pointer">${frameHTML(g.n, g.l, g.hp, g.m)}</div>`).join('') : '';
-  ui.grp.querySelectorAll('[data-ally]').forEach(b => b.onclick = () => { winData.ally = +b.dataset.ally || b.dataset.ally; sysMsg('Allié sélectionné pour les soins'); });
+  ui.grp.querySelectorAll('[data-ally]').forEach(b => b.onclick = () => { winData.ally = b.dataset.ally; sysMsg('Allié sélectionné pour les soins'); });
   const z = m.inst ? null : ST.zones[m.zone];
   ui.zone.innerHTML = m.inst ? `${esc(ST.dungeons[m.dungeon].name)}<small>${m.cleared ? 'Terminé · sortie à gauche' : 'Donjon'}</small>` : `${esc(z?.name || '')}<small>${z?.safe ? 'Zone sûre' : `Niveaux ${z?.level[0]}–${z?.level[1]}`}</small>`;
   ui.xp.style.width = `${m.xp / m.next * 100}%`; ui.xp.parentElement.title = `${m.xp} / ${m.next} XP`;
@@ -510,8 +510,8 @@ function renderWin() {
   on('[data-unequip]', b => { untip(); send({ type: 'unequip', slot: b.dataset.unequip }); });
   on('[data-abandon]', b => { if (confirm('Abandonner cette quête ?')) send({ type: 'abandon', q: b.dataset.abandon }); });
   on('[data-talent]', b => send({ type: 'talent', id: b.dataset.talent })); on('[data-reset-tal]', () => { if (confirm('Réinitialiser tous vos talents pour 50 or ?')) send({ type: 'resetTalents' }); });
-  on('[data-leavegrp]', () => send({ type: 'leaveGroup' })); on('[data-join]', b => send({ type: 'join', from: isNaN(b.dataset.join) ? b.dataset.join : +b.dataset.join }));
-  on('[data-pl]', b => openWin('player', { id: isNaN(b.dataset.pl) ? b.dataset.pl : +b.dataset.pl, name: b.dataset.pn }));
+  on('[data-leavegrp]', () => send({ type: 'leaveGroup' })); on('[data-join]', b => send({ type: 'join', from: b.dataset.join }));
+  on('[data-pl]', b => openWin('player', { id: b.dataset.pl, name: b.dataset.pn }));
   on('[data-wh]', b => { winData.lastWhisper = b.dataset.wh; chatTab = 'whisper'; closeWin(); ui.el.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x.dataset.tab === 'whisper')); ui.chatIn.value = ''; ui.chatIn.placeholder = `Chuchoter à ${b.dataset.wh}`; ui.chatIn.focus(); });
   on('[data-addfriend]', () => { const n = W.querySelector('[data-friendname]').value.trim(); if (n) send({ type: 'friend', name: n }); });
   on('[data-unfriend]', b => send({ type: 'friend', name: b.dataset.unfriend, remove: true }));
@@ -519,7 +519,7 @@ function renderWin() {
   on('[data-ginvite]', () => send({ type: 'guild', op: 'invite', name: W.querySelector('[data-ginv]').value })); on('[data-gaccept]', () => { send({ type: 'guild', op: 'accept' }); winData.ginvite = null; });
   on('[data-gleave]', () => { if (confirm('Quitter la guilde ?')) send({ type: 'guild', op: 'leave' }); }); on('[data-gkick]', b => send({ type: 'guild', op: 'kick', name: b.dataset.gkick }));
   on('[data-inv-p]', b => { send({ type: 'invite', name: b.dataset.invP }); sysMsg(`Invitation envoyée à ${b.dataset.invP}`); closeWin(); });
-  on('[data-trade-p]', b => { send({ type: 'trade', op: 'ask', to: isNaN(b.dataset.tradeP) ? b.dataset.tradeP : +b.dataset.tradeP }); openWin('trade'); });
+  on('[data-trade-p]', b => { send({ type: 'trade', op: 'ask', to: b.dataset.tradeP }); openWin('trade'); });
   on('[data-friend-p]', b => { send({ type: 'friend', name: b.dataset.friendP }); closeWin(); }); on('[data-ginv-p]', b => { send({ type: 'guild', op: 'invite', name: b.dataset.ginvP }); closeWin(); });
   on('[data-accept]', b => send({ type: 'accept', q: b.dataset.accept })); on('[data-turnin]', b => send({ type: 'turnin', q: b.dataset.turnin }));
   on('[data-buy]', b => { send({ type: 'buy', npc: dialogData.npc, item: b.dataset.buy }); sfx.play('buy'); });
