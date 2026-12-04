@@ -187,7 +187,7 @@ export default {
     api = a; ST = a.static; endShown = false; feed = [];
     sh = shell(r, api, { title: 'Mini Battle Royale', icon: '🪂', overlay: true });
     stage = new Stage(sh.main, { bg: '#1e3a8a' });
-    parts = new Particles(); floats = new Floaters(); pint = new Interp(70); sender = new InputSender(api);
+    parts = new Particles(); floats = new Floaters(); pint = new Interp(110); sender = new InputSender(api);
     renderTerrain();
     ui.hud = hud(sh.main, `<div class="tl"></div><div class="feed"></div><div class="bl"></div><div class="br"></div><div class="br-center"></div><div class="br-pick" style="display:none"></div>
       <div class="br-heal" style="display:none"><b></b></div><canvas class="br-mini" width="190" height="190"></canvas>`);
