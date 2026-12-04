@@ -178,7 +178,7 @@ export default {
     api = a; ST = a.static; endShown = false; buildSel = null; selTower = null;
     sh = shell(r, api, { title: 'Tower Defense', icon: '🏰', overlay: true });
     stage = new Stage(sh.main, { bg: '#0f1a0d' });
-    parts = new Particles(); floats = new Floaters(); eint = new Interp(60);
+    parts = new Particles(); floats = new Floaters(); eint = new Interp(90);
     renderBg();
     ui.hud = hud(sh.main, `<div class="tl"></div><div class="td-team"></div><div class="td-build"></div><div class="td-sel gk-panel" style="display:none"></div><div class="td-banner"></div>`);
     ui.hud.classList.add('td-hud');
