@@ -680,7 +680,7 @@ export default {
     sh = shell(r, api, { title: 'Zombie Survival', icon: '🧟', overlay: true });
     stage = new Stage(sh.main, { bg: '#111' });
     parts = new Particles(); floats = new Floaters();
-    zint = new Interp(70); pint = new Interp(70);
+    zint = new Interp(110); pint = new Interp(110);
     sender = new InputSender(api);
     ui.hud = hud(sh.main, `<div class="zs-vig"></div><div class="zs-frost"></div><div class="tl"></div><div class="tr"></div><div class="bl"></div><div class="br"></div><div class="zs-boss" style="display:none"></div><div class="zs-center"></div>
       <canvas class="zs-mini" width="208" height="144"></canvas><div class="zs-keys">${KEYS}</div>
@@ -792,7 +792,7 @@ export default {
       }
       case 'waveDone': bigMsg(`✔ Vague ${e.n} repoussée !`, 3); sfx.play('good'); break;
       case 'map': {
-        ST.map = e.map; ST.mapKey = e.key; renderGround(); zint = new Interp(70); parts.list.length = 0; effects = [];
+        ST.map = e.map; ST.mapKey = e.key; renderGround(); zint = new Interp(110); parts.list.length = 0; effects = [];
         bigMsg(`📍 Chapitre ${e.chapter} : ${esc(e.name)}`, 5, 'Nouvelle zone ! +250 $ et 2 grenades pour tous'); sfx.play('level');
         break;
       }
