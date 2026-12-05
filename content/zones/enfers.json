@@ -1,0 +1,46 @@
+{
+  "id": "enfers",
+  "name": "Terres infernales",
+  "description": "La terre s’est ouverte : les démons en sortent.",
+  "level": [
+    26,
+    30
+  ],
+  "rect": {
+    "x": 6000,
+    "y": 1600,
+    "w": 2000,
+    "h": 1600
+  },
+  "safe": false,
+  "theme": {
+    "ground": "#3a1414",
+    "ground2": "#5a1d1d",
+    "deco": "spike",
+    "density": 0.25
+  },
+  "spawns": [
+    {
+      "mob": "chien_enfer",
+      "count": 10
+    },
+    {
+      "mob": "cultiste",
+      "count": 8
+    },
+    {
+      "mob": "gargouille",
+      "count": 7
+    },
+    {
+      "mob": "abomination",
+      "count": 5
+    }
+  ],
+  "nodes": [
+    {
+      "item": "braise",
+      "count": 8
+    }
+  ]
+}

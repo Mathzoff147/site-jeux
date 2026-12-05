@@ -133,7 +133,7 @@ export default {
     api = a; endShown = false; C = null;
     sh = shell(r, api, { title: 'Fall Race', icon: '🏃', overlay: true });
     stage = new Stage(sh.main, { bg: '#a5b4fc' });
-    parts = new Particles(); rint = new Interp(60); sender = new InputSender(api, 30);
+    parts = new Particles(); rint = new Interp(110); sender = new InputSender(api, 30);
     clouds = Array.from({ length: 14 }, () => ({ x: Math.random() * 2400, y: Math.random() * 3000 - 1500, r: 30 + Math.random() * 40, s: 10 + Math.random() * 20 }));
     ui.hud = hud(sh.main, `<div class="tl"></div><div class="tr"></div><div class="bigw"></div><div class="fr-cos pe"></div><div class="fr-help"><kbd>C</kbd> costumes · <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> courir · <kbd>Espace</kbd> sauter · <kbd>Maj</kbd>/clic plonger</div>`);
     ui.hud.classList.add('fr-hud');
@@ -145,7 +145,7 @@ export default {
     stop = loop(frame);
   },
   update(s) {
-    if (s.course) { C = s.course; renderFloor(); rint = new Interp(60); }
+    if (s.course) { C = s.course; renderFloor(); rint = new Interp(110); }
     S = s; rint.push(s.racers.filter(r => !r.out || r.done), ['x', 'y']);
     if (s.over && !endShown) {
       endShown = true;

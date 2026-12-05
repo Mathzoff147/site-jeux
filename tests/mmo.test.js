@@ -94,3 +94,13 @@ test('chargeur : JSON invalide et référence cassée sont signalés', () => {
   assert.ok(r.errors.some(e => /casse\.json/.test(e)), r.errors.join('\n'));
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('monde agrandi : 12 zones, 6 boss, entrées de donjon dans leur zone', () => {
+  assert.equal(Object.keys(C.zones).length, 12);
+  assert.equal(Object.keys(C.bosses).length, 6);
+  assert.ok(Object.keys(C.mobs).length >= 43);
+  for (const d of Object.values(C.dungeons)) { const r = C.zones[d.entrance.zone].rect;
+    assert.ok(d.entrance.x > r.x && d.entrance.x < r.x + r.w && d.entrance.y > r.y && d.entrance.y < r.y + r.h, d.id); }
+  // chaque image référencée par le client existe
+  for (const f of ['sol-herbe', 'sol-donjon', 'boss-demon-enfers', 'classe-pretre', 'icone-potion-bleue']) assert.ok(fs.existsSync(path.join(__dirname, '../public/img/mmo', f + '.webp')), f);
+});

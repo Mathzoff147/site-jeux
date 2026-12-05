@@ -1,0 +1,46 @@
+{
+  "id": "jungle",
+  "name": "Jungle d’Émeraude",
+  "description": "Une jungle épaisse aux ruines oubliées.",
+  "level": [
+    18,
+    23
+  ],
+  "rect": {
+    "x": 6000,
+    "y": 3200,
+    "w": 2000,
+    "h": 1600
+  },
+  "safe": false,
+  "theme": {
+    "ground": "#2f5d27",
+    "ground2": "#3b7031",
+    "deco": "jungle",
+    "density": 0.4
+  },
+  "spawns": [
+    {
+      "mob": "panthere",
+      "count": 10
+    },
+    {
+      "mob": "serpent_geant",
+      "count": 9
+    },
+    {
+      "mob": "homme_lezard",
+      "count": 9
+    },
+    {
+      "mob": "plante_carnivore",
+      "count": 6
+    }
+  ],
+  "nodes": [
+    {
+      "item": "liane",
+      "count": 10
+    }
+  ]
+}

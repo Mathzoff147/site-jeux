@@ -1,0 +1,262 @@
+[
+  {
+    "id": "elem_cristal",
+    "name": "Élémentaire de cristal",
+    "level": 24,
+    "hp": 648,
+    "dmg": 48,
+    "armor": 43,
+    "behavior": "aggressive",
+    "shape": "elemental",
+    "color": "#7dd3fc",
+    "size": 20,
+    "speed": 95,
+    "attackRange": 240,
+    "attackCooldown": 2,
+    "school": "magic",
+    "xp": 576,
+    "gold": [
+      24,
+      72
+    ],
+    "loot": [
+      {
+        "item": "eclat_cristal",
+        "chance": 0.45
+      },
+      {
+        "item": "epee_20",
+        "chance": 0.05
+      },
+      {
+        "item": "baton_20",
+        "chance": 0.05
+      },
+      {
+        "item": "arc_20",
+        "chance": 0.05
+      },
+      {
+        "item": "dagues_20",
+        "chance": 0.05
+      },
+      {
+        "item": "head_20",
+        "chance": 0.05
+      },
+      {
+        "item": "chest_20",
+        "chance": 0.05
+      },
+      {
+        "item": "legs_20",
+        "chance": 0.05
+      },
+      {
+        "item": "feet_20",
+        "chance": 0.05
+      },
+      {
+        "item": "hands_20",
+        "chance": 0.05
+      }
+    ]
+  },
+  {
+    "id": "araignee_cristal",
+    "name": "Araignée de cristal",
+    "level": 24,
+    "hp": 648,
+    "dmg": 48,
+    "armor": 43,
+    "behavior": "aggressive",
+    "shape": "spider",
+    "color": "#93c5fd",
+    "size": 18,
+    "speed": 120,
+    "attackRange": 55,
+    "attackCooldown": 2,
+    "school": "physical",
+    "xp": 576,
+    "gold": [
+      24,
+      72
+    ],
+    "loot": [
+      {
+        "item": "eclat_cristal",
+        "chance": 0.45
+      },
+      {
+        "item": "epee_20",
+        "chance": 0.05
+      },
+      {
+        "item": "baton_20",
+        "chance": 0.05
+      },
+      {
+        "item": "arc_20",
+        "chance": 0.05
+      },
+      {
+        "item": "dagues_20",
+        "chance": 0.05
+      },
+      {
+        "item": "head_20",
+        "chance": 0.05
+      },
+      {
+        "item": "chest_20",
+        "chance": 0.05
+      },
+      {
+        "item": "legs_20",
+        "chance": 0.05
+      },
+      {
+        "item": "feet_20",
+        "chance": 0.05
+      },
+      {
+        "item": "hands_20",
+        "chance": 0.05
+      }
+    ],
+    "abilities": [
+      {
+        "type": "slow",
+        "value": 0.4,
+        "dur": 3,
+        "chance": 0.3
+      }
+    ]
+  },
+  {
+    "id": "griffon",
+    "name": "Griffon des cimes",
+    "level": 25,
+    "hp": 675,
+    "dmg": 50,
+    "armor": 45,
+    "behavior": "aggressive",
+    "shape": "dragon",
+    "color": "#d6b370",
+    "size": 22,
+    "speed": 130,
+    "attackRange": 55,
+    "attackCooldown": 2,
+    "school": "physical",
+    "xp": 600,
+    "gold": [
+      25,
+      75
+    ],
+    "loot": [
+      {
+        "item": "plume_griffon",
+        "chance": 0.45
+      },
+      {
+        "item": "epee_25",
+        "chance": 0.05
+      },
+      {
+        "item": "baton_25",
+        "chance": 0.05
+      },
+      {
+        "item": "arc_25",
+        "chance": 0.05
+      },
+      {
+        "item": "dagues_25",
+        "chance": 0.05
+      },
+      {
+        "item": "head_25",
+        "chance": 0.05
+      },
+      {
+        "item": "chest_25",
+        "chance": 0.05
+      },
+      {
+        "item": "legs_25",
+        "chance": 0.05
+      },
+      {
+        "item": "feet_25",
+        "chance": 0.05
+      },
+      {
+        "item": "hands_25",
+        "chance": 0.05
+      }
+    ]
+  },
+  {
+    "id": "sentinelle_cristal",
+    "name": "Sentinelle de cristal",
+    "level": 26,
+    "hp": 1053,
+    "dmg": 52,
+    "armor": 47,
+    "behavior": "aggressive",
+    "shape": "golem",
+    "color": "#60a5fa",
+    "size": 26,
+    "speed": 70,
+    "attackRange": 55,
+    "attackCooldown": 2,
+    "school": "physical",
+    "xp": 936,
+    "gold": [
+      26,
+      78
+    ],
+    "loot": [
+      {
+        "item": "eclat_cristal",
+        "chance": 0.45
+      },
+      {
+        "item": "epee_25",
+        "chance": 0.05
+      },
+      {
+        "item": "baton_25",
+        "chance": 0.05
+      },
+      {
+        "item": "arc_25",
+        "chance": 0.05
+      },
+      {
+        "item": "dagues_25",
+        "chance": 0.05
+      },
+      {
+        "item": "head_25",
+        "chance": 0.05
+      },
+      {
+        "item": "chest_25",
+        "chance": 0.05
+      },
+      {
+        "item": "legs_25",
+        "chance": 0.05
+      },
+      {
+        "item": "feet_25",
+        "chance": 0.05
+      },
+      {
+        "item": "hands_25",
+        "chance": 0.05
+      }
+    ]
+  }
+]

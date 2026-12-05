@@ -1,7 +1,7 @@
 // =====================================================================
 //  MINI BATTLE ROYALE — affichage (navigateur)
 // =====================================================================
-import { shell, endScreen, sfx, esc, css, Stage, Input, InputSender, Interp, Particles, Floaters, loop, D, hud, clamp } from '../lib/kit.js';
+import { shell, endScreen, sfx, esc, css, Stage, Input, InputSender, Interp, Particles, Floaters, loop, D, hud, clamp, mirrored } from '../lib/kit.js';
 
 const WICON = { pistolet: '🔫', smg: '🔫', pompe: '💥', fusil: '🎯', sniper: '🔭', dmr: '🏹', lmg: '⚙️', rocket: '🚀', revolver: '🤠', pompeauto: '💣', arbalete: '🏹', minigun: '🌀' };
 const RARITY = ['#9ca3af', '#22c55e', '#3b82f6', '#a855f7', '#f59e0b'];
@@ -33,37 +33,74 @@ css('br-css', `
 let api, ST, S, sh, stage, input, sender, stop, parts, floats, pint, ui = {}, terrain, endShown = false, feed = [];
 
 function noise(g, x, y, w, h, n, a) { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,255,255'},${Math.random() * a})`; g.fillRect(x + Math.random() * w, y + Math.random() * h, 2 + Math.random() * 3, 2 + Math.random() * 3); } }
+// textures (images du dossier /img/mmo) ; le terrain est redessiné quand elles arrivent
+const imgs = {};
+const pic = n => imgs[n] ||= Object.assign(new Image(), { src: `/img/mmo/${n}.webp`, onload: () => { if (ST && n.startsWith('sol')) renderTerrain(); } });
+const ready = n => { const i = pic(n); return i.complete && i.naturalWidth ? i : null; };
+const mirrors = {};
+function pat(g, n, sc) { const i = ready(n); if (!i) return null; const p = g.createPattern(mirrors[n] ||= mirrored(i), 'repeat'); p.setTransform(new DOMMatrix().scale(sc)); return p; }
+const IPIC = { medkit: 'icone-potion-rouge', shield: 'icone-potion-bleue', armor1: 'icone-armure', armor2: 'icone-bouclier' };
 function renderTerrain() {
   const S = ST.S; terrain = document.createElement('canvas'); terrain.width = S; terrain.height = S;
   const g = terrain.getContext('2d');
-  const gr = g.createRadialGradient(S / 2, S / 2, S * 0.2, S / 2, S / 2, S * 0.75); gr.addColorStop(0, '#4d7c3a'); gr.addColorStop(1, '#3d6b2e');
-  g.fillStyle = gr; g.fillRect(0, 0, S, S); noise(g, 0, 0, S, S, S * S / 120, 0.08);
-  // touffes d'herbe et fleurs
-  for (let i = 0; i < S * S / 6000; i++) { const x = Math.random() * S, y = Math.random() * S; g.fillStyle = Math.random() < 0.1 ? ['#fde047', '#f9a8d4', '#ffffff'][i % 3] : 'rgba(30,60,20,.5)'; g.fillRect(x, y, 3, 3); }
-  // chemins
-  g.strokeStyle = '#8b7355'; g.lineWidth = 34; g.lineCap = 'round';
-  for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(Math.random() * S, 0); g.bezierCurveTo(Math.random() * S, S / 3, Math.random() * S, S * 2 / 3, Math.random() * S, S); g.stroke(); }
-  g.strokeStyle = '#a08a66'; g.lineWidth = 20; g.stroke();
+  let seed = 11; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647; // mêmes chemins pour tout le monde
+  // plage tout autour, herbe au centre
+  g.fillStyle = pat(g, 'sol-sable', 0.45) || '#d6c08f'; g.fillRect(0, 0, S, S);
+  g.save(); g.beginPath(); g.roundRect(70, 70, S - 140, S - 140, 220); g.clip();
+  g.fillStyle = pat(g, 'sol-herbe', 0.5) || '#4d7c3a'; g.fillRect(0, 0, S, S);
+  const gr = g.createRadialGradient(S / 2, S / 2, S * 0.2, S / 2, S / 2, S * 0.75); gr.addColorStop(0, 'rgba(255,255,200,.05)'); gr.addColorStop(1, 'rgba(0,30,0,.22)'); g.fillStyle = gr; g.fillRect(0, 0, S, S);
+  g.restore();
+  g.strokeStyle = 'rgba(214,192,143,.55)'; g.lineWidth = 26; g.beginPath(); g.roundRect(70, 70, S - 140, S - 140, 220); g.stroke(); // bord de plage adouci
+  noise(g, 0, 0, S, S, S * S / 400, 0.05);
+  // chemins de terre
+  g.lineCap = 'round';
+  const roads = Array.from({ length: 4 }, () => [r() * S, r() * S, r() * S, r() * S]);
+  for (const [w, c] of [[40, 'rgba(70,50,30,.35)'], [34, '#8b7355'], [22, pat(g, 'sol-sable', 0.3) || '#a08a66']]) { g.strokeStyle = c; g.lineWidth = w; for (const [a, b, c2, d] of roads) { g.beginPath(); g.moveTo(a, 0); g.bezierCurveTo(b, S / 3, c2, S * 2 / 3, d, S); g.stroke(); } }
   for (const d of ST.deco) if (d.kind === 'lake') {
-    g.fillStyle = '#d6c08f'; g.beginPath(); g.ellipse(d.x, d.y, d.r * 1.35 + 18, d.r + 18, 0.3, 0, 7); g.fill();
-    const lg = g.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.r * 1.3); lg.addColorStop(0, '#1e40af'); lg.addColorStop(1, '#3b82f6');
+    g.fillStyle = pat(g, 'sol-sable', 0.4) || '#d6c08f'; g.beginPath(); g.ellipse(d.x, d.y, d.r * 1.35 + 20, d.r + 20, 0.3, 0, 7); g.fill();
+    const lg = g.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.r * 1.3); lg.addColorStop(0, '#1e3a8a'); lg.addColorStop(0.7, '#2563eb'); lg.addColorStop(1, '#38bdf8');
     g.fillStyle = lg; g.beginPath(); g.ellipse(d.x, d.y, d.r * 1.35, d.r, 0.3, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 3; g.beginPath(); g.ellipse(d.x, d.y, d.r * 1.35 - 6, d.r - 6, 0.3, 0, 7); g.stroke();
+    for (let k = 0; k < 4; k++) { g.fillStyle = '#15803d'; g.beginPath(); g.ellipse(d.x + (r() - 0.5) * d.r * 1.6, d.y + (r() - 0.5) * d.r, 12, 9, r() * 3, 0.4, 6.6); g.fill(); } // nénuphars
   }
   for (const o of ST.obs) {
-    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(o.x + 10, o.y + 12, o.w, o.h);
+    g.fillStyle = 'rgba(0,0,0,.35)'; if (o.kind === 'rock') { g.beginPath(); g.ellipse(o.x + o.w / 2 + 8, o.y + o.h / 2 + 10, o.w / 2, o.h / 2.3, 0, 0, 7); g.fill(); } else g.fillRect(o.x + 10, o.y + 12, o.w, o.h);
     if (o.kind === 'house') {
-      const roof = ['#9a3412', '#7c2d12', '#1e3a8a', '#365314', '#57534e'][o.hue];
-      g.fillStyle = roof; g.fillRect(o.x, o.y, o.w, o.h);
-      g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2;
-      for (let y = o.y + 10; y < o.y + o.h; y += 12) { g.beginPath(); g.moveTo(o.x, y); g.lineTo(o.x + o.w, y); g.stroke(); }
-      g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(o.x, o.y, o.w, o.h / 2);
-      g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 3; g.beginPath(); g.moveTo(o.x, o.y + o.h / 2); g.lineTo(o.x + o.w, o.y + o.h / 2); g.stroke(); g.strokeRect(o.x, o.y, o.w, o.h);
-      g.fillStyle = '#57534e'; g.fillRect(o.x + o.w * 0.7, o.y + 8, 18, 22); // cheminée
+      const roof = ['#9a3412', '#7c2d12', '#1e3a8a', '#365314', '#57534e'][o.hue], h2 = o.h / 2;
+      // deux pans de toit : clair au nord, sombre au sud, rangées de tuiles décalées
+      for (const [y0, sh] of [[o.y, 0.18], [o.y + h2, -0.22]]) {
+        g.fillStyle = roof; g.fillRect(o.x, y0, o.w, h2);
+        g.fillStyle = sh > 0 ? `rgba(255,255,255,${sh})` : `rgba(0,0,0,${-sh})`; g.fillRect(o.x, y0, o.w, h2);
+        g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 2;
+        for (let y = y0 + 9, row = 0; y < y0 + h2; y += 9, row++) { g.beginPath(); g.moveTo(o.x, y); g.lineTo(o.x + o.w, y); g.stroke(); for (let x = o.x + (row % 2 ? 7 : 0); x < o.x + o.w; x += 14) { g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x, y); g.stroke(); } }
+      }
+      g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(o.x, o.y + h2 - 2, o.w, 5); // faîtage
+      g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 3; g.strokeRect(o.x, o.y, o.w, o.h);
+      D.rrect(g, o.x + o.w * 0.7, o.y + 8, 18, 22, 2, '#57534e', '#292524', 2); g.fillStyle = '#1c1917'; g.fillRect(o.x + o.w * 0.7 + 4, o.y + 12, 10, 8); // cheminée
     } else if (o.kind === 'rock') {
-      g.fillStyle = '#78716c'; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28, r = o.w / 2 * (0.8 + ((k * 37) % 10) / 40); g.lineTo(o.x + o.w / 2 + Math.cos(a) * r, o.y + o.h / 2 + Math.sin(a) * r); } g.fill();
+      g.fillStyle = '#78716c'; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28, rr = o.w / 2 * (0.8 + ((k * 37) % 10) / 40); g.lineTo(o.x + o.w / 2 + Math.cos(a) * rr, o.y + o.h / 2 + Math.sin(a) * rr); } g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; g.stroke();
       g.fillStyle = 'rgba(255,255,255,.15)'; g.beginPath(); g.arc(o.x + o.w * 0.4, o.y + o.h * 0.38, o.w * 0.2, 0, 7); g.fill();
+      g.fillStyle = 'rgba(101,163,13,.5)'; g.beginPath(); g.arc(o.x + o.w * 0.62, o.y + o.h * 0.65, o.w * 0.14, 0, 7); g.fill(); // mousse
     } else { D.rrect(g, o.x, o.y, o.w, o.h, 4, '#a16207'); g.strokeStyle = '#713f12'; g.lineWidth = 4; g.strokeRect(o.x + 4, o.y + 4, o.w - 8, o.h - 8); g.beginPath(); g.moveTo(o.x + 4, o.y + 4); g.lineTo(o.x + o.w - 4, o.y + o.h - 4); g.stroke(); }
   }
+}
+function sea(g, t, S) {
+  const sg = g.createLinearGradient(0, -2000, 0, S + 2000); sg.addColorStop(0, '#0c4a6e'); sg.addColorStop(0.5, '#0e7490'); sg.addColorStop(1, '#0c4a6e');
+  g.fillStyle = sg; g.fillRect(-2000, -2000, S + 4000, S + 4000);
+  // écume qui va et vient le long de la côte
+  for (let k = 0; k < 3; k++) { const off = 8 + k * 22 + Math.sin(t * 1.3 + k) * 8; g.strokeStyle = `rgba(255,255,255,${0.45 - k * 0.13})`; g.lineWidth = 4; g.beginPath(); g.roundRect(-off, -off, S + off * 2, S + off * 2, 60 + off); g.stroke(); }
+}
+function tree(g, d, t) {
+  const sw = Math.sin(t * 1.4 + d.x * 0.01) * 2.5;
+  D.circle(g, d.x + 14, d.y + 16, d.r, 'rgba(0,0,0,.25)');
+  D.circle(g, d.x + sw, d.y, d.r, '#14532d');
+  for (let k = 0; k < 6; k++) { const a = k * 1.05 + d.r; D.circle(g, d.x + sw + Math.cos(a) * d.r * 0.55, d.y + Math.sin(a) * d.r * 0.55, d.r * 0.5, k % 2 ? '#166534' : '#15803d'); }
+  D.circle(g, d.x + sw - d.r * 0.25, d.y - d.r * 0.28, d.r * 0.42, '#22a046'); D.circle(g, d.x + sw - d.r * 0.35, d.y - d.r * 0.38, d.r * 0.18, 'rgba(255,255,255,.18)');
+}
+function bush(g, d, t) {
+  for (let k = 0; k < 5; k++) D.circle(g, d.x + Math.cos(k * 1.3) * d.r * 0.45, d.y + Math.sin(k * 1.3) * d.r * 0.45, d.r * 0.55, k % 2 ? '#3f6212' : '#4d7c0f');
+  for (let k = 0; k < 4; k++) D.circle(g, d.x + Math.cos(k * 1.7 + 0.5) * d.r * 0.5, d.y + Math.sin(k * 1.7 + 0.5) * d.r * 0.5, 3.5, k % 2 ? '#f43f5e' : '#fde047'); // baies
 }
 
 function drawPlayer(g, p) {
@@ -72,6 +109,7 @@ function drawPlayer(g, p) {
   D.shadow(g, p.x + 4, p.y + 6, 18, 12);
   g.save(); g.translate(p.x, p.y); g.rotate(p.a);
   if (p.w) { const L = { pistolet: 18, smg: 26, pompe: 30, fusil: 34, sniper: 44, dmr: 38, lmg: 36, rocket: 40, revolver: 22, pompeauto: 32, arbalete: 34, minigun: 40 }[p.w] || 26; D.rrect(g, 6, -4, L, 8, 3, '#1f2937', '#000', 1); }
+  D.rrect(g, -19, -10, 10, 20, 4, '#57534e', 'rgba(0,0,0,.5)', 1.5); // sac à dos
   D.rrect(g, -12, -15, 20, 30, 10, p.color, 'rgba(0,0,0,.5)', 2);
   if (p.armor > 0) D.rrect(g, -9, -11, 13, 22, 6, p.armor >= 100 ? '#1e3a8a' : '#475569');
   D.circle(g, 14, 9, 5, '#e2b08a');
@@ -94,14 +132,15 @@ function frame(dt, now) {
   parts.update(dt); floats.update(dt);
   const g = stage.g;
   stage.begin(dt);
-  g.fillStyle = '#1e3a8a'; g.fillRect(-2000, -2000, ST.S + 4000, ST.S + 4000); // mer
+  sea(g, t, ST.S);
   g.drawImage(terrain, 0, 0);
   // objets au sol
   for (const [id, x, y, kind, sub] of S.items) {
     const col = kind === 'weapon' ? RARITY[ST.weapons[sub].rarity] : '#e5e7eb';
     const gr = g.createRadialGradient(x, y, 0, x, y, 26); gr.addColorStop(0, col + 'aa'); gr.addColorStop(1, col + '00'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 26, 0, 7); g.fill();
     D.circle(g, x, y, 15, 'rgba(0,0,0,.45)', col, 2);
-    D.text(g, kind === 'weapon' ? WICON[sub] : IICON[sub], x, y + Math.sin(t * 3 + id) * 2, { size: 16, stroke: false });
+    const im = kind !== 'weapon' && IPIC[sub] && ready(IPIC[sub]), by = Math.sin(t * 3 + id) * 2;
+    if (im) g.drawImage(im, x - 13, y - 13 + by, 26, 26); else D.text(g, kind === 'weapon' ? WICON[sub] : IICON[sub], x, y + by, { size: 16, stroke: false });
   }
   for (const [, x, y, op] of S.chests || []) { D.shadow(g, x + 3, y + 12, 24, 8); D.rrect(g, x - 22, y - 15, 44, 30, 5, op ? '#44403c' : '#7c2d12', op ? '#57534e' : '#f59e0b', 3); if (!op) { D.rrect(g, x - 22, y - 15, 44, 10, 4, '#9a3412'); D.text(g, '🔒', x, y + 2, { size: 14, stroke: false }); if (Math.random() < 0.08) parts.burst(x, y - 12, { n: 1, color: '#fbbf24', speed: 30, life: 0.7, size: 3, grav: -40, glow: true }); } }
   for (const [, x, y, a, hpk, dr, col] of S.cars || []) { D.shadow(g, x + 5, y + 8, 44, 22); g.save(); g.translate(x, y); g.rotate(a); D.rrect(g, -40, -22, 80, 44, 12, col, '#000', 2); D.rrect(g, -10, -16, 26, 32, 6, 'rgba(15,23,42,.8)'); for (const [wx, wy] of [[-28, -24], [22, -24], [-28, 18], [22, 18]]) D.rrect(g, wx, wy, 14, 6, 2, '#111'); D.rrect(g, -38, -6, 8, 12, 2, '#52525b'); g.restore(); if (hpk < 100) D.bar(g, x - 28, y - 34, 56, 5, hpk / 100, hpk > 40 ? '#4ade80' : '#ef4444'); if (dr) D.circle(g, x, y, 8, '#fde047'); }
@@ -115,12 +154,7 @@ function frame(dt, now) {
     if (d.kind === 'lake' || d.x < v.x0 - 80 || d.x > v.x1 + 80 || d.y < v.y0 - 80 || d.y > v.y1 + 80) continue;
     const under = meP && Math.hypot(meP.x - d.x, meP.y - d.y) < d.r;
     g.globalAlpha = under ? 0.45 : 0.95;
-    if (d.kind === 'tree') {
-      D.circle(g, d.x + 12, d.y + 14, d.r, 'rgba(0,0,0,.25)');
-      D.circle(g, d.x, d.y, d.r, '#14532d'); D.circle(g, d.x - d.r * 0.2, d.y - d.r * 0.2, d.r * 0.75, '#166534'); D.circle(g, d.x - d.r * 0.35, d.y - d.r * 0.35, d.r * 0.4, '#15803d');
-    } else {
-      for (let k = 0; k < 5; k++) D.circle(g, d.x + Math.cos(k * 1.3) * d.r * 0.45, d.y + Math.sin(k * 1.3) * d.r * 0.45, d.r * 0.55, k % 2 ? '#3f6212' : '#4d7c0f');
-    }
+    if (d.kind === 'tree') tree(g, d, t); else bush(g, d, t);
     g.globalAlpha = 1;
   }
   floats.draw(g);
@@ -187,7 +221,7 @@ export default {
     api = a; ST = a.static; endShown = false; feed = [];
     sh = shell(r, api, { title: 'Mini Battle Royale', icon: '🪂', overlay: true });
     stage = new Stage(sh.main, { bg: '#1e3a8a' });
-    parts = new Particles(); floats = new Floaters(); pint = new Interp(70); sender = new InputSender(api);
+    parts = new Particles(); floats = new Floaters(); pint = new Interp(110); sender = new InputSender(api);
     renderTerrain();
     ui.hud = hud(sh.main, `<div class="tl"></div><div class="feed"></div><div class="bl"></div><div class="br"></div><div class="br-center"></div><div class="br-pick" style="display:none"></div>
       <div class="br-heal" style="display:none"><b></b></div><canvas class="br-mini" width="190" height="190"></canvas>`);

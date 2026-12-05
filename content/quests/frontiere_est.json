@@ -1,0 +1,190 @@
+[
+  {
+    "id": "e_panthere",
+    "name": "Ombres dans les feuilles",
+    "type": "side",
+    "level": 18,
+    "giver": "tala",
+    "turnIn": "tala",
+    "text": "Les panthères noires attaquent nos éclaireurs. Chassez-les.",
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "panthere",
+        "count": 8
+      }
+    ],
+    "rewards": {
+      "xp": 3400,
+      "gold": 260
+    }
+  },
+  {
+    "id": "e_lezards",
+    "name": "Le peuple écailleux",
+    "type": "side",
+    "level": 20,
+    "giver": "tala",
+    "turnIn": "tala",
+    "text": "Les hommes-lézards pillent les ruines. Repoussez-les.",
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "homme_lezard",
+        "count": 8
+      }
+    ],
+    "rewards": {
+      "xp": 4000,
+      "gold": 300
+    }
+  },
+  {
+    "id": "e_plantes",
+    "name": "Herbes folles",
+    "type": "side",
+    "level": 21,
+    "giver": "tala",
+    "turnIn": "tala",
+    "text": "Rapportez des lianes d’émeraude et détruisez les plantes carnivores.",
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "plante_carnivore",
+        "count": 5
+      },
+      {
+        "type": "collect",
+        "target": "liane",
+        "count": 6
+      }
+    ],
+    "rewards": {
+      "xp": 4600,
+      "gold": 340
+    }
+  },
+  {
+    "id": "e_cristal",
+    "name": "Le chant du cristal",
+    "type": "side",
+    "level": 24,
+    "giver": "brynja",
+    "turnIn": "brynja",
+    "text": "Brisez les élémentaires de cristal qui rôdent sur les pics.",
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "elem_cristal",
+        "count": 8
+      }
+    ],
+    "rewards": {
+      "xp": 6000,
+      "gold": 480
+    }
+  },
+  {
+    "id": "e_griffons",
+    "name": "Maîtres du ciel",
+    "type": "side",
+    "level": 25,
+    "giver": "brynja",
+    "turnIn": "brynja",
+    "text": "Les griffons attaquent les caravanes. Abattez-en quelques-uns.",
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "griffon",
+        "count": 6
+      }
+    ],
+    "rewards": {
+      "xp": 6400,
+      "gold": 500
+    }
+  },
+  {
+    "id": "e_golem",
+    "name": "Le Golem ancestral",
+    "type": "side",
+    "level": 27,
+    "giver": "brynja",
+    "turnIn": "brynja",
+    "text": "Descendez dans le Cœur de Cristal et brisez le Golem ancestral.",
+    "objectives": [
+      {
+        "type": "dungeon",
+        "target": "coeur_cristal",
+        "count": 1
+      }
+    ],
+    "rewards": {
+      "xp": 14000,
+      "gold": 1200
+    }
+  },
+  {
+    "id": "e_chiens",
+    "name": "La meute infernale",
+    "type": "side",
+    "level": 26,
+    "giver": "varek",
+    "turnIn": "varek",
+    "text": "Les chiens des enfers flairent les vivants. Abattez-les.",
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "chien_enfer",
+        "count": 10
+      }
+    ],
+    "rewards": {
+      "xp": 7200,
+      "gold": 560
+    }
+  },
+  {
+    "id": "e_cultistes",
+    "name": "Les fidèles du gouffre",
+    "type": "side",
+    "level": 28,
+    "giver": "varek",
+    "turnIn": "varek",
+    "text": "Les cultistes ouvrent des portails. Arrêtez-les.",
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "cultiste",
+        "count": 8
+      }
+    ],
+    "rewards": {
+      "xp": 8000,
+      "gold": 640
+    }
+  },
+  {
+    "id": "e_azgaroth",
+    "name": "Les Portes des Enfers",
+    "type": "side",
+    "level": 30,
+    "giver": "varek",
+    "turnIn": "varek",
+    "text": "Entrez dans les Portes des Enfers et renvoyez Azgaroth dans l’abîme.",
+    "objectives": [
+      {
+        "type": "dungeon",
+        "target": "portes_enfers",
+        "count": 1
+      }
+    ],
+    "rewards": {
+      "xp": 20000,
+      "gold": 2500
+    },
+    "requires": [
+      "e_cultistes"
+    ]
+  }
+]

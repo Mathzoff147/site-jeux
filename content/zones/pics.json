@@ -1,0 +1,46 @@
+{
+  "id": "pics",
+  "name": "Pics de Cristal",
+  "description": "Des sommets gelés où pousse un cristal vivant.",
+  "level": [
+    24,
+    27
+  ],
+  "rect": {
+    "x": 6000,
+    "y": 0,
+    "w": 2000,
+    "h": 1600
+  },
+  "safe": false,
+  "theme": {
+    "ground": "#a9c1dc",
+    "ground2": "#c3d5ea",
+    "deco": "crystal",
+    "density": 0.3
+  },
+  "spawns": [
+    {
+      "mob": "elem_cristal",
+      "count": 9
+    },
+    {
+      "mob": "araignee_cristal",
+      "count": 9
+    },
+    {
+      "mob": "griffon",
+      "count": 7
+    },
+    {
+      "mob": "sentinelle_cristal",
+      "count": 6
+    }
+  ],
+  "nodes": [
+    {
+      "item": "eclat_cristal",
+      "count": 8
+    }
+  ]
+}

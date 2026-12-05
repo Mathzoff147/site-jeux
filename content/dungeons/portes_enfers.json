@@ -1,0 +1,52 @@
+{
+  "id": "portes_enfers",
+  "name": "Portes des Enfers",
+  "description": "Le trône d’Azgaroth, au fond du gouffre.",
+  "level": 30,
+  "maxPlayers": 5,
+  "entrance": {
+    "zone": "enfers",
+    "x": 7500,
+    "y": 2400
+  },
+  "size": {
+    "w": 2200,
+    "h": 1300
+  },
+  "theme": {
+    "ground": "#2a0f0f",
+    "ground2": "#3a1515",
+    "wall": "#120505"
+  },
+  "boss": "demon_enfers",
+  "bossPos": {
+    "x": 1900,
+    "y": 650
+  },
+  "packs": [
+    {
+      "mob": "chien_enfer",
+      "count": 4,
+      "x": 450,
+      "y": 300
+    },
+    {
+      "mob": "cultiste",
+      "count": 3,
+      "x": 500,
+      "y": 1000
+    },
+    {
+      "mob": "gargouille",
+      "count": 3,
+      "x": 1100,
+      "y": 650
+    },
+    {
+      "mob": "abomination",
+      "count": 1,
+      "x": 1500,
+      "y": 650
+    }
+  ]
+}

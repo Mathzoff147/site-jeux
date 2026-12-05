@@ -1,0 +1,156 @@
+[
+  {
+    "id": "eclat_cristal",
+    "name": "Éclat de cristal",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 6,
+    "stack": 20
+  },
+  {
+    "id": "plume_griffon",
+    "name": "Plume de griffon",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 6,
+    "stack": 20
+  },
+  {
+    "id": "corne_demon",
+    "name": "Corne de démon",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 6,
+    "stack": 20
+  },
+  {
+    "id": "liane",
+    "name": "Liane d’émeraude",
+    "type": "material",
+    "rarity": "common",
+    "level": 1,
+    "price": 6,
+    "stack": 20
+  },
+  {
+    "id": "marteau_du_golem",
+    "name": "Marteau du Golem",
+    "type": "weapon",
+    "slot": "weapon",
+    "rarity": "legendary",
+    "level": 27,
+    "stats": {
+      "dmg": 60,
+      "str": 36,
+      "sta": 22
+    },
+    "price": 11000,
+    "weaponType": "epee",
+    "classes": [
+      "guerrier",
+      "paladin"
+    ]
+  },
+  {
+    "id": "coeur_de_cristal",
+    "name": "Cœur de cristal",
+    "type": "armor",
+    "slot": "neck",
+    "rarity": "legendary",
+    "level": 27,
+    "stats": {
+      "sta": 26,
+      "armor": 40,
+      "spi": 14
+    },
+    "price": 11000
+  },
+  {
+    "id": "bouclier_de_cristal",
+    "name": "Garde-mains de cristal",
+    "type": "armor",
+    "slot": "hands",
+    "rarity": "legendary",
+    "level": 27,
+    "stats": {
+      "armor": 55,
+      "sta": 20,
+      "str": 12
+    },
+    "price": 11000
+  },
+  {
+    "id": "lame_infernale",
+    "name": "Lames infernales",
+    "type": "weapon",
+    "slot": "weapon",
+    "rarity": "legendary",
+    "level": 30,
+    "stats": {
+      "dmg": 66,
+      "agi": 42,
+      "sta": 18
+    },
+    "price": 14000,
+    "weaponType": "dagues",
+    "classes": [
+      "voleur"
+    ]
+  },
+  {
+    "id": "baton_infernal",
+    "name": "Bâton du Seigneur démon",
+    "type": "weapon",
+    "slot": "weapon",
+    "rarity": "legendary",
+    "level": 30,
+    "stats": {
+      "dmg": 62,
+      "int": 44,
+      "spi": 26
+    },
+    "price": 14000,
+    "weaponType": "baton",
+    "classes": [
+      "mage",
+      "pretre"
+    ]
+  },
+  {
+    "id": "arc_infernal",
+    "name": "Arc des Abysses",
+    "type": "weapon",
+    "slot": "weapon",
+    "rarity": "legendary",
+    "level": 30,
+    "stats": {
+      "dmg": 68,
+      "agi": 42,
+      "sta": 20
+    },
+    "price": 14000,
+    "weaponType": "arc",
+    "classes": [
+      "archer"
+    ]
+  },
+  {
+    "id": "couronne_infernale",
+    "name": "Couronne de cornes",
+    "type": "armor",
+    "slot": "head",
+    "rarity": "legendary",
+    "level": 30,
+    "stats": {
+      "armor": 70,
+      "str": 22,
+      "agi": 22,
+      "int": 22,
+      "sta": 24
+    },
+    "price": 14000
+  }
+]

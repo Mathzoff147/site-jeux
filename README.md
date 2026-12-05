@@ -68,6 +68,16 @@ Les jeux peuvent sauvegarder une progression par joueur (`ctx.load` / `ctx.save`
 - `public/lib/` : outils navigateur partagés (`kit.js` : interface, sons, 2D temps réel ; `fps.js` : moteur 3D).
 - `public/index.html`, `app.js`, `pages.js`, `voice.js`, `style.css`, `platform.css` : site, pages, salon d'attente, vocal.
 
+## Réseau (optimisations)
+
+- **Fréquence** : la simulation tourne à la vitesse de chaque jeu (jusqu’à 30 fois/s), mais l’état part **au plus 20 fois par seconde** (`SEND_MAX` dans `server.js`). Les clients des jeux d’action interpolent les positions (`Interp` dans `public/lib/kit.js`).
+- **Deltas** : le serveur garde le dernier état envoyé à chaque joueur et n’envoie que **ce qui a changé** (`server/delta.js`, appliqué côté client par `public/lib/delta.js`). Si rien n’a changé (jeux au tour par tour entre deux coups), **rien n’est envoyé**.
+- **Par partie** : chaque état et chaque événement ne vont qu’aux joueurs du salon concerné.
+- **Compression** : `perMessageDeflate` est activé (les messages de moins de 256 octets partent tels quels).
+- **Inactivité** : un onglet caché ne reçoit plus l’état des parties (tout est renvoyé à son retour) ; les connexions mortes sont coupées par un ping toutes les 30 s, et un onglet caché depuis 20 min sans action est déconnecté (il se reconnecte tout seul en revenant).
+
+Résultat mesuré : de 25 à 90 fois moins de données envoyées par joueur selon le jeu.
+
 ---
 
 # 🗡️ Royaumes d’Éther — le MMORPG
@@ -127,7 +137,7 @@ Sur Render (ce que vous utilisez déjà) :
    - domaine nu (`mondomaine.fr`) : un enregistrement **A** vers l’IP indiquée par Render (ou ALIAS/ANAME si votre registraire le propose).
 4. Attendez la propagation DNS (de quelques minutes à quelques heures). Render crée le certificat HTTPS tout seul, les WebSockets passent en `wss://` automatiquement.
 
-Sur un serveur à vous (VPS) : installez Node 22, lancez `npm start` avec `PORT=3000` (par exemple via `pm2` ou un service systemd), et mettez Caddy ou Nginx devant pour le HTTPS. Avec Caddy, deux lignes suffisent : `jeux.mondomaine.fr` puis `reverse_proxy localhost:3000`.
+Sur un serveur à vous (VPS Ubuntu/Debian, par exemple Infomaniak) : copiez `deploy/install-vps.sh` sur le serveur et lancez `sudo bash install-vps.sh`. Il installe Node 22, le site, Caddy (HTTPS automatique), le pare-feu et le démarrage automatique. Ensuite, `sudo maj-site` met le site à jour depuis GitHub. La base reste sur le disque du VPS ; la sauvegarde GitHub (facultative) est envoyée toutes les heures.
 
 ## Ajouter du contenu (sans toucher au code)
 

@@ -4,7 +4,7 @@
 //  (vallée, désert, neige, volcan, cristal, lune), chevalement, ascenseur,
 //  camions, mineurs qui creusent, managers, créatures, filons, particules.
 // =====================================================================
-import { shell, sfx, esc, css, loop, clamp } from '../lib/kit.js';
+import { shell, sfx, esc, css, loop, clamp, solPattern } from '../lib/kit.js';
 
 css('mine-css', `
 .mn { position:absolute; inset:0; display:flex; flex-direction:column; background:#120c07; color:#fef3c7; font-variant-numeric:tabular-nums; }
@@ -94,7 +94,7 @@ css('mine-css', `
 .mn-chest .base { position:absolute; bottom:0; left:0; right:0; height:46px; border-radius:6px 6px 10px 10px; background:linear-gradient(var(--c1),var(--c2)); border:4px solid var(--c3); box-shadow:inset 0 -8px 0 #0003; }
 .mn-chest .lid { position:absolute; top:4px; left:0; right:0; height:30px; border-radius:40px 40px 6px 6px; background:linear-gradient(var(--c1),var(--c2)); border:4px solid var(--c3); transform-origin:10% 100%; z-index:2; }
 .mn-chest .lock { position:absolute; left:50%; top:24px; width:16px; height:18px; margin-left:-8px; border-radius:4px; background:var(--c3); z-index:3; box-shadow:0 0 8px var(--c3); }
-.mn-chest.s { --c1:#94a3b8; --c2:#475569; --c3:#f1f5f9; } .mn-chest.g { --c1:#facc15; --c2:#a16207; --c3:#fff7ae; } .mn-chest.g .base, .mn-chest.g .lid { box-shadow:0 0 22px #facc15aa; }
+.mn-chest.s { --c1:#94a3b8; --c2:#475569; --c3:#f1f5f9; } .mn-chest.d { --c1:#67e8f9; --c2:#0e7490; --c3:#ecfeff; } .mn-chest.d .base, .mn-chest.d .lid { box-shadow:0 0 26px #67e8f9cc; } .mn-chest.m { --c1:#e11d48; --c2:#4c0519; --c3:#fde047; } .mn-chest.m .base, .mn-chest.m .lid { box-shadow:0 0 30px #f43f5ecc, 0 0 60px #a855f788; } .mn-chest.g { --c1:#facc15; --c2:#a16207; --c3:#fff7ae; } .mn-chest.g .base, .mn-chest.g .lid { box-shadow:0 0 22px #facc15aa; }
 .mn-chest.idle { animation:mnbob 2.2s ease-in-out infinite; } @keyframes mnbob { 50% { transform:translateY(-4px) rotate(-2deg); } }
 .mn-modal { position:absolute; inset:0; z-index:30; display:grid; place-items:center; background:radial-gradient(circle,#000a,#000d); animation:mnfade .25s; }
 @keyframes mnfade { from { opacity:0; } }
@@ -167,6 +167,8 @@ const BIO = {
   lune: { sky: ['#02030a', '#0d1022'], far: '#4b4b57', hill: '#8a8a95', hill2: '#6d6d78', ground: '#a3a3ad', rock: ['#5a5a66', '#2a2a33'], fog: '#1e1b4b' },
   ocean: { sky: ['#06324a', '#0e7490'], far: '#155e75', hill: '#0f766e', hill2: '#115e59', ground: '#d6c08e', rock: ['#2c4a52', '#13262b'], fog: '#67e8f9' },
   celeste: { sky: ['#7c9cf0', '#fde2f3'], far: '#c7d2fe', hill: '#f5f3ff', hill2: '#e0e7ff', ground: '#fef3c7', rock: ['#8b85a8', '#4b4669'], fog: '#fde2f3' },
+  enfer: { sky: ['#2a0505', '#b91c1c'], far: '#450a0a', hill: '#3f0d0d', hill2: '#260808', ground: '#1c0a0a', rock: ['#3b0d0d', '#120303'], fog: '#ef4444' },
+  neant: { sky: ['#000000', '#0b0420'], far: '#1e1b4b', hill: '#312e81', hill2: '#1e1b4b', ground: '#4c1d95', rock: ['#1e1b4b', '#05030f'], fog: '#a78bfa' },
 };
 const NIGHT = ['#050816', '#1b2547'];
 
@@ -196,6 +198,27 @@ function layout() {
 }
 
 // ------------------------------------------------------------ textures de roche (mises en cache)
+const SOLB = { prairie: 'herbe', desert: 'sable', neige: 'neige', volcan: 'lave', enfer: 'lave', ocean: 'sable', celeste: 'herbe' };
+// texture photo posée sur la couleur du biome (oy : décalage vertical pour que les rangées se raccordent)
+function texOver(x, n, sc, a, oy, rx, ry, rw, rh, op = 'overlay') {
+  const p = solPattern(x, n, sc, () => TEX.clear()); if (!p) return;
+  p.setTransform(new DOMMatrix().translate(0, oy).scale(sc));
+  x.save(); x.globalAlpha = a; x.globalCompositeOperation = op; x.fillStyle = p; x.fillRect(rx, ry, rw, rh); x.restore();
+}
+// grappe de cristaux à facettes (dir 1 : pousse vers le haut, -1 : pend du plafond)
+function crystals(x, cx, cy, s, ore, glow, r, dir) {
+  const n = 3 + Math.floor(r() * 3);
+  for (let k = 0; k < n; k++) {
+    const a = (r() - 0.5) * 1.1, h = s * (0.6 + r() * 0.8), w = s * (0.22 + r() * 0.12), bx = cx + (k - n / 2) * w * 1.1;
+    x.save(); x.translate(bx, cy); x.rotate(a); x.scale(1, -dir);
+    x.fillStyle = ore; x.beginPath(); x.moveTo(-w, 0); x.lineTo(-w, h * 0.7); x.lineTo(0, h); x.lineTo(w, h * 0.7); x.lineTo(w, 0); x.closePath(); x.fill();
+    x.fillStyle = rgba(glow, 0.75); x.beginPath(); x.moveTo(-w, 0); x.lineTo(-w, h * 0.7); x.lineTo(0, h); x.lineTo(-w * 0.1, 0); x.closePath(); x.fill();
+    x.strokeStyle = 'rgba(0,0,0,.45)'; x.lineWidth = 1; x.stroke();
+    x.fillStyle = 'rgba(255,255,255,.8)'; x.fillRect(-w * 0.6, h * 0.25, w * 0.25, h * 0.35);
+    x.restore();
+  }
+  x.save(); x.globalCompositeOperation = 'lighter'; const g1 = x.createRadialGradient(cx, cy - dir * s * 0.4, 1, cx, cy - dir * s * 0.4, s * 1.4); g1.addColorStop(0, rgba(glow, 0.35)); g1.addColorStop(1, rgba(glow, 0)); x.fillStyle = g1; x.fillRect(cx - s * 1.5, cy - s * 1.9, s * 3, s * 3.8); x.restore();
+}
 function rockTex(row) {
   const m = S.mine, key = `${m.id}|${row.k}|${L.W}|${row.h}|${row.sc}|${L.SW}|${dpr}`;
   if (TEX.has(key)) return TEX.get(key);
@@ -205,6 +228,11 @@ function rockTex(row) {
   const B = BIO[m.biome], r = rng(hstr(key)), depth = row.i != null ? row.i : row.k === 'bed' ? 22 : -1, dk = clamp(0.05 + depth * 0.03, 0, 0.55);
   const top = shade(B.rock[0], -dk), bot = shade(B.rock[1], -dk);
   let gr = x.createLinearGradient(0, 0, 0, row.h); gr.addColorStop(0, top); gr.addColorStop(1, bot); x.fillStyle = gr; x.fillRect(0, 0, L.W, row.h);
+  texOver(x, 'donjon', 0.45, 0.45, -row.y, 0, 0, L.W, row.h);
+  if (row.k === 'bed' && (m.biome === 'volcan' || m.biome === 'enfer')) texOver(x, 'lave', 0.35, 0.5, -row.y, 0, row.h * 0.4, L.W, row.h * 0.6, 'source-over');
+  // limite de strate (couche géologique)
+  { x.beginPath(); x.moveTo(0, 0); for (let xx = 0; xx <= L.W; xx += 24) x.lineTo(xx, 3 + Math.sin(xx / 80 + row.y) * 2.5 + r() * 1.5); x.lineTo(L.W, 0); x.closePath(); x.fillStyle = 'rgba(0,0,0,.28)'; x.fill();
+    x.strokeStyle = 'rgba(255,255,255,.07)'; x.lineWidth = 1.5; x.beginPath(); for (let xx = 0; xx <= L.W; xx += 24) x.lineTo(xx, 6 + Math.sin(xx / 80 + row.y) * 2.5); x.stroke(); }
   // blocs et strates
   for (let k = 0; k < L.W * row.h / 900; k++) {
     const bx = r() * L.W, by = r() * row.h, s = 6 + r() * 26; x.fillStyle = r() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.12)';
@@ -217,7 +245,7 @@ function rockTex(row) {
   for (let k = 0; k < L.W * row.h / 2600; k++) ore(r() * L.W, r() * row.h, 2 + r() * 4);
   if (row.k === 'bed') {
     gr = x.createLinearGradient(0, 0, 0, row.h); gr.addColorStop(0, 'rgba(0,0,0,0)');
-    gr.addColorStop(1, m.biome === 'volcan' ? 'rgba(249,115,22,.55)' : m.biome === 'cristal' ? 'rgba(167,139,250,.45)' : m.biome === 'lune' ? 'rgba(56,189,248,.35)' : 'rgba(0,0,0,.6)');
+    gr.addColorStop(1, m.biome === 'volcan' ? 'rgba(249,115,22,.55)' : m.biome === 'cristal' ? 'rgba(167,139,250,.45)' : m.biome === 'lune' ? 'rgba(56,189,248,.35)' : m.biome === 'enfer' ? 'rgba(220,38,38,.6)' : m.biome === 'neant' ? 'rgba(139,92,246,.5)' : 'rgba(0,0,0,.6)');
     x.fillStyle = gr; x.fillRect(0, 0, L.W, row.h);
   }
   // tunnel creusé
@@ -232,7 +260,10 @@ function rockTex(row) {
     else {
       path(); x.save(); x.clip();
       gr = x.createLinearGradient(0, t0, 0, t1); gr.addColorStop(0, '#120b06'); gr.addColorStop(0.75, '#2a1d12'); gr.addColorStop(1, '#3a2817'); x.fillStyle = gr; x.fillRect(x0, t0 - 10, x1 - x0 + 20, t1 - t0 + 20);
+      texOver(x, 'donjon', 0.25, 0.22, -row.y, x0, t0 - 10, x1 - x0 + 20, t1 - t0 + 20, 'soft-light');
       x.fillStyle = 'rgba(255,255,255,.03)'; for (let k = 0; k < 40; k++) x.fillRect(x0 + r() * (x1 - x0), t0 + r() * (t1 - t0), 2 + r() * 6, 2);
+      // sol de gravier
+      x.fillStyle = 'rgba(0,0,0,.35)'; for (let k = 0; k < (x1 - x0) / 5; k++) { x.beginPath(); x.ellipse(x0 + r() * (x1 - x0), t1 - 2 - r() * 6, 1.5 + r() * 2.5, 1 + r() * 1.5, 0, 0, TAU); x.fill(); }
       // ombre intérieure
       gr = x.createLinearGradient(0, t0, 0, t0 + 18); gr.addColorStop(0, 'rgba(0,0,0,.7)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(x0, t0, x1 - x0 + 12, 18);
       x.restore();
@@ -246,6 +277,9 @@ function rockTex(row) {
           x.fillStyle = '#7c4a21'; x.fillRect(xx, t0 + 4, 7, t1 - t0 - 4); x.fillRect(xx + 50, t0 + 4, 7, t1 - t0 - 4);
           x.fillStyle = '#92582a'; x.fillRect(xx - 4, t0 + 2, 65, 8); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(xx - 4, t0 + 8, 65, 2);
         }
+        // cristaux au plafond et au pied des parois
+        for (let k = 0; k < 2; k++) crystals(x, x0 + 40 + r() * (x1 - x0 - 120), t0 + 5, 10 + r() * 6, m.ore, m.glow, r, -1);
+        crystals(x, x1 - 22, t1 - 2, 11, m.ore, m.glow, r, 1);
         // front de taille : veines de minerai
         for (let k = 0; k < 9; k++) ore(x1 - 8 + r() * 14, t0 + 8 + r() * (t1 - t0 - 14), 3 + r() * 4);
       }
@@ -263,7 +297,7 @@ function skyState() {
 
 // ------------------------------------------------------------ éléments dessinés
 function drawHat(x, hx, hy, r, k) {
-  x.save(); x.translate(hx, hy);
+  const t = performance.now() / 1000; x.save(); x.translate(hx, hy);
   const dome = (col) => { x.fillStyle = col; x.beginPath(); x.arc(0, -r * 0.15, r * 1.12, Math.PI, 0); x.fill(); x.fillRect(-r * 1.45, -r * 0.3, r * 2.9, r * 0.38); x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.arc(-r * 0.35, -r * 0.65, r * 0.32, 0, TAU); x.fill(); x.fillStyle = '#fef08a'; x.beginPath(); x.arc(r * 0.75, -r * 0.55, r * 0.3, 0, TAU); x.fill(); };
   switch (k) {
     case 'rouge': dome('#dc2626'); break; case 'bleu': dome('#2563eb'); break; case 'vert': dome('#16a34a'); break; case 'dore': dome('#facc15'); x.strokeStyle = '#fff7ae'; x.lineWidth = 1; x.stroke(); break;
@@ -282,6 +316,14 @@ function drawHat(x, hx, hy, r, k) {
     case 'robot': x.fillStyle = '#94a3b8'; x.beginPath(); x.roundRect(-r * 1.15, -r * 1.3, r * 2.3, r * 2.2, r * 0.35); x.fill(); x.fillStyle = '#0f172a'; x.fillRect(-r * 0.8, -r * 0.6, r * 1.6, r * 0.55); x.fillStyle = '#22d3ee'; x.fillRect(-r * 0.6, -r * 0.5, r * 0.4, r * 0.35); x.fillRect(r * 0.2, -r * 0.5, r * 0.4, r * 0.35); x.strokeStyle = '#64748b'; x.lineWidth = r * 0.2; x.beginPath(); x.moveTo(0, -r * 1.3); x.lineTo(0, -r * 2); x.stroke(); x.fillStyle = '#ef4444'; x.beginPath(); x.arc(0, -r * 2.1, r * 0.25, 0, TAU); x.fill(); break;
     case 'citrouille': x.fillStyle = '#ea580c'; for (const o of [-0.6, 0, 0.6]) { x.beginPath(); x.ellipse(o * r, -r * 0.2, r * 0.75, r * 1.15, 0, 0, TAU); x.fill(); } x.fillStyle = '#15803d'; x.fillRect(-r * 0.15, -r * 1.6, r * 0.3, r * 0.5); x.fillStyle = '#fde047'; x.beginPath(); x.moveTo(-r * 0.6, -r * 0.5); x.lineTo(-r * 0.3, -r * 0.9); x.lineTo(0, -r * 0.5); x.moveTo(r * 0.1, -r * 0.5); x.lineTo(r * 0.4, -r * 0.9); x.lineTo(r * 0.7, -r * 0.5); x.fill(); break;
     case 'astronaute': x.strokeStyle = 'rgba(224,242,254,.9)'; x.lineWidth = r * 0.25; x.fillStyle = 'rgba(186,230,253,.25)'; x.beginPath(); x.arc(0, r * 0.1, r * 1.45, 0, TAU); x.fill(); x.stroke(); x.strokeStyle = '#e5e7eb'; x.beginPath(); x.moveTo(r * 0.6, -r * 1.2); x.lineTo(r * 1, -r * 2.1); x.stroke(); x.fillStyle = '#ef4444'; x.beginPath(); x.arc(r * 1, -r * 2.2, r * 0.25, 0, TAU); x.fill(); break;
+    case 'diable': dome('#991b1b'); x.fillStyle = '#dc2626'; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(s * r * 0.5, -r * 0.9); x.quadraticCurveTo(s * r * 1.3, -r * 1.4, s * r * 1.1, -r * 2.3); x.quadraticCurveTo(s * r * 0.8, -r * 1.5, s * r * 0.15, -r * 1.1); x.fill(); } break;
+    case 'ninja': x.fillStyle = '#111827'; x.beginPath(); x.arc(0, -r * 0.15, r * 1.15, Math.PI, 0); x.fill(); x.fillStyle = '#dc2626'; x.fillRect(-r * 1.2, -r * 0.65, r * 2.4, r * 0.4); x.beginPath(); x.moveTo(-r * 1.1, -r * 0.5); x.lineTo(-r * 2, -r * 0.1 + Math.sin(t * 6) * r * 0.2); x.lineTo(-r * 1.9, -r * 0.5); x.fill(); break;
+    case 'pharaon': x.fillStyle = '#1d4ed8'; x.beginPath(); x.moveTo(-r * 1.4, r * 0.6); x.lineTo(-r * 1.1, -r * 1.3); x.lineTo(r * 1.1, -r * 1.3); x.lineTo(r * 1.4, r * 0.6); x.fill(); x.fillStyle = '#facc15'; for (let k = 0; k < 4; k++) x.fillRect(-r * 1.3 + k * 0.05 * r, -r * 1 + k * r * 0.45, r * 2.6 - k * 0.1 * r, r * 0.16); x.beginPath(); x.arc(0, -r * 1.45, r * 0.3, 0, TAU); x.fill(); break;
+    case 'champignon': x.fillStyle = '#dc2626'; x.beginPath(); x.ellipse(0, -r * 0.6, r * 1.8, r * 1.2, 0, Math.PI, 0); x.fill(); x.fillStyle = '#fff'; for (const [a, b, c] of [[-0.9, -1.1, 0.3], [0.3, -1.5, 0.35], [1, -0.9, 0.25]]) { x.beginPath(); x.arc(a * r, b * r, c * r, 0, TAU); x.fill(); } break;
+    case 'alien': dome('#4ade80'); x.strokeStyle = '#16a34a'; x.lineWidth = r * 0.2; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(s * r * 0.4, -r * 1.1); x.lineTo(s * r * 0.9, -r * 2.3); x.stroke(); x.fillStyle = '#a3e635'; x.beginPath(); x.arc(s * r * 0.9, -r * 2.4, r * 0.32, 0, TAU); x.fill(); } break;
+    case 'samourai': x.fillStyle = '#7f1d1d'; x.beginPath(); x.arc(0, -r * 0.15, r * 1.2, Math.PI, 0); x.fill(); x.fillStyle = '#292524'; x.beginPath(); x.moveTo(-r * 1.8, r * 0.1); x.lineTo(-r * 1.2, -r * 0.4); x.lineTo(r * 1.2, -r * 0.4); x.lineTo(r * 1.8, r * 0.1); x.fill(); x.fillStyle = '#facc15'; x.beginPath(); x.moveTo(0, -r * 1); x.quadraticCurveTo(-r * 1.4, -r * 1.6, -r * 1.3, -r * 2.4); x.quadraticCurveTo(-r * 0.6, -r * 1.6, 0, -r * 1.4); x.quadraticCurveTo(r * 0.6, -r * 1.6, r * 1.3, -r * 2.4); x.quadraticCurveTo(r * 1.4, -r * 1.6, 0, -r * 1); x.fill(); break;
+    case 'licorne': dome('#f5d0fe'); x.fillStyle = '#fde047'; x.beginPath(); x.moveTo(-r * 0.3, -r * 1.1); x.lineTo(0, -r * 3); x.lineTo(r * 0.3, -r * 1.1); x.fill(); x.strokeStyle = '#f472b6'; x.lineWidth = r * 0.1; for (let k = 1; k < 4; k++) { x.beginPath(); x.moveTo(-r * 0.3 + k * 0.05 * r, -r * (1.1 + k * 0.45)); x.lineTo(r * 0.3 - k * 0.05 * r, -r * (1.3 + k * 0.45)); x.stroke(); } break;
+    case 'cosmos': { const cg = x.createLinearGradient(-r, -r * 1.3, r, r * 0.3); cg.addColorStop(0, '#312e81'); cg.addColorStop(0.5, '#7c3aed'); cg.addColorStop(1, '#0ea5e9'); x.fillStyle = cg; x.beginPath(); x.arc(0, -r * 0.15, r * 1.2, Math.PI, 0); x.fill(); x.fillRect(-r * 1.45, -r * 0.3, r * 2.9, r * 0.38); x.fillStyle = '#fff'; for (let k = 0; k < 6; k++) { x.globalAlpha = 0.5 + 0.5 * Math.sin(t * 3 + k); x.fillRect(-r * 0.9 + k * r * 0.33, -r * (0.5 + (k % 3) * 0.25), r * 0.12, r * 0.12); } x.globalAlpha = 1; break; }
     default: dome('#facc15');
   }
   x.restore();
@@ -368,6 +410,37 @@ function drawCreature(x, c, px, py, t, fl) {
     x.fillStyle = W || '#a8a29e'; x.beginPath(); x.roundRect(-10, -66, 20, 17, 5); x.fill();
     x.strokeStyle = 'rgba(0,0,0,.3)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(-10, -30); x.lineTo(0, -24); x.lineTo(8, -34); x.stroke();
     x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = S.mine.glow; x.shadowColor = S.mine.glow; x.shadowBlur = 10; x.fillRect(-6, -60, 4, 3); x.fillRect(2, -60, 4, 3); x.beginPath(); x.arc(0, -32, 4, 0, TAU); x.fill(); x.restore();
+  } else if (c.kind === 'araignee') {
+    const b = Math.sin(t * 9) * 2; x.translate(0, -b); x.strokeStyle = W || '#7c3aed'; x.lineWidth = 2.5;
+    for (const s of [-1, 1]) for (let k = 0; k < 4; k++) { const ph = Math.sin(t * 12 + k * 1.3) * 4; x.beginPath(); x.moveTo(s * 6, -12); x.quadraticCurveTo(s * (18 + k * 3), -28 + k * 4 + ph, s * (24 + k * 4), -2 + ph * 0.3); x.stroke(); }
+    x.fillStyle = W || '#4c1d95'; x.beginPath(); x.ellipse(-8, -14, 14, 11, 0, 0, TAU); x.fill(); x.fillStyle = W || '#6d28d9'; x.beginPath(); x.ellipse(8, -14, 8, 7, 0, 0, TAU); x.fill();
+    x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = 'rgba(196,181,253,.8)'; for (const [cx2, cy2] of [[-12, -20], [-4, -22], [-10, -10]]) { x.beginPath(); x.moveTo(cx2, cy2 - 5); x.lineTo(cx2 + 3, cy2); x.lineTo(cx2, cy2 + 5); x.lineTo(cx2 - 3, cy2); x.fill(); } x.restore();
+    x.fillStyle = '#ef4444'; for (const [ex, ey] of [[11, -17], [14, -15], [11, -13]]) { x.beginPath(); x.arc(ex, ey, 1.6, 0, TAU); x.fill(); }
+  } else if (c.kind === 'ver') {
+    x.fillStyle = W || '#a16207'; for (let k = 6; k >= 0; k--) { const sx2 = -36 + k * 10, sy2 = -10 - Math.abs(Math.sin(t * 4 - k * 0.6)) * 10 - (k > 4 ? (k - 4) * 8 : 0); x.beginPath(); x.ellipse(sx2, sy2, 11 - k * 0.3, 10, 0, 0, TAU); x.fill(); x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 1.5; x.stroke(); }
+    const hx = 26, hy = -34 - Math.abs(Math.sin(t * 4 - 3.6)) * 10; x.fillStyle = W || '#ca8a04'; x.beginPath(); x.arc(hx, hy, 12, 0, TAU); x.fill(); x.fillStyle = '#450a0a'; x.beginPath(); x.arc(hx + 4, hy, 7, 0, TAU); x.fill();
+    x.fillStyle = '#fef3c7'; for (let k = 0; k < 8; k++) { const an = k / 8 * TAU; x.beginPath(); x.moveTo(hx + 4 + Math.cos(an) * 7, hy + Math.sin(an) * 7); x.lineTo(hx + 4 + Math.cos(an) * 3, hy + Math.sin(an) * 3); x.lineTo(hx + 4 + Math.cos(an + 0.3) * 7, hy + Math.sin(an + 0.3) * 7); x.fill(); }
+  } else if (c.kind === 'elem') {
+    const fl = Math.sin(t * 5); x.save(); x.globalCompositeOperation = 'lighter';
+    const gg = x.createRadialGradient(0, -30, 4, 0, -30, 46); gg.addColorStop(0, 'rgba(253,224,71,.9)'); gg.addColorStop(0.5, 'rgba(249,115,22,.55)'); gg.addColorStop(1, 'rgba(220,38,38,0)'); x.fillStyle = W || gg; x.beginPath(); x.arc(0, -30, 46, 0, TAU); x.fill(); x.restore();
+    x.fillStyle = W || '#292524'; x.beginPath(); x.moveTo(-16, 0); x.lineTo(-20, -30); x.lineTo(-10, -52 + fl * 3); x.lineTo(10, -54 - fl * 3); x.lineTo(20, -30); x.lineTo(16, 0); x.closePath(); x.fill();
+    x.strokeStyle = '#f97316'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(-12, -6); x.lineTo(-6, -24); x.lineTo(4, -18); x.lineTo(10, -40); x.moveTo(-8, -40); x.lineTo(0, -30); x.stroke();
+    for (const s of [-1, 1]) { x.fillStyle = W || '#1c1917'; x.beginPath(); x.ellipse(s * 26, -30 + Math.sin(t * 4 + s) * 4, 8, 12, s * 0.4, 0, TAU); x.fill(); }
+    x.fillStyle = '#fde047'; x.fillRect(-7, -44, 4, 4); x.fillRect(3, -44, 4, 4);
+    if (Math.random() < 0.4) P.push({ x: px + (Math.random() - 0.5) * 30, y: py - 50, vx: (Math.random() - 0.5) * 30, vy: -50 - Math.random() * 40, life: 0.8, max: 0.8, c: Math.random() < 0.5 ? '#f97316' : '#fde047', s: 3, glow: 1, gr: -10 });
+  } else if (c.kind === 'kraken') {
+    x.strokeStyle = W || '#be185d'; x.lineCap = 'round';
+    for (let k = 0; k < 6; k++) { const sx2 = -30 + k * 12, ph = t * 3 + k; x.lineWidth = 7 - Math.abs(k - 2.5); x.beginPath(); x.moveTo(sx2 * 0.5, -24); x.bezierCurveTo(sx2, -6, sx2 + Math.sin(ph) * 16, 2, sx2 + Math.sin(ph + 1) * 22, -10 + Math.cos(ph) * 8); x.stroke(); }
+    x.fillStyle = W || '#db2777'; x.beginPath(); x.ellipse(0, -44, 24, 28, 0, 0, TAU); x.fill(); x.fillStyle = W || '#f9a8d4'; for (const [sx2, sy2] of [[-10, -56], [6, -62], [12, -46]]) { x.beginPath(); x.arc(sx2, sy2, 3, 0, TAU); x.fill(); }
+    x.fillStyle = '#fef3c7'; x.beginPath(); x.ellipse(-9, -36, 6, 7, 0, 0, TAU); x.ellipse(9, -36, 6, 7, 0, 0, TAU); x.fill(); x.fillStyle = '#111'; x.fillRect(-10, -40, 2.5, 8); x.fillRect(8, -40, 2.5, 8);
+  } else if (c.kind === 'liche') {
+    const fl = Math.sin(t * 2) * 4; x.translate(0, fl);
+    x.fillStyle = W || '#1e1b4b'; x.beginPath(); x.moveTo(-22, 0); x.quadraticCurveTo(-18, -40, 0, -52); x.quadraticCurveTo(18, -40, 22, 0); for (let k = 0; k < 5; k++) x.lineTo(22 - (k + 0.5) * 8.8, (k % 2 ? -6 : 4)); x.closePath(); x.fill();
+    x.fillStyle = W || '#e7e5e4'; x.beginPath(); x.arc(0, -56, 11, 0, TAU); x.fill(); x.fillRect(-6, -48, 12, 6);
+    x.fillStyle = '#22d3ee'; x.shadowColor = '#22d3ee'; x.shadowBlur = 12; x.beginPath(); x.arc(-4, -57, 2.6, 0, TAU); x.arc(4, -57, 2.6, 0, TAU); x.fill(); x.shadowBlur = 0;
+    x.fillStyle = '#facc15'; x.beginPath(); x.moveTo(-11, -64); x.lineTo(-8, -74); x.lineTo(-3, -66); x.lineTo(0, -76); x.lineTo(3, -66); x.lineTo(8, -74); x.lineTo(11, -64); x.fill();
+    x.strokeStyle = '#78716c'; x.lineWidth = 3; x.beginPath(); x.moveTo(26, 6); x.lineTo(26, -60); x.stroke();
+    x.save(); x.globalCompositeOperation = 'lighter'; const og = x.createRadialGradient(26, -66, 0, 26, -66, 14); og.addColorStop(0, 'rgba(103,232,249,1)'); og.addColorStop(1, 'rgba(103,232,249,0)'); x.fillStyle = og; x.beginPath(); x.arc(26, -66, 14, 0, TAU); x.fill(); x.restore();
   } else {
     const f = Math.sin(t * 6); x.fillStyle = W || '#b91c1c';
     for (const s of [-1]) { x.beginPath(); x.moveTo(-4, -30); x.quadraticCurveTo(-10 * s, -64 - f * 10, -36, -60 - f * 12); x.lineTo(-26, -40); x.lineTo(-18, -44); x.lineTo(-10, -30); x.fill(); }
@@ -384,7 +457,7 @@ function drawCreature(x, c, px, py, t, fl) {
 
 // ------------------------------------------------------------ dessin de la scène
 function drawSurface(x, row, t, sk) {
-  const m = S.mine, B = BIO[m.biome], W = L.W, y0 = row.y, gy = L.gy, lune = m.biome === 'lune', volc = m.biome === 'volcan', sea = m.biome === 'ocean', sky2 = m.biome === 'celeste';
+  const m = S.mine, B = BIO[m.biome], W = L.W, y0 = row.y, gy = L.gy, space2 = m.biome === 'neant', hell = m.biome === 'enfer', lune = m.biome === 'lune' || space2, volc = m.biome === 'volcan' || hell, sea = m.biome === 'ocean', sky2 = m.biome === 'celeste';
   const day = lune ? 0 : sea ? 0.85 : sky2 ? Math.max(0.75, sk.day) : sk.day, r = rng(hstr(m.id + 'sky'));
   let top = lune ? B.sky[0] : mixc(NIGHT[0], B.sky[0], day), bot = lune ? B.sky[1] : mixc(NIGHT[1], B.sky[1], day);
   const gr = x.createLinearGradient(0, y0, 0, gy); gr.addColorStop(0, top); gr.addColorStop(1, bot); x.fillStyle = gr; x.fillRect(0, y0, W, gy - y0);
@@ -415,7 +488,18 @@ function drawSurface(x, row, t, sk) {
   const a = (sk.t - 0.25) * TAU, cx = L.SW * 0.55, rx = L.SW * 0.45, ry = (gy - y0) * 0.85;
   if (!lune && !sea && sk.e > -0.15) { const sx = cx - Math.cos(a) * rx, sy = gy - Math.sin(a) * ry; const g3 = x.createRadialGradient(sx, sy, 4, sx, sy, 60); g3.addColorStop(0, 'rgba(255,247,174,.9)'); g3.addColorStop(1, 'rgba(255,247,174,0)'); x.fillStyle = g3; x.beginPath(); x.arc(sx, sy, 60, 0, TAU); x.fill(); x.fillStyle = volc ? '#fdba74' : '#fff7ae'; x.beginPath(); x.arc(sx, sy, 15, 0, TAU); x.fill(); }
   if (!lune && !sea && !sky2 && sk.e < 0.15) { const mx = cx + Math.cos(a) * rx, my = gy + Math.sin(a) * ry; x.fillStyle = '#e5e7eb'; x.beginPath(); x.arc(mx, my, 12, 0, TAU); x.fill(); x.fillStyle = 'rgba(0,0,0,.12)'; x.beginPath(); x.arc(mx - 3, my - 2, 3, 0, TAU); x.arc(mx + 4, my + 3, 2, 0, TAU); x.fill(); }
-  if (lune) { const ex = L.SW * 0.78, ey = y0 + 46; x.fillStyle = '#1d4ed8'; x.beginPath(); x.arc(ex, ey, 24, 0, TAU); x.fill(); x.fillStyle = '#16a34a'; x.beginPath(); x.ellipse(ex - 6, ey - 4, 9, 6, 0.6, 0, TAU); x.ellipse(ex + 9, ey + 8, 6, 4, 0, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,255,255,.5)'; x.beginPath(); x.ellipse(ex + 2, ey - 14, 10, 3, 0, 0, TAU); x.fill(); x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.arc(ex + 10, ey, 24, -1.4, 1.4); x.fill(); }
+  if (space2) { // néant : galaxie spirale et trou noir
+    const gx = L.SW * 0.3, gyy = y0 + (gy - y0) * 0.35; x.save(); x.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 260; k++) { const arm = k % 2, d = (k / 260) * 70, an = d / 14 + arm * Math.PI + t * 0.05; x.fillStyle = `rgba(${arm ? '196,181,253' : '125,211,252'},${0.5 - d / 180})`; x.fillRect(gx + Math.cos(an) * d * 1.6, gyy + Math.sin(an) * d * 0.6, 1.6, 1.6); }
+    const bh = x.createRadialGradient(gx, gyy, 0, gx, gyy, 26); bh.addColorStop(0, 'rgba(255,255,255,.9)'); bh.addColorStop(1, 'rgba(167,139,250,0)'); x.fillStyle = bh; x.beginPath(); x.arc(gx, gyy, 26, 0, TAU); x.fill();
+    const hx = L.SW * 0.78, hy = y0 + 52; for (let k = 0; k < 3; k++) { x.strokeStyle = `rgba(251,146,60,${0.55 - k * 0.15})`; x.lineWidth = 4 - k; x.beginPath(); x.ellipse(hx, hy, 46 + k * 9, 10 + k * 3, -0.25, 0, TAU); x.stroke(); }
+    x.restore(); x.fillStyle = '#000'; x.beginPath(); x.arc(hx, hy, 18, 0, TAU); x.fill(); x.strokeStyle = 'rgba(254,215,170,.9)'; x.lineWidth = 2; x.beginPath(); x.arc(hx, hy, 19, 0, TAU); x.stroke();
+  }
+  if (hell) { // enfer : lueur de lave au sol et braises qui montent
+    const lg = x.createLinearGradient(0, gy - 60, 0, gy); lg.addColorStop(0, 'rgba(239,68,68,0)'); lg.addColorStop(1, `rgba(249,115,22,${0.35 + 0.1 * Math.sin(t * 2)})`); x.fillStyle = lg; x.fillRect(0, gy - 60, W, 60);
+    if (Math.random() < 0.5) P.push({ x: Math.random() * W, y: gy, vx: (Math.random() - 0.5) * 20, vy: -40 - Math.random() * 50, life: 2.2, max: 2.2, c: Math.random() < 0.5 ? '#f97316' : '#fde047', s: 2, glow: 1, gr: -5 });
+  }
+  if (lune && !space2) { const ex = L.SW * 0.78, ey = y0 + 46; x.fillStyle = '#1d4ed8'; x.beginPath(); x.arc(ex, ey, 24, 0, TAU); x.fill(); x.fillStyle = '#16a34a'; x.beginPath(); x.ellipse(ex - 6, ey - 4, 9, 6, 0.6, 0, TAU); x.ellipse(ex + 9, ey + 8, 6, 4, 0, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,255,255,.5)'; x.beginPath(); x.ellipse(ex + 2, ey - 14, 10, 3, 0, 0, TAU); x.fill(); x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.arc(ex + 10, ey, 24, -1.4, 1.4); x.fill(); }
   // nuages
   if (!lune && !sea) for (let k = 0; k < (sky2 ? 8 : 4); k++) { const cxx = ((k * 337 + t * (7 + k * 3)) % (W + 200)) - 100, cy = y0 + 22 + k * 15; x.fillStyle = volc ? `rgba(60,40,40,${0.6})` : `rgba(255,255,255,${0.35 + 0.5 * day})`; x.beginPath(); x.ellipse(cxx, cy, 30, 10, 0, 0, TAU); x.ellipse(cxx + 18, cy - 6, 20, 11, 0, 0, TAU); x.ellipse(cxx - 18, cy - 3, 16, 8, 0, 0, TAU); x.fill(); }
   // montagnes lointaines et collines
@@ -436,6 +520,8 @@ function drawSurface(x, row, t, sk) {
     else if (m.biome === 'volcan') { x.fillStyle = '#292524'; x.beginPath(); x.moveTo(-10, 0); x.lineTo(-6, -12); x.lineTo(4, -14); x.lineTo(10, 0); x.fill(); x.strokeStyle = 'rgba(249,115,22,.8)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(-4, -2); x.lineTo(-1, -9); x.lineTo(3, -5); x.stroke(); }
     else if (m.biome === 'cristal') { x.save(); x.globalCompositeOperation = 'lighter'; for (const [ox, h, ang] of [[0, 30, 0], [-7, 18, -0.3], [7, 20, 0.35]]) { x.save(); x.rotate(ang); x.fillStyle = `rgba(196,181,253,${0.55 + 0.25 * Math.sin(t * 2 + dx)})`; x.beginPath(); x.moveTo(ox - 4, 0); x.lineTo(ox, -h); x.lineTo(ox + 4, 0); x.fill(); x.restore(); } x.restore(); }
     else if (m.biome === 'ocean') { const sw = Math.sin(t * 1.6 + dx) * 4; x.strokeStyle = '#15803d'; x.lineWidth = 3; x.lineCap = 'round'; for (const o of [-5, 0, 5]) { x.beginPath(); x.moveTo(o, 0); x.quadraticCurveTo(o + sw, -14, o - sw * 0.5, -26 - Math.abs(o)); x.stroke(); } x.fillStyle = '#fb7185'; x.beginPath(); x.arc(10, -4, 4, 0, TAU); x.arc(14, -8, 3, 0, TAU); x.fill(); }
+    else if (m.biome === 'enfer') { const fl = Math.sin(t * 8 + dx) * 2; x.fillStyle = '#1c1917'; x.beginPath(); x.moveTo(-8, 0); x.lineTo(-5, -26); x.lineTo(5, -26); x.lineTo(8, 0); x.fill(); x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = 'rgba(249,115,22,.85)'; x.beginPath(); x.moveTo(-6, -26); x.quadraticCurveTo(-4, -40 - fl, 0, -46 - fl * 2); x.quadraticCurveTo(4, -40 + fl, 6, -26); x.fill(); x.fillStyle = 'rgba(253,224,71,.9)'; x.beginPath(); x.ellipse(0, -31, 3, 6, 0, 0, TAU); x.fill(); x.restore(); }
+    else if (m.biome === 'neant') { x.save(); x.translate(0, -18 + Math.sin(t * 1.5 + dx) * 5); x.rotate(t * 0.4 + dx); x.globalCompositeOperation = 'lighter'; x.fillStyle = `rgba(167,139,250,${0.6 + 0.3 * Math.sin(t * 3 + dx)})`; x.beginPath(); x.moveTo(0, -10); x.lineTo(6, 0); x.lineTo(0, 10); x.lineTo(-6, 0); x.fill(); x.restore(); }
     else if (m.biome === 'celeste') { x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.ellipse(0, -6, 14, 7, 0, 0, TAU); x.ellipse(9, -10, 9, 6, 0, 0, TAU); x.ellipse(-9, -9, 8, 5, 0, 0, TAU); x.fill(); if (rd() < 0.3) { x.fillStyle = '#fbbf24'; x.fillRect(-2, -34, 4, 26); x.fillRect(-5, -36, 10, 3); } }
     else { x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.ellipse(0, -2, 14, 4, 0, 0, TAU); x.fill(); x.strokeStyle = 'rgba(255,255,255,.25)'; x.beginPath(); x.ellipse(0, -3, 14, 4, 0, Math.PI, TAU); x.stroke(); }
     x.restore();
@@ -443,6 +529,7 @@ function drawSurface(x, row, t, sk) {
   // sol
   x.fillStyle = mixc(B.hill, NIGHT[0], night * 0.5); x.fillRect(0, gy - 4, W, 8);
   const g4 = x.createLinearGradient(0, gy, 0, y0 + row.h); g4.addColorStop(0, mixc(B.ground, NIGHT[0], night * 0.5)); g4.addColorStop(0.08, mixc(B.ground, NIGHT[0], night * 0.5)); g4.addColorStop(0.1, shade(B.rock[0], -0.05)); g4.addColorStop(1, shade(B.rock[1], 0)); x.fillStyle = g4; x.fillRect(0, gy, W, y0 + row.h - gy);
+  { const gh = (y0 + row.h - gy) * 0.09; texOver(x, 'donjon', 0.35, 0.55, 0, 0, gy + gh, W, y0 + row.h - gy - gh); if (SOLB[m.biome]) texOver(x, SOLB[m.biome], 0.25, 0.6, 0, 0, gy - 4, W, gh + 4); if (night > 0.05) { x.fillStyle = `rgba(5,8,22,${night * 0.45})`; x.fillRect(0, gy - 4, W, gh + 4); } }
   // neige qui tombe
   if (m.biome === 'neige') { x.fillStyle = 'rgba(255,255,255,.85)'; for (let k = 0; k < 50; k++) { const fx = (k * 97.3 + Math.sin(t + k) * 10 + t * 12) % W, fy = y0 + ((k * 53.1 + t * (18 + k % 7 * 3)) % (gy - y0)); x.fillRect(fx, fy, 2, 2); } }
   // route
@@ -464,7 +551,7 @@ function drawSurface(x, row, t, sk) {
   if (wr.working && Math.random() < 0.2) P.push({ x: bx + bw - 21, y: by - 26, vx: 6 + Math.random() * 8, vy: -18 - Math.random() * 10, life: 2.2, max: 2.2, c: 'rgba(214,211,209,.6)', s: 5 + Math.random() * 4, gr: -3, smoke: 1 });
   drawManager(x, bx - 14, gy, wr.mgr, t, wr.boost > 0);
   // camions
-  const nT = clamp(1 + Math.floor(wr.l / 40), 1, 4), spd = wr.working ? (wr.boost ? wr.mgr.boostX : 1) * (S.rush ? 1.6 : 1) * (S.speed ? 1.3 : 1) : 0, T = 9, x0 = bx + bw + 10, x1 = L.SW + 40;
+  const nT = clamp(1 + Math.floor(wr.l / 40), 1, 4), spd = wr.working ? (wr.boost ? wr.mgr.boostX : 1) * (S.rush ? 1.6 : 1) * (S.speed ? 1.3 : 1) * (S.frenzy ? 1.8 : 1) : 0, T = 9, x0 = bx + bw + 10, x1 = L.SW + 40;
   for (let k = 0; k < nT; k++) {
     if (!spd) { if (k === 0) drawTruck(x, x0 + 20, roadY + 4, 1, false, t, m.ore, false); continue; }
     const p = ((t * spd / T) + k / nT) % 1, out = p < 0.5, u = out ? p / 0.5 : (p - 0.5) / 0.5, px = out ? lerp(x0, x1, ease(u)) : lerp(x1, x0, ease(u));
@@ -528,12 +615,16 @@ function zz(x, px, py, t) { x.fillStyle = 'rgba(255,255,255,.8)'; x.font = '900 
 function drawShaft(x, row, t) {
   const m = S.mine, sf = m.shafts[row.i], floor = row.y + row.sc - 14, crateX = L.EX1 + 12;
   // lanternes
-  for (let lx = L.EX1 + 98, k = 0; lx < L.faceX - 40; lx += 120, k++) lantern(x, lx, row.y + 30, t, row.i * 7 + k);
+  for (let lx = L.EX1 + 98, k = 0; lx < L.faceX - 40; lx += 120, k++) {
+    lantern(x, lx, row.y + 30, t, row.i * 7 + k);
+    x.fillStyle = 'rgba(253,230,170,.55)'; for (let j = 0; j < 6; j++) { const ph = j * 1.7 + k * 2.3 + row.i, dx = Math.sin(t * 0.4 + ph) * 34, dy = ((t * 6 + j * 13) % 60) - 10; x.globalAlpha = 0.25 + 0.35 * Math.abs(Math.sin(t + ph)); x.fillRect(lx + dx, row.y + 30 + dy, 1.6, 1.6); }
+    x.globalAlpha = 1;
+  }
   // caisse et minerai déposé
   x.fillStyle = '#92582a'; x.fillRect(crateX, floor - 16, 26, 16); x.strokeStyle = '#5b3a1a'; x.lineWidth = 2; x.strokeRect(crateX, floor - 16, 26, 16); x.beginPath(); x.moveTo(crateX, floor - 16); x.lineTo(crateX + 26, floor); x.stroke();
   const pile = clamp(Math.log10(1 + sf.dep) * 2.6, 0, 16); if (pile > 0.5) { x.fillStyle = m.ore; x.beginPath(); x.moveTo(crateX - 2, floor - 16); x.quadraticCurveTo(crateX + 13, floor - 16 - pile * 1.6, crateX + 28, floor - 16); x.fill(); x.fillStyle = rgba(m.glow, 0.7); x.fillRect(crateX + 10, floor - 18 - pile * 0.5, 2, 2); }
   // mineurs
-  const n = clamp(1 + Math.floor(sf.l / 25), 1, 5), spd = sf.working ? (sf.boost ? sf.mgr.boostX : 1) * (S.rush ? 1.5 : 1) * (S.speed ? 1.3 : 1) : 0, T = 5.5;
+  const n = clamp(1 + Math.floor(sf.l / 25), 1, 5), spd = sf.working ? (sf.boost ? sf.mgr.boostX : 1) * (S.rush ? 1.5 : 1) * (S.speed ? 1.3 : 1) * (S.frenzy ? 1.8 : 1) : 0, T = 5.5;
   const blocked = S.crea && S.crea.mine === m.id && S.crea.i === row.i;
   for (let j = 0; j < n; j++) {
     const xa = crateX + 36, xb = L.faceX - 16 - j * 11;
@@ -568,13 +659,13 @@ function drawShaft(x, row, t) {
   const c = S.crea;
   if (c && c.mine === m.id && c.i === row.i) {
     const mid = (L.EX1 + L.faceX) / 2, range = (L.faceX - L.EX1) * 0.25; let cx = mid + Math.sin(t * 0.7) * range, cy = floor;
-    if (c.kind === 'chauve' || c.kind === 'spectre') cy = row.y + row.sc * 0.45 + Math.sin(t * 3) * 10; if (c.kind === 'dragon') cx = mid + Math.sin(t * 0.35) * range * 0.6;
+    const flying = c.kind === 'chauve' || c.kind === 'spectre'; if (flying) cy = row.y + row.sc * 0.45 + Math.sin(t * 3) * 10; if (c.kind === 'dragon') cx = mid + Math.sin(t * 0.35) * range * 0.6;
     if (creaShake > 0) cx += (Math.random() - 0.5) * 8;
     drawCreature(x, c, cx, cy, t, creaFlash > 0);
-    const hy = c.kind === 'chauve' || c.kind === 'spectre' ? cy - 40 : cy - (c.kind === 'golem' ? 80 : c.kind === 'dragon' ? 74 : 40);
+    const hy = flying ? cy - 40 : cy - ({ golem: 80, dragon: 74, elem: 70, kraken: 82, liche: 92, ver: 60 }[c.kind] || 40);
     x.fillStyle = 'rgba(0,0,0,.6)'; x.beginPath(); x.roundRect(cx - 32, hy, 64, 8, 4); x.fill(); x.fillStyle = '#ef4444'; x.beginPath(); x.roundRect(cx - 32, hy, 64 * c.hp / c.max, 8, 4); x.fill();
     x.fillStyle = '#fff'; x.font = '900 10px Figtree, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'bottom'; x.fillText(`${c.name} · ${c.left}s`, cx, hy - 2);
-    hitPos.crea = { x: cx, y: c.kind === 'chauve' || c.kind === 'spectre' ? cy - 6 : cy - 26, r: c.kind === 'dragon' ? 46 : 36 };
+    hitPos.crea = { x: cx, y: flying ? cy - 6 : cy - ({ kraken: 40, liche: 44, elem: 30 }[c.kind] || 26), r: { dragon: 46, kraken: 48, liche: 44, elem: 42 }[c.kind] || 36 };
   }
   if (flashRow[row.k] > 0) { x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = `rgba(253,224,71,${flashRow[row.k] * 0.35})`; x.fillRect(L.EX1, row.y + 14, L.faceX - L.EX1, row.sc - 26); x.restore(); }
 }
@@ -675,7 +766,7 @@ function panel(key, st, title, info, upType, iAttr, row) {
     <div class="mn-ph"><b>${title}</b><span class="mn-lv">Niv. ${st.l}</span>${g2 ? `<span class="mn-tag" style="--c:${g2.color}">👔 ${esc(g2.name)} · ${g2.rn}</span>` : ''}</div>
     <div class="mn-pi">${info}${st.boost ? ` <span class="mn-bst">⚡×${g2.boostX} ${st.boost}s</span>` : ''}</div>
     <div class="mn-pb">${g2
-      ? `<button class="mn-b bo" data-act="boost" data-k="${key}" ${st.cd ? 'disabled' : ''} title="Boost ×${g2.boostX}">${st.cd ? '⏳<small>' + dur(st.cd) + '</small>' : '⚡<small>×' + g2.boostX + '</small>'}</button>${(S.items.scroll || 0) > 0 && g2.r < 4 ? `<button class="mn-b mg" data-act="promote" data-k="${key}" title="Promouvoir ce manager (parchemin)">📜<small>Promo</small></button>` : ''}<button class="mn-b mg" data-act="reroll" data-k="${key}" title="Recruter un autre manager (au moins Rare) pour 15 💎">🎲<small>15💎</small></button>`
+      ? `<button class="mn-b bo" data-act="boost" data-k="${key}" ${st.cd ? 'disabled' : ''} title="Boost ×${g2.boostX}">${st.cd ? '⏳<small>' + dur(st.cd) + '</small>' : '⚡<small>×' + g2.boostX + '</small>'}</button>${(S.items.scroll || 0) > 0 && g2.r < 4 ? `<button class="mn-b mg" data-act="promote" data-k="${key}" title="Promouvoir ce manager (parchemin)">📜<small>Promo</small></button>` : ''}${(S.items.contract || 0) > 0 && g2.r < 4 ? `<button class="mn-b mg" data-act="contract" data-k="${key}" title="Contrat de légende : au moins Légendaire">📃<small>Légende</small></button>` : ''}<button class="mn-b mg" data-act="reroll" data-k="${key}" title="Recruter un autre manager (au moins Rare) pour 15 💎">🎲<small>15💎</small></button>`
       : `<button class="mn-b wk ${st.working ? 'busy' : ''}" data-act="work" data-k="${key}" title="Faire travailler ce poste 12 s">${st.working ? st.workLeft + 's' : '▶'}</button><button class="mn-b mg" data-act="hire" data-k="${key}" ${S.cash < st.hire ? 'disabled' : ''} title="Recruter un manager : il travaille tout seul, même hors ligne">👔<small>${fmt(st.hire)}</small></button>`}
       <button class="mn-b up" data-act="${upType}" ${iAttr} ${can ? '' : 'disabled'}>⬆️ ${mode === 'max' ? `Max ×${cf.n}` : '×' + mode}<small>${cf.n ? fmt(cf.c) + ' 💰' : 'pas assez'}</small></button></div>
     <div class="mn-tier" title="Production ×2 au niveau ${Math.ceil((st.l + 1) / 25) * 25}"><i style="width:${(st.l % 25) / 25 * 100}%"></i></div></div>`;
@@ -712,8 +803,8 @@ function sideHtml() {
       <div style="margin-top:8px;font-size:13px">⭐ Prestige : ${fmt(m.earned)} / ${fmt(m.need)}</div><div class="mn-bar"><i style="width:${Math.min(100, m.earned / m.need * 100)}%"></i></div>
       <button class="mn-btn ${prestOk ? 'pri' : ''}" data-act="prestige" ${prestOk ? '' : 'disabled'}>⭐ Prestige → ×${m.mul + 0.5} · +${10 + 5 * m.prestige} 💎 +${m.nugPrestige} 🔶</button></div>
     <div class="mn-c"><h4>⚡ Actions</h4><div class="mn-row2"><button class="mn-btn" data-act="workAll" style="margin:0">▶ Tout lancer</button><button class="mn-btn" data-act="boostAll" style="margin:0">⚡ Tous les boosts</button></div>
-      ${['warp1', 'warp4', 'dyn'].map(k => (S.items[k] || 0) > 0 ? `<button class="mn-btn pur" data-act="useItem" data-k="${k}">${ST.items[k].icon} ${esc(ST.items[k].name)} ×${S.items[k]}${k !== 'dyn' ? `<br><small>+${fmt(k === 'warp1' ? S.warp1 : S.warp4)} 💰</small>` : '<br><small>+10 niveaux au puits le plus profond</small>'}</button>` : '').join('')}
-      ${(S.chests.b + S.chests.s + S.chests.g) > 0 ? `<button class="mn-btn pri" data-act="view" data-k="shop">🎁 ${S.chests.b + S.chests.s + S.chests.g} coffre(s) à ouvrir</button>` : ''}</div>
+      ${['warp1', 'warp4', 'warp12', 'frenzy', 'dyn'].map(k => (S.items[k] || 0) > 0 ? `<button class="mn-btn pur" data-act="useItem" data-k="${k}">${ST.items[k].icon} ${esc(ST.items[k].name)} ×${S.items[k]}<br><small>${k === 'dyn' ? '+10 niveaux au puits le plus profond' : k === 'frenzy' ? 'Revenu ×5 pendant 5 min' : '+' + fmt(S[k]) + ' 💰'}</small></button>` : '').join('')}
+      ${chestCount() > 0 ? `<button class="mn-btn pri" data-act="view" data-k="shop">🎁 ${chestCount()} coffre(s) à ouvrir</button>` : ''}</div>
     <div class="mn-c"><h4>👥 Dans ce salon</h4>${S.room.map((b, i) => `<div class="mn-lb"><span class="r">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="n" style="color:${b.color}">${b.mine || ''} ${esc(b.name)}</span><small>${fmt(b.inc)}/s</small></div>`).join('')}</div>
     <div class="mn-c"><h4>🌓 Ciel</h4><div class="mn-row2">${[['auto', '🕰️ Heure réelle'], ['jour', '☀️ Jour'], ['nuit', '🌙 Nuit']].map(([k, l]) => `<button class="mn-btn ${skyMode === k ? 'pri' : ''}" data-act="sky" data-k="${k}" style="margin:0;font-size:12px">${l}</button>`).join('')}</div></div>`;
 }
@@ -724,10 +815,10 @@ function chipsHtml() {
     + `<button class="mn-chip" data-act="view" data-k="map"><span class="ic">🗺️</span><span>Carte<small>${owned.length}/${ST.mines.length} mines</small></span></button>`;
 }
 function pageMap() {
-  const regions = Object.keys(ST.biomes), grads = { ocean: 'linear-gradient(160deg,#0e7490,#082f49)', celeste: 'linear-gradient(160deg,#a5b4fc,#4c1d95)', prairie: 'linear-gradient(160deg,#2f7d32,#1e3a1a)', desert: 'linear-gradient(160deg,#d97706,#5a3519)', neige: 'linear-gradient(160deg,#7dd3fc,#334155)', volcan: 'linear-gradient(160deg,#b91c1c,#1c0a08)', cristal: 'linear-gradient(160deg,#7c3aed,#1e1b4b)', lune: 'linear-gradient(160deg,#334155,#020617)' };
+  const regions = Object.keys(ST.biomes), grads = { ocean: 'linear-gradient(160deg,#0e7490,#082f49)', celeste: 'linear-gradient(160deg,#a5b4fc,#4c1d95)', prairie: 'linear-gradient(160deg,#2f7d32,#1e3a1a)', desert: 'linear-gradient(160deg,#d97706,#5a3519)', neige: 'linear-gradient(160deg,#7dd3fc,#334155)', volcan: 'linear-gradient(160deg,#b91c1c,#1c0a08)', cristal: 'linear-gradient(160deg,#7c3aed,#1e1b4b)', lune: 'linear-gradient(160deg,#334155,#020617)', enfer: 'linear-gradient(160deg,#991b1b,#0c0202)', neant: 'linear-gradient(160deg,#312e81,#000)' };
   const firstLocked = S.mines.findIndex(x => !x.owned);
   return `<div class="mn-page"><div class="mn-hero"><span class="big">🗺️</span><div><h3>Carte du monde souterrain</h3><small>${S.mines.filter(x => x.owned).length} / ${ST.mines.length} mines · ${Object.keys(ST.biomes).length} régions. Chaque nouvelle mine rapporte ×30 et débloque un nouveau décor.</small></div></div>
-    ${regions.map(b => `<div class="mn-region" style="background:${grads[b]}"><h3>${{ prairie: '🌳', desert: '🏜️', neige: '🏔️', volcan: '🌋', cristal: '💠', lune: '🌙', ocean: '🌊', celeste: '☁️' }[b]} ${ST.biomes[b]}</h3><div class="nodes">${ST.mines.map((mi, idx) => mi.biome !== b ? '' : (() => {
+    ${regions.map(b => `<div class="mn-region" style="background:${grads[b]}"><h3>${{ prairie: '🌳', desert: '🏜️', neige: '🏔️', volcan: '🌋', cristal: '💠', lune: '🌙', ocean: '🌊', celeste: '☁️', enfer: '😈', neant: '🌌' }[b]} ${ST.biomes[b]}</h3><div class="nodes">${ST.mines.map((mi, idx) => mi.biome !== b ? '' : (() => {
       const d = S.mines[idx], cur = S.active === mi.id;
       if (d.owned) return `<button class="mn-node own ${cur ? 'cur' : ''}" data-act="select" data-k="${mi.id}" data-go="1"><span class="ic">${mi.icon}</span><b>${esc(mi.name)}</b><small>+${fmt(d.inc)}/s${d.prestige ? ' · ⭐' + d.prestige : ''}</small><small>${d.shafts} puits</small></button>`;
       if (idx === firstLocked) return `<button class="mn-node next" data-act="unlock" data-k="${mi.id}" ${S.cash < mi.unlock ? 'disabled' : ''}><span class="ic">${mi.icon}</span><b>${esc(mi.name)}</b><small>🔓 ${fmt(mi.unlock)} 💰</small><small>${S.cash >= mi.unlock ? 'Cliquez pour acheter !' : Math.floor(S.cash / mi.unlock * 100) + ' %'}</small></button>`;
@@ -747,13 +838,15 @@ function pageExp() {
     <div class="mn-hero" style="background:linear-gradient(120deg,#4c1d95,#1c1208 70%)"><span class="big">🏺</span><div><h3>Reliques (${Object.keys(own).length}/${ST.relics.length})</h3><small>Une relique trouvée en double monte d’un niveau (5 maximum).</small></div></div>
     <div class="mn-grid">${ST.relics.map(r => { const lv = own[r.id] || 0; return `<div class="mn-k ${lv ? '' : 'off'}" style="border-color:${RCol[r.r]};${lv ? `box-shadow:0 0 16px ${RCol[r.r]}55` : ''}"><div class="ic">${lv ? r.icon : '❔'}</div><b>${lv ? esc(r.name) : '???'}</b><small>${esc(r.desc)}</small><div class="mn-pips">${'★'.repeat(lv)}${'☆'.repeat(5 - lv)}</div></div>`; }).join('')}</div></div>`;
 }
+const CHEST_TXT = { b: 'Gemmes, pépites, distorsion 1 h, dynamite…', s: 'Distorsion garantie, parchemin, relique possible', g: 'Distorsion 4 h, parchemin et relique garantis', d: '2 reliques rares, potion de frénésie, contrat possible', m: '3 reliques de haut rang, distorsion 12 h, contrat de légende' };
+const chestCount = () => Object.values(S.chests).reduce((a, b) => a + (b || 0), 0);
 function chestHtml(k, cls = 'idle') { return `<div class="mn-chest ${k} ${cls}"><div class="lid"></div><div class="base"></div><div class="lock"></div></div>`; }
 function pageShop() {
   const H = ST.hats;
   return `<div class="mn-page"><div class="mn-hero"><span class="big">💎</span><div><h3>Coffres et boutique — 💎 ${S.gems}</h3><small>Les gemmes s’obtiennent avec les succès, missions, commandes, créatures, expéditions, prestige et le bonus du jour.</small></div></div>
-    <div class="mn-grid">${['b', 's', 'g'].map(k => { const C = ST.chests[k]; return `<div class="mn-k mn-chestbox ${S.chests[k] ? 'glow' : ''}">${chestHtml(k)}<b>${C.name}</b><small>${k === 'b' ? 'Gemmes, pépites, distorsion 1 h, dynamite…' : k === 's' ? 'Distorsion garantie, parchemin, relique possible' : 'Distorsion 4 h, parchemin et relique garantis'}</small>
+    <div class="mn-grid">${Object.keys(ST.chests).map(k => { const C = ST.chests[k]; return `<div class="mn-k mn-chestbox ${S.chests[k] ? 'glow' : ''}">${chestHtml(k)}<b>${C.name}</b><small>${CHEST_TXT[k]}</small>
       <button class="mn-btn pri" data-act="openChest" data-k="${k}" ${S.chests[k] ? '' : 'disabled'}>🎁 Ouvrir (${S.chests[k] || 0})</button><button class="mn-btn" data-act="buyChest" data-k="${k}" ${S.gems >= C.cost ? '' : 'disabled'}>Acheter · ${C.cost} 💎</button></div>`; }).join('')}</div>
-    <div class="mn-two"><div class="mn-c"><h4>🎒 Inventaire</h4>${Object.entries(ST.items).map(([k, I]) => `<div class="mn-lb"><span class="r" style="font-size:22px">${I.icon}</span><span class="n"><b>${esc(I.name)}</b> ×${S.items[k] || 0}<br><small>${esc(I.desc)}</small></span>${k !== 'scroll' ? `<button class="mn-b up" style="flex:none" data-act="useItem" data-k="${k}" ${(S.items[k] || 0) > 0 ? '' : 'disabled'}>Utiliser</button>` : '<small>Sur un manager</small>'}</div>`).join('')}</div>
+    <div class="mn-two"><div class="mn-c"><h4>🎒 Inventaire</h4>${Object.entries(ST.items).map(([k, I]) => `<div class="mn-lb"><span class="r" style="font-size:22px">${I.icon}</span><span class="n"><b>${esc(I.name)}</b> ×${S.items[k] || 0}<br><small>${esc(I.desc)}</small></span>${k !== 'scroll' && k !== 'contract' ? `<button class="mn-b up" style="flex:none" data-act="useItem" data-k="${k}" ${(S.items[k] || 0) > 0 ? '' : 'disabled'}>Utiliser</button>` : '<small>Sur un manager</small>'}</div>`).join('')}</div>
       <div class="mn-c"><h4>🛒 Offres</h4>
         <button class="mn-btn" data-act="gemSpeed">⚡ Revenu ×2 pendant 1 h · 20 💎</button>
         <button class="mn-btn" data-act="gemWarp">⏱️ Distorsion temporelle 1 h (+${fmt(S.warp1)}) · 30 💎</button>
@@ -803,7 +896,7 @@ function pageRank() {
 function topHtml() {
   const f = S.filon, c = S.crea;
   return `<span class="mn-cash">💰 ${fmt(S.cash)}</span><span class="mn-inc">+${fmt(S.totalInc)}/s</span><span class="mn-pill">💎 ${S.gems}</span><span class="mn-pill">🔶 ${S.nug}</span>
-    ${S.speed ? `<span class="mn-pill" style="background:#15803d">⚡ ×2 · ${dur(S.speed)}</span>` : ''}${S.rush ? `<span class="mn-pill hot">🌟 Ruée ×3 · ${S.rush}s</span>` : ''}
+    ${S.speed ? `<span class="mn-pill" style="background:#15803d">⚡ ×2 · ${dur(S.speed)}</span>` : ''}${S.rush ? `<span class="mn-pill hot">🌟 Ruée ×3 · ${S.rush}s</span>` : ''}${S.frenzy ? `<span class="mn-pill hot" style="background:#7e22ce">🧪 Frénésie ×5 · ${dur(S.frenzy)}</span>` : ''}
     ${f ? `<button class="mn-pill hot" data-act="filon">${f.rush ? '🌟 Ruée vers l’or' : '✨ Filon d’or'} ! ${f.left}s</button>` : ''}
     ${c ? `<button class="mn-pill crea" data-act="goCrea">${c.icon} ${esc(c.name)} ! ${c.left}s</button>` : ''}
     ${S.daily ? '<button class="mn-pill hot" data-act="view" data-k="goals">🎁 Bonus du jour</button>' : ''}${S.guest ? '<span class="mn-pill" style="background:#7f1d1d">⚠️ Invité : non sauvegardé</span>' : ''}
@@ -811,7 +904,7 @@ function topHtml() {
 }
 function navHtml() {
   const dot = b => b ? '<span class="dot"></span>' : '';
-  const chests = S.chests.b + S.chests.s + S.chests.g, labOk = Object.values(S.lab).some(l => l.cost != null && S.nug >= l.cost);
+  const chests = chestCount(), labOk = Object.values(S.lab).some(l => l.cost != null && S.nug >= l.cost);
   return [['mine', '⛏️ Mine', 0], ['map', '🗺️ Carte', S.mines.some((d, i) => !d.owned && S.cash >= ST.mines[i].unlock && (i === 0 || S.mines[i - 1].owned))], ['lab', '🧪 Labo', labOk], ['exp', '🧗 Expéditions', S.exps.some(e => e.done)],
     ['shop', '🎁 Coffres', chests > 0], ['goals', '📦 Commandes', S.daily || S.orders.some(o => o.done) || S.missions.some(q => q.done && !q.claimed)], ['rank', '🏆 Tournoi', S.week?.prev?.myRank && !S.week.prev.claimed]]
     .map(([k, l, d]) => `<button class="${view === k ? 'on' : ''}" data-act="view" data-k="${k}">${l}${dot(d)}</button>`).join('');
@@ -853,7 +946,7 @@ function banner(text, sub = '', color) {
 }
 function showChest(e) {
   const d = document.createElement('div'); d.className = 'mn-modal mn-open';
-  const names = { gems: ['💎', 'gemmes'], nug: ['🔶', 'pépites'], warp1: ['⏱️', 'distorsion 1 h'], warp4: ['⌛', 'distorsion 4 h'], scroll: ['📜', 'parchemin'], dyn: ['🧨', 'dynamite'] };
+  const names = { gems: ['💎', 'gemmes'], nug: ['🔶', 'pépites'], warp1: ['⏱️', 'distorsion 1 h'], warp4: ['⌛', 'distorsion 4 h'], scroll: ['📜', 'parchemin'], dyn: ['🧨', 'dynamite'], warp12: ['🌀', 'distorsion 12 h'], frenzy: ['🧪', 'potion de frénésie'], contract: ['📃', 'contrat de légende'] };
   const loot = e.loot.map((l, i) => l.k === 'relic' ? `<div class="rel" style="animation-delay:${1.3 + i * 0.25}s"><b>${l.r.icon}</b>${esc(l.r.name)}<br><small>niv. ${l.r.lvl}</small></div>` : `<div style="animation-delay:${1.3 + i * 0.25}s"><b>${names[l.k][0]}</b>+${l.n} ${names[l.k][1]}</div>`).join('');
   d.innerHTML = `<div><div class="rays"></div><h2 style="margin:0;color:#fde68a;position:relative">${esc(e.name)}</h2>${chestHtml(e.k, '')}<div class="mn-loot">${loot}</div><button class="mn-btn pri" data-act="closeModal" style="position:relative">Super !</button></div>`;
   parts.fx.appendChild(d); sfx.play('magic'); setTimeout(() => { sfx.play('win'); coinRain(e.k === 'g' ? 26 : 12); }, 950);
@@ -874,6 +967,7 @@ function onClick(e) {
     case 'hire': s({ type: 'hire', k }); return;
     case 'boost': s({ type: 'boost', k }); return;
     case 'promote': if (confirm('Utiliser un parchemin pour promouvoir ce manager ?')) s({ type: 'promote', k }); return;
+    case 'contract': if (confirm('Utiliser un contrat de légende sur ce manager ?')) s({ type: 'contract', k }); return;
     case 'reroll': if (confirm('Recruter un nouveau manager (au moins Rare) pour 15 💎 ?')) s({ type: 'reroll', k }); return;
     case 'upShaft': s({ type: 'upShaft', i: +b.dataset.i, n: mode }); sfx.play('buy', 0.5); return;
     case 'upElev': case 'upWare': s({ type: A, n: mode }); sfx.play('buy', 0.5); return;

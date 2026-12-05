@@ -446,4 +446,16 @@ export const D = {
 };
 
 // Petit HUD DOM par-dessus le canvas
+// Sols texturés /img/mmo/sol-<n>.webp en tuile 2×2 retournée (aucun raccord visible). null tant que l'image charge ; onload rappelé une fois chargée.
+const solI = {}, solM = {};
+export function mirrored(i) {
+  const c = document.createElement('canvas'), w = i.naturalWidth, h = i.naturalHeight; c.width = w * 2; c.height = h * 2; const x = c.getContext('2d');
+  for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { x.setTransform(sx, 0, 0, sy, sx < 0 ? w * 2 : 0, sy < 0 ? h * 2 : 0); x.drawImage(i, 8, 8, w - 16, h - 16, 0, 0, w, h); } // bord de l'image rogné : il dessinait une ligne
+  return c;
+}
+export function solPattern(g, n, sc, onload) {
+  const i = solI[n] ||= Object.assign(new Image(), { src: `/img/mmo/sol-${n}.webp` });
+  if (!i.complete || !i.naturalWidth) { if (onload) i.addEventListener('load', onload, { once: true }); return null; }
+  const p = g.createPattern(solM[n] ||= mirrored(i), 'repeat'); p.setTransform(new DOMMatrix().scale(sc)); return p;
+}
 export function hud(parent, html) { const el = h(`<div class="gk-hud">${html}</div>`); parent.appendChild(el); return el; }

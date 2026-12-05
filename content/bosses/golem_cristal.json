@@ -1,0 +1,109 @@
+{
+  "id": "golem_cristal",
+  "name": "Golem de Cristal ancestral",
+  "level": 27,
+  "hp": 19000,
+  "dmg": 64,
+  "armor": 110,
+  "shape": "golem",
+  "color": "#60a5fa",
+  "size": 58,
+  "speed": 60,
+  "attackRange": 95,
+  "attackCooldown": 2.2,
+  "xp": 12000,
+  "gold": [
+    1200,
+    1800
+  ],
+  "phases": [
+    {
+      "at": 1,
+      "attacks": [
+        "golem_eclats",
+        "golem_seisme"
+      ]
+    },
+    {
+      "at": 0.66,
+      "say": "LE CRISTAL… SE RÉVEILLE…",
+      "attacks": [
+        "golem_eclats",
+        "golem_seisme",
+        "golem_gardiens"
+      ]
+    },
+    {
+      "at": 0.33,
+      "speedMul": 1.3,
+      "say": "BRISEZ-VOUS !",
+      "attacks": [
+        "golem_nova",
+        "golem_eclats",
+        "golem_rayon"
+      ]
+    }
+  ],
+  "attacks": {
+    "golem_eclats": {
+      "type": "circle",
+      "name": "Pluie d’éclats",
+      "radius": 110,
+      "telegraph": 1.4,
+      "dmg": 110,
+      "cooldown": 5,
+      "onTarget": true
+    },
+    "golem_seisme": {
+      "type": "circle",
+      "name": "Séisme",
+      "radius": 260,
+      "telegraph": 1.8,
+      "dmg": 130,
+      "cooldown": 11
+    },
+    "golem_rayon": {
+      "type": "line",
+      "name": "Rayon prismatique",
+      "width": 90,
+      "length": 700,
+      "telegraph": 1.1,
+      "dmg": 140,
+      "cooldown": 7
+    },
+    "golem_gardiens": {
+      "type": "summon",
+      "name": "Gardiens",
+      "mob": "sentinelle_cristal",
+      "count": 2,
+      "cooldown": 30
+    },
+    "golem_nova": {
+      "type": "nova",
+      "name": "Explosion de cristal",
+      "radius": 440,
+      "safeRadius": 120,
+      "telegraph": 2.3,
+      "dmg": 260,
+      "cooldown": 15
+    }
+  },
+  "loot": [
+    {
+      "item": "marteau_du_golem",
+      "chance": 0.3
+    },
+    {
+      "item": "coeur_de_cristal",
+      "chance": 0.35
+    },
+    {
+      "item": "bouclier_de_cristal",
+      "chance": 0.35
+    },
+    {
+      "item": "potion_soin_3",
+      "chance": 1
+    }
+  ]
+}

@@ -25,6 +25,8 @@ const headers = extra => ({ Authorization: `Bearer ${TOKEN}`, 'User-Agent': 'sal
 // Au démarrage : télécharge la dernière sauvegarde (avant d'ouvrir la base)
 async function restore(dir) {
   if (!enabled) return false;
+  // disque persistant (VPS, disque Render) : la base locale est plus récente que GitHub, on la garde
+  if (fs.existsSync(path.join(dir, 'salle.db'))) { console.log('💾 Base locale trouvée : pas de restauration depuis GitHub.'); status.restored = 'locale'; return false; }
   fs.mkdirSync(dir, { recursive: true });
   const meta = await fetch(url(), { headers: headers({ Accept: 'application/vnd.github+json' }) });
   if (meta.status === 404) { console.log('💾 Sauvegarde : aucune sauvegarde trouvée, nouvelle base.'); status.restored = 'aucune'; return false; }

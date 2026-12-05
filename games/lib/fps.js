@@ -392,6 +392,7 @@ module.exports = function makeFps(cfg) {
 
     create(players, ctx, o) {
       const map = cfg.buildMap(o, ctx);
+      map.title = cfg.settings?.find(k => k.key === 'map')?.options?.find(x => x.v === o.map)?.l || (o.map === 'custom' ? '🛠️ Carte perso' : null);
       const s = { map, nav: buildNav(map), players: [], phase: teams ? 'buy' : 'play', nid: 1, walls: [], nades: [], reveal: [0, 0],
         fragLimit: o.fragLimit || 25, matchTime: (o.time || 6) * 60000, endsAt: Date.now() + (o.time || 6) * 60000, winner: null, restartAt: 0,
         pickups: (map.pickups || []).map(pk => ({ ...pk, active: true, respawnAt: 0 })), dmgMul: o.dmg || 1, botSkill: { facile: 0.6, normal: 1, fort: 1.5 }[o.botLevel || 'normal'],

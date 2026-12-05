@@ -7,16 +7,18 @@ const U = require('./lib/util');
 const C = 56, COLS = 22, ROWS = 13, W = COLS * C, H = ROWS * C, TICK = 20;
 
 const MAPS = {
-  serpent: { name: 'Serpent', pts: [[-1, 2], [17, 2], [17, 6], [3, 6], [3, 10], [22, 10]] },
-  spirale: { name: 'Spirale', pts: [[-1, 1], [20, 1], [20, 11], [2, 11], [2, 4], [16, 4], [16, 8], [7, 8]] },
-  double:  { name: 'Croisement', pts: [[10, -1], [10, 3], [3, 3], [3, 9], [18, 9], [18, 3], [13, 3], [13, 13]] },
-  zigzag:  { name: 'Zigzag', pts: [[-1, 6], [4, 6], [4, 1], [9, 1], [9, 11], [14, 11], [14, 1], [19, 1], [19, 6], [22, 6]] },
-  labyrinthe: { name: 'Labyrinthe', pts: [[-1, 1], [5, 1], [5, 11], [9, 11], [9, 1], [13, 1], [13, 11], [17, 11], [17, 1], [22, 1]] },
-  boucle:  { name: 'Grande boucle', pts: [[-1, 11], [19, 11], [19, 2], [4, 2], [4, 8], [15, 8], [15, 5], [22, 5]] },
-  eclair:  { name: 'Éclair', pts: [[-1, 3], [6, 3], [6, 9], [11, 9], [11, 3], [16, 3], [16, 9], [22, 9]] },
-  escalier: { name: 'Escalier', pts: [[-1, 1], [4, 1], [4, 4], [8, 4], [8, 7], [12, 7], [12, 10], [16, 10], [16, 5], [20, 5], [20, 13]] },
-  cheval:  { name: 'Fer à cheval', pts: [[2, -1], [2, 10], [19, 10], [19, 2], [9, 2], [9, 6], [13, 6], [13, 13]] },
-  sprint:  { name: 'Ligne droite (difficile)', pts: [[-1, 6], [22, 6]] },
+  serpent: { name: 'Serpent', theme: 'prairie', pts: [[-1, 2], [17, 2], [17, 6], [3, 6], [3, 10], [22, 10]] },
+  spirale: { name: 'Spirale', theme: 'desert', pts: [[-1, 1], [20, 1], [20, 11], [2, 11], [2, 4], [16, 4], [16, 8], [7, 8]] },
+  double:  { name: 'Croisement', theme: 'neige', pts: [[10, -1], [10, 3], [3, 3], [3, 9], [18, 9], [18, 3], [13, 3], [13, 13]] },
+  zigzag:  { name: 'Zigzag', theme: 'marais', pts: [[-1, 6], [4, 6], [4, 1], [9, 1], [9, 11], [14, 11], [14, 1], [19, 1], [19, 6], [22, 6]] },
+  labyrinthe: { name: 'Labyrinthe', theme: 'cimetiere', pts: [[-1, 1], [5, 1], [5, 11], [9, 11], [9, 1], [13, 1], [13, 11], [17, 11], [17, 1], [22, 1]] },
+  boucle:  { name: 'Grande boucle', theme: 'prairie', pts: [[-1, 11], [19, 11], [19, 2], [4, 2], [4, 8], [15, 8], [15, 5], [22, 5]] },
+  eclair:  { name: 'Éclair', theme: 'volcan', pts: [[-1, 3], [6, 3], [6, 9], [11, 9], [11, 3], [16, 3], [16, 9], [22, 9]] },
+  escalier: { name: 'Escalier', theme: 'neige', pts: [[-1, 1], [4, 1], [4, 4], [8, 4], [8, 7], [12, 7], [12, 10], [16, 10], [16, 5], [20, 5], [20, 13]] },
+  cheval:  { name: 'Fer à cheval', theme: 'desert', pts: [[2, -1], [2, 10], [19, 10], [19, 2], [9, 2], [9, 6], [13, 6], [13, 13]] },
+  oasis:   { name: 'Oasis', theme: 'desert', pts: [[-1, 6], [3, 6], [3, 2], [8, 2], [8, 10], [13, 10], [13, 2], [18, 2], [18, 10], [22, 10]] },
+  crypte:  { name: 'Crypte', theme: 'cimetiere', pts: [[11, -1], [11, 2], [2, 2], [2, 10], [7, 10], [7, 5], [15, 5], [15, 10], [20, 10], [20, 2], [22, 2]] },
+  sprint:  { name: 'Ligne droite (difficile)', theme: 'volcan', pts: [[-1, 6], [22, 6]] },
 };
 // dmg, rate (s), range (px), cost, upgrades multiplient
 const TOWERS = {
@@ -293,7 +295,7 @@ module.exports = {
       shots: s.shots.map(x => x.kind === 'shell' || x.kind === 'missile' ? [x.id, x.kind, Math.round(x.x + (x.tx - x.x) * x.t / x.dur), Math.round(x.y + (x.ty - x.y) * x.t / x.dur), U.r2(x.t / x.dur)] : [x.id, x.kind, Math.round(x.x), Math.round(x.y)]),
     };
   },
-  staticData(s) { return { C, COLS, ROWS, W, H, path: s.path.pts, cells: [...s.path.cells], towers: TOWERS, enemies: ENEMIES, maps: Object.fromEntries(Object.entries(MAPS).map(([k, m]) => [k, { name: m.name, pts: m.pts.map(([x, y]) => ({ x: x * C + C / 2, y: y * C + C / 2 })), cells: [...buildPath(k).cells] }])) }; },
+  staticData(s) { return { theme: MAPS[s.map].theme, C, COLS, ROWS, W, H, path: s.path.pts, cells: [...s.path.cells], towers: TOWERS, enemies: ENEMIES, maps: Object.fromEntries(Object.entries(MAPS).map(([k, m]) => [k, { name: m.name, theme: m.theme, pts: m.pts.map(([x, y]) => ({ x: x * C + C / 2, y: y * C + C / 2 })), cells: [...buildPath(k).cells] }])) }; },
 };
 
 // ---------------- Bonus d'administration (en partie uniquement) ----------------
@@ -310,3 +312,4 @@ module.exports.admin = {
 
 module.exports.admin.takeFields = [{ k: 'money', label: '💰 Or', type: 'num' }, { k: 'lives', label: '❤️ Vies de la base', type: 'num' }];
 module.exports.admin.take = function (o, v) { const out = []; const n = k => Math.max(0, +v[k] || 0), sub = (o, k, l, out) => { const x = n(k); if (!x) return; const before = o[k] || 0; o[k] = Math.max(0, before - x); out.push(`−${Math.round(before - o[k])} ${l}`); }; sub(o.p, 'money', 'or', out); sub(o.s, 'lives', 'vies', out); return out; };
+module.exports._t = { spawn, MAPS };

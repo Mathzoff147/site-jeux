@@ -25,6 +25,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
+const { diff } = require('./server/delta');
 const P = require('./server/platform');
 const C = require('./server/content');
 const A = require('./server/admin');
@@ -73,17 +74,17 @@ function cleanSettings(g, input, current) {
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg', '.wav': 'audio/wav',
 };
 const server = http.createServer((req, res) => {
-  let url = decodeURIComponent(req.url.split('?')[0]);
+  let url; try { url = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400); return res.end(); } // adresse mal formée : ne doit pas faire tomber le serveur
   if (url === '/') url = '/index.html';
   // Three.js (moteur 3D) servi depuis node_modules
   let base = PUBLIC;
   if (url.startsWith('/vendor/three/')) { base = path.join(__dirname, 'node_modules', 'three'); url = url.slice('/vendor/three'.length); }
   const file = path.normalize(path.join(base, url));
-  if (!file.startsWith(base)) { res.writeHead(403); return res.end(); }
+  if (!file.startsWith(base + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('Introuvable'); }
     res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
@@ -137,11 +138,27 @@ const SHARED = new Map();
 function sharedGet(k) { if (!SHARED.has(k)) SHARED.set(k, P.loadSave(-1, k) || {}); return SHARED.get(k); }
 function sharedSave(k) { if (SHARED.has(k)) P.writeSave(-1, k, SHARED.get(k)); }
 
+// ---------- Envoi de l'état aux joueurs (optimisé) ----------
+// - rien n'est envoyé si la vue d'un joueur n'a pas changé (jeux au tour par tour : rien entre deux coups) ;
+// - sinon on envoie seulement le delta par rapport au dernier envoi (server/delta.js), ou l'état complet s'il est plus court ;
+// - un onglet caché ne reçoit rien ; l'état complet repart quand il redevient visible.
+const SEND_MAX = 20; // envois d'état par seconde au maximum (les jeux à 30 ticks/s envoient 1 tick sur 2)
+function sendView(p, view) {
+  if (p.hidden || !p.ws || p.ws.readyState !== 1) { p.sent = null; return; }
+  const json = JSON.stringify(view);
+  if (p.sent && json === p.sent.json) return;
+  const obj = JSON.parse(json); // copie figée : la vue peut pointer vers l'état vivant du jeu
+  let msg = null;
+  if (p.sent && p.delta) { const d = diff(p.sent.obj, obj); if (d === undefined) msg = ''; else { const dj = JSON.stringify(d); if (dj.length < json.length) msg = '{"t":"sd","p":' + dj + '}'; } }
+  if (msg === null) msg = '{"t":"state","s":' + json + '}';
+  if (msg) p.ws.send(msg);
+  p.sent = { json, obj };
+}
 function broadcastState(room) {
   if (!room.state) return;
   const g = GAMES[room.gameId];
   for (const p of room.players.values()) {
-    try { send(p.ws, { t: 'state', s: g.view(room.state, p.id) }); } catch (e) { console.error(e); }
+    try { sendView(p, g.view(room.state, p.id)); } catch (e) { console.error(e); }
   }
   checkResults(room);
 }
@@ -181,16 +198,17 @@ function startGame(room) {
   room.state = g.create(players, room.ctx, { ...room.settings });
   room.startedAt = Date.now(); room.lastResult = null;
   const stat = g.staticData ? g.staticData(room.state) : null;
-  for (const p of room.players.values()) send(p.ws, { t: 'start', game: room.gameId, static: stat });
+  for (const p of room.players.values()) { p.sent = null; send(p.ws, { t: 'start', game: room.gameId, static: stat }); }
   broadcastRoom(room);
   broadcastState(room);
   if (g.tickRate) {
-    let last = Date.now();
+    let last = Date.now(), n = 0;
+    const every = Math.ceil(g.tickRate / SEND_MAX); // simulation à tickRate, envoi au plus SEND_MAX fois par seconde
     room.timer = setInterval(() => {
       const now = Date.now(); const dt = (now - last) / 1000; last = now;
       try { g.tick(room.state, dt, room.ctx); } catch (e) { console.error(e); }
       if (g.persist && now - (room.lastPersist || 0) > 30000) { room.lastPersist = now; for (const id of room.players.keys()) persist(room, id); }
-      broadcastState(room);
+      if (++n % every === 0) broadcastState(room);
     }, 1000 / g.tickRate);
   }
 }
@@ -207,7 +225,7 @@ function leaveRoom(client) {
   voiceLeave(client);
   persist(room, client.id);
   room.players.delete(client.id);
-  client.room = null;
+  client.room = null; client.sent = null;
   if (room.players.size === 0) {
     clearInterval(room.timer);
     rooms.delete(room.code);
@@ -222,18 +240,41 @@ function leaveRoom(client) {
 }
 
 // ---------- WebSocket ----------
-const wss = new WebSocketServer({ server });
+// Compression des messages (perMessageDeflate) : réglage léger pour ne pas charger le processeur.
+// Les petits messages (< 256 octets, la plupart des deltas) partent sans compression.
+const wss = new WebSocketServer({ server, maxPayload: 1 << 20, perMessageDeflate: { zlibDeflateOptions: { level: 3, memLevel: 7 }, threshold: 256, concurrencyLimit: 10 } });
+// Connexions inactives : un « ping » toutes les 30 s ferme les connexions mortes (sans pong),
+// et un onglet caché depuis plus de 20 min sans aucune action est déconnecté (il se reconnecte en revenant).
+const IDLE_HIDDEN = 20 * 60 * 1000;
+setInterval(() => {
+  const now = Date.now();
+  for (const c of clients) {
+    if (c.alive === false) { c.ws.terminate(); continue; }
+    if (c.hidden && now - c.hiddenAt > IDLE_HIDDEN && now - c.lastMsg > IDLE_HIDDEN) { c.ws.close(4001, 'inactif'); continue; }
+    c.alive = false; try { c.ws.ping(); } catch { }
+  }
+}, 30000).unref();
 wss.on('connection', ws => {
-  const client = { id: crypto.randomBytes(4).toString('hex'), name: 'Joueur', ws, room: null, uid: null };
+  const client = { id: crypto.randomBytes(4).toString('hex'), name: 'Joueur', ws, room: null, uid: null, alive: true, hidden: false, hiddenAt: 0, lastMsg: Date.now(), sent: null };
+  ws.on('pong', () => { client.alive = true; });
   send(ws, { t: 'welcome', id: client.id, games: gameList() });
   if (A.announcement()) send(ws, { t: 'announce', a: A.announcement() });
   clients.add(client);
   ws.on('message', raw => {
     let m;
     try { m = JSON.parse(raw); } catch { return; }
+    client.alive = true;
+    if (m.t === 'vis') { // l'onglet du joueur est caché / visible
+      client.hidden = !m.on; client.hiddenAt = Date.now(); client.sent = null;
+      if (m.on && client.room?.state) try { sendView(client, GAMES[client.room.gameId].view(client.room.state, client.id)); } catch (e) { console.error(e); }
+      return;
+    }
+    if (m.t === 'resync') { client.sent = null; return; }
+    client.lastMsg = Date.now();
     const err = msg => send(ws, { t: 'error', msg });
     switch (m.t) {
       case 'hello': {
+        client.delta = m.delta === 1; // ancienne version de la page (en cache) : états complets seulement
         let uid = m.token ? P.byToken(m.token) : null;
         const ban = uid && A.banInfo(uid);
         if (ban) { send(ws, { t: 'kicked', msg: `Compte suspendu : ${ban.reason}` }); uid = null; }
@@ -347,7 +388,7 @@ function joinRoom(client, room) {
   if (room.state) { // arrivée en cours de partie
     const g = GAMES[room.gameId];
     g.onJoin(room.state, { id: client.id, name: client.name, color: client.color, skin: client.profile?.skin || null }, room.ctx);
-    send(client.ws, { t: 'start', game: room.gameId, static: g.staticData ? g.staticData(room.state) : null });
+    client.sent = null; send(client.ws, { t: 'start', game: room.gameId, static: g.staticData ? g.staticData(room.state) : null });
     broadcastState(room);
   }
 }

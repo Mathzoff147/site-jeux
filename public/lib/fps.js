@@ -18,12 +18,12 @@ const NEON = { cyan: 0x22d3ee, magenta: 0xe879f9, yellow: 0xfacc15, lime: 0xa3e6
 const TEAMCOL = ['#ef4444', '#3b82f6'], TEAMNAME = ['Rouges', 'Bleus'];
 const THEMES = {
   neon: { fog: 0x0b0a24, fogFar: 140, hemi: [0x9aa8ff, 0x2a1840, 1.4], floor: ['#0d1026', '#3b3f8f'], floorColor: 0x6a7090, neon: true },
-  industrial: { fog: 0x8a7a68, fogFar: 170, hemi: [0xfff1dc, 0x4a4038, 1.7], floor: ['#57534e', '#78716c'], floorColor: 0xa8a29e, neon: false,
+  industrial: { img: 'paves', fog: 0x8a7a68, fogFar: 170, hemi: [0xfff1dc, 0x4a4038, 1.7], floor: ['#57534e', '#78716c'], floorColor: 0xa8a29e, neon: false,
     box: { steel: ['#6b7280', '#4b5563'], crate: ['#a16207', '#78350f'], container: null, orange: ['#c2410c', '#7c2d12'] } },
-  jungle: { fog: 0x6f8a5a, fogFar: 150, hemi: [0xf3ffd9, 0x2f3d22, 1.6], floor: ['#3f5a2c', '#5b7a3a'], floorColor: 0x9cb07a, neon: false,
+  jungle: { img: 'herbe', fog: 0x6f8a5a, fogFar: 150, hemi: [0xf3ffd9, 0x2f3d22, 1.6], floor: ['#3f5a2c', '#5b7a3a'], floorColor: 0x9cb07a, neon: false,
     sky: [['0', '#5f8fb0'], ['.34', '#a9d3a0'], ['.5', '#e6efb8'], ['.52', '#46603a'], ['1', '#22301b']],
     box: { steel: ['#6f7568', '#4d5347'], stone: ['#8a8574', '#5f5a4b'], moss: ['#4d7a35', '#2f4f20'], crate: ['#8b5a2b', '#5c3a1a'], orange: ['#b45309', '#78350f'] } },
-  ice: { fog: 0xb9cfe0, fogFar: 160, hemi: [0xf4f9ff, 0x52667a, 1.35], floor: ['#c9d8e4', '#9fb4c6'], floorColor: 0xc4d3df, neon: false,
+  ice: { img: 'neige', fog: 0xb9cfe0, fogFar: 160, hemi: [0xf4f9ff, 0x52667a, 1.35], floor: ['#c9d8e4', '#9fb4c6'], floorColor: 0xc4d3df, neon: false,
     sky: [['0', '#5b8fc4'], ['.36', '#bcdcf4'], ['.5', '#f4fbff'], ['.52', '#a9bfd0'], ['1', '#6d8497']],
     box: { steel: ['#7b8794', '#55616e'], ice: ['#a5d8f3', '#6fb3dd'], snow: ['#f4f8fb', '#cdd9e3'], crate: ['#8b5a2b', '#5c3a1a'], orange: ['#c2410c', '#7c2d12'] } },
 };
@@ -182,6 +182,13 @@ function skyTexture() {
   grd.addColorStop(0, '#020617'); grd.addColorStop(0.42, '#1e1b4b'); grd.addColorStop(0.5, '#7e22ce'); grd.addColorStop(0.53, '#0f172a'); grd.addColorStop(1, '#020617');
   g.fillStyle = grd; g.fillRect(0, 0, 2048, 1024);
   for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.7})`; g.beginPath(); g.arc(Math.random() * 2048, 60 + Math.random() * 380, Math.random() < 0.08 ? 1.2 : 0.6, 0, 7); g.fill(); }
+  for (const cx of [512, 1536]) { // soleil rétro (deux fois : il se voit de chaque côté de l'arène)
+    const sg = g.createLinearGradient(0, 380, 0, 512); sg.addColorStop(0, '#fde047'); sg.addColorStop(1, '#ec4899'); g.fillStyle = sg;
+    g.save(); g.beginPath(); g.arc(cx, 512, 130, Math.PI, 0); g.clip(); g.fillRect(cx - 130, 380, 260, 132);
+    g.globalCompositeOperation = 'destination-out'; for (let k = 0; k < 7; k++) g.fillRect(cx - 130, 450 + k * 9, 260, 2 + k * 0.8); g.restore();
+  }
+  let x = 0; while (x < 2048) { const w = 20 + Math.random() * 50, h = 15 + Math.random() * 70; g.fillStyle = '#0b0a24'; g.fillRect(x, 512 - h, w, h);
+    g.fillStyle = 'rgba(232,121,249,.7)'; for (let k = 0; k < 6; k++) if (Math.random() < 0.6) g.fillRect(x + 4 + Math.random() * (w - 8), 512 - h + 5 + Math.random() * (h - 8), 2, 2); x += w + Math.random() * 8; }
   const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
@@ -260,7 +267,11 @@ function buildScene() {
 
   const size = ST.map.size;
   const floorTex = gridTexture(TH.floor[0], TH.floor[1], 4); floorTex.repeat.set(size / 4, size / 4);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(size + 4, size + 4), new THREE.MeshStandardMaterial({ map: floorTex, color: TH.floorColor, roughness: 0.7, metalness: 0.1, envMapIntensity: 0.3 }));
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, color: TH.floorColor, roughness: 0.7, metalness: 0.1, envMapIntensity: 0.3 });
+  if (TH.img) new THREE.TextureLoader().load(`/img/mmo/sol-${TH.img}.webp`, t => { // sol dessiné (herbe, pavés, neige) dès que l'image est là
+    t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(size / 3, size / 3); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    floorMat.map = t; floorMat.color.set(0xffffff); floorMat.needsUpdate = true; });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(size + 4, size + 4), floorMat);
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
   scene.add(floor); solidMeshes.push(floor);
 
@@ -371,21 +382,26 @@ function makeRemote(p) {
   const col = new THREE.Color(pcolor(p));
   const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.4, metalness: 0.3, emissive: col, emissiveIntensity: 0.15 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x1f2333, roughness: 0.5, metalness: 0.6 });
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 0.68, 4, 12), mat); body.position.y = 0.76; body.castShadow = true;
-  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.04, 6, 20), new THREE.MeshBasicMaterial({ color: col })); belt.rotation.x = Math.PI / 2; belt.position.y = 0.8;
-  const upper = new THREE.Group(); upper.position.y = 1.35;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), mat); head.position.y = 0.25; head.castShadow = true;
-  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.12), new THREE.MeshBasicMaterial({ color: 0x67e8f9 })); visor.position.set(0, 0.28, -0.24);
+  const bx = (w, h, d, m, x, y, z, par) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; par.add(o); return o; };
+  const legs = [-1, 1].map(sd => { const l = new THREE.Group(); l.position.set(sd * 0.15, 0.85, 0); bx(0.2, 0.5, 0.22, dark, 0, -0.25, 0, l); bx(0.19, 0.38, 0.2, mat, 0, -0.62, 0, l); bx(0.22, 0.1, 0.32, dark, 0, -0.8, -0.04, l); g.add(l); return l; });
+  const body = bx(0.62, 0.6, 0.36, mat, 0, 1.12, 0, g); // torse (sa couleur sert aussi à l'effet « quad »)
+  bx(0.66, 0.12, 0.4, dark, 0, 0.86, 0, g); bx(0.44, 0.5, 0.2, dark, 0, 1.14, 0.27, g); // ceinture, sac à dos
+  const belt = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.04, 0.38), new THREE.MeshBasicMaterial({ color: col })); belt.position.y = 1.3; g.add(belt);
+  const upper = new THREE.Group(); upper.position.y = 1.4;
+  for (const sd of [-1, 1]) { const a = bx(0.16, 0.5, 0.16, mat, sd * 0.38, -0.2, -0.12, upper); a.rotation.x = -1.1; a.rotation.z = sd * -0.25; }
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), mat); head.position.y = 0.25; head.castShadow = true;
+  bx(0.52, 0.06, 0.52, dark, 0, 0.36, 0, upper); // bord du casque
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.1, 0.1), new THREE.MeshBasicMaterial({ color: 0x67e8f9 })); visor.position.set(0, 0.26, -0.2);
   const sk = skinCols(p.skin);
   const gun = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.6), sk && !sk.rainbow ? new THREE.MeshStandardMaterial({ color: sk.dark, roughness: 0.3, metalness: 0.8 }) : dark); gun.position.set(0.3, -0.15, -0.35); gun.castShadow = true;
   const gunGlow = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.02, 0.4), new THREE.MeshBasicMaterial({ color: sk ? sk.glow : col })); gunGlow.position.set(0.3, -0.08, -0.35);
   upper.add(head, visor, gun, gunGlow);
-  g.add(body, belt, upper);
+  g.add(upper);
   const label = labelSprite((p.bot ? '🤖 ' : '') + p.name, pcolor(p)); label.position.y = 2.25; g.add(label);
   const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: markerTexture(), depthTest: false, transparent: true })); marker.scale.set(0.7, 0.7, 1); marker.position.y = 2.7; marker.visible = false; marker.renderOrder = 20; g.add(marker);
   scene.add(g);
   if ((S?.amode || ST.amode) === 'infect' && p.team === 1) { gun.visible = false; gunGlow.visible = false; for (const sd of [-1, 1]) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.4, 6), new THREE.MeshBasicMaterial({ color: 0xa3e635 })); c.rotation.x = -Math.PI / 2; c.position.set(sd * 0.3, -0.2, -0.4); upper.add(c); } }
-  return { g, upper, body, marker, buf: [], alive: true, color: pcolor(p), name: p.name, team: p.team, x: 0, y: 0, z: 0 };
+  return { g, upper, body, legs, marker, buf: [], alive: true, color: pcolor(p), name: p.name, team: p.team, x: 0, y: 0, z: 0 };
 }
 
 // ---------------- Armes ----------------
@@ -630,6 +646,7 @@ function loop() {
     r.g.position.set(r.x, r.y + (moving ? Math.abs(Math.sin(r.walk)) * 0.06 : 0), r.z);
     r.g.rotation.y = yaw; r.upper.rotation.x = pitch * 0.8; r.yawI = yaw; r.pitchI = pitch;
     r.body.rotation.z = moving ? Math.sin(r.walk) * 0.05 : 0;
+    r.legs.forEach((l, i) => { l.rotation.x = moving ? Math.sin(r.walk + i * Math.PI) * 0.6 : 0; });
     r.g.visible = r.alive && r !== spec;
   }
 
@@ -880,7 +897,7 @@ export default {
     buildScene();
     bindInput();
     hud.el.querySelector('.fl').textContent = '?';
-    hud.el.querySelector('.ttl').textContent = ST.mode === 'rounds' ? '🎯 Tactical Strike' : '⚡ Arène Néon';
+    hud.el.querySelector('.ttl').textContent = ST.map.title || (ST.mode === 'rounds' ? '🎯 Tactical Strike' : '⚡ Arène Néon');
     renderWeaponHud();
     loop();
   },

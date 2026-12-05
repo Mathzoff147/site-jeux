@@ -1,8 +1,9 @@
 // =====================================================================
 //  FANTASY QUEST — affichage (navigateur)
 // =====================================================================
-import { shell, sfx, esc, css, Stage, Input, InputSender, Interp, Particles, Floaters, loop, D, hud, clamp } from '../lib/kit.js';
+import { shell, sfx, esc, css, Stage, Input, InputSender, Interp, Particles, Floaters, loop, D, hud, clamp, solPattern } from '../lib/kit.js';
 
+const ZSOL = { village: 'herbe', forest: 'herbe', plains: 'herbe', swamp: 'marais', dungeon: 'donjon', lava: 'lave', snow: 'neige', desert: 'sable' };
 const ZCOL = { village: ['#6aa84f', '#5e9a45'], forest: ['#2f5d2a', '#2a5325'], plains: ['#a3b65a', '#98aa50'], swamp: ['#4b5a3a', '#435033'], dungeon: ['#4b4f58', '#42464e'], lava: ['#3b2622', '#32201c'], snow: ['#e2e8f0', '#cbd5e1'], desert: ['#e9c46a', '#ddb55a'] };
 css('fq-css', `
 .fq-hud .me { position:absolute; left:12px; top:60px; display:flex; gap:10px; align-items:center; }
@@ -65,17 +66,18 @@ function renderGround() {
   const k = 0.5, { W, H } = ST;
   ground = document.createElement('canvas'); ground.width = W * k; ground.height = H * k;
   const g = ground.getContext('2d'); g.scale(k, k);
-  g.fillStyle = '#5b8c45'; g.fillRect(0, 0, W, H);
+  g.fillStyle = solPattern(g, 'herbe', 0.32) || '#5b8c45'; g.fillRect(0, 0, W, H);
   for (const z of ST.zones) {
     const [a, b] = ZCOL[z.color];
-    g.fillStyle = a; g.fillRect(z.x, z.y, z.w, z.h);
-    for (let i = 0; i < z.w * z.h / 900; i++) { g.fillStyle = Math.random() < 0.5 ? b : 'rgba(255,255,255,.05)'; g.fillRect(z.x + Math.random() * z.w, z.y + Math.random() * z.h, 6, 6); }
+    g.fillStyle = solPattern(g, ZSOL[z.color], 0.32, () => { if (ST) renderGround(); }) || a; g.fillRect(z.x, z.y, z.w, z.h);
+    const tint = { forest: 'rgba(10,40,20,.38)', plains: 'rgba(200,170,60,.18)', village: 'rgba(0,0,0,.08)' }[z.color]; if (tint) { g.fillStyle = tint; g.fillRect(z.x, z.y, z.w, z.h); }
+    for (let i = 0; i < z.w * z.h / 3600; i++) { g.fillStyle = Math.random() < 0.5 ? b : 'rgba(255,255,255,.05)'; g.fillRect(z.x + Math.random() * z.w, z.y + Math.random() * z.h, 6, 6); }
     if (z.color === 'dungeon') { g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 3; for (let x = z.x; x < z.x + z.w; x += 60) for (let y = z.y; y < z.y + z.h; y += 60) g.strokeRect(x + ((y / 60) % 2) * 30, y, 60, 60); }
     if (z.color === 'lava') for (let i = 0; i < 40; i++) { const x = z.x + Math.random() * z.w, y = z.y + Math.random() * z.h; const gr = g.createRadialGradient(x, y, 0, x, y, 60); gr.addColorStop(0, 'rgba(253,186,116,.9)'); gr.addColorStop(0.3, 'rgba(234,88,12,.7)'); gr.addColorStop(1, 'rgba(127,29,29,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 60, 0, 7); g.fill(); }
     if (z.color === 'swamp') for (let i = 0; i < 30; i++) { g.fillStyle = 'rgba(56,72,60,.8)'; g.beginPath(); g.ellipse(z.x + Math.random() * z.w, z.y + Math.random() * z.h, 60 + Math.random() * 60, 30 + Math.random() * 30, 0, 0, 7); g.fill(); }
     if (z.color === 'snow') for (let i = 0; i < 30; i++) { g.fillStyle = 'rgba(147,197,253,.35)'; g.beginPath(); g.ellipse(z.x + Math.random() * z.w, z.y + Math.random() * z.h, 50 + Math.random() * 90, 25 + Math.random() * 40, Math.random(), 0, 7); g.fill(); }
     if (z.color === 'desert') for (let i = 0; i < 40; i++) { g.strokeStyle = 'rgba(180,130,50,.35)'; g.lineWidth = 6; const x = z.x + Math.random() * z.w, y = z.y + Math.random() * z.h; g.beginPath(); g.moveTo(x - 80, y); g.quadraticCurveTo(x, y - 30, x + 80, y); g.stroke(); }
-    if (z.color === 'village') { g.fillStyle = '#b8a07a'; g.beginPath(); g.arc(640, 1520, 190, 0, 7); g.fill(); for (let i = 0; i < 400; i++) { g.fillStyle = 'rgba(0,0,0,.12)'; const a = Math.random() * 6.28, r = Math.random() * 185; g.fillRect(640 + Math.cos(a) * r, 1520 + Math.sin(a) * r, 10, 6); } }
+    if (z.color === 'village') { g.fillStyle = solPattern(g, 'paves', 0.16) || '#b8a07a'; g.beginPath(); g.arc(640, 1520, 190, 0, 7); g.fill(); for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(0,0,0,.12)'; const a = Math.random() * 6.28, r = Math.random() * 185; g.fillRect(640 + Math.cos(a) * r, 1520 + Math.sin(a) * r, 10, 6); } }
   }
   // chemins de terre entre les zones
   g.strokeStyle = '#a58a5f'; g.lineWidth = 60; g.lineCap = 'round'; g.lineJoin = 'round';

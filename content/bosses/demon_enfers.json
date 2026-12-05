@@ -1,0 +1,107 @@
+{
+  "id": "demon_enfers",
+  "name": "Azgaroth, Démon des Enfers",
+  "level": 30,
+  "hp": 26000,
+  "dmg": 75,
+  "armor": 90,
+  "shape": "demon",
+  "color": "#dc2626",
+  "size": 62,
+  "speed": 80,
+  "attackRange": 100,
+  "attackCooldown": 2,
+  "school": "magic",
+  "xp": 18000,
+  "gold": [
+    2000,
+    3000
+  ],
+  "phases": [
+    {
+      "at": 1,
+      "attacks": [
+        "demon_flammes",
+        "demon_fouet"
+      ]
+    },
+    {
+      "at": 0.7,
+      "say": "Mes serviteurs, dévorez-les !",
+      "attacks": [
+        "demon_flammes",
+        "demon_fouet",
+        "demon_chiens"
+      ]
+    },
+    {
+      "at": 0.4,
+      "speedMul": 1.25,
+      "say": "VOUS BRÛLEREZ POUR L’ÉTERNITÉ !",
+      "attacks": [
+        "demon_nova",
+        "demon_flammes",
+        "demon_fouet",
+        "demon_chiens"
+      ]
+    }
+  ],
+  "attacks": {
+    "demon_flammes": {
+      "type": "circle",
+      "name": "Flammes infernales",
+      "radius": 120,
+      "telegraph": 1.3,
+      "dmg": 130,
+      "cooldown": 4.5,
+      "onTarget": true
+    },
+    "demon_fouet": {
+      "type": "line",
+      "name": "Fouet de feu",
+      "width": 100,
+      "length": 600,
+      "telegraph": 1,
+      "dmg": 150,
+      "cooldown": 6
+    },
+    "demon_chiens": {
+      "type": "summon",
+      "name": "Meute infernale",
+      "mob": "chien_enfer",
+      "count": 3,
+      "cooldown": 25
+    },
+    "demon_nova": {
+      "type": "nova",
+      "name": "Apocalypse",
+      "radius": 460,
+      "safeRadius": 120,
+      "telegraph": 2.2,
+      "dmg": 300,
+      "cooldown": 14
+    }
+  },
+  "loot": [
+    {
+      "item": "lame_infernale",
+      "chance": 0.25
+    },
+    {
+      "item": "baton_infernal",
+      "chance": 0.25
+    },
+    {
+      "item": "arc_infernal",
+      "chance": 0.25
+    },
+    {
+      "item": "couronne_infernale",
+      "chance": 0.35
+    },
+    {
+      "item": "potion_soin_3",
+      "chance": 1
+    }
+  ]
+}

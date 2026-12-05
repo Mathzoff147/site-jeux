@@ -1,0 +1,262 @@
+[
+  {
+    "id": "panthere",
+    "name": "Panthère noire",
+    "level": 18,
+    "hp": 486,
+    "dmg": 36,
+    "armor": 32,
+    "behavior": "aggressive",
+    "shape": "beast",
+    "color": "#1f2937",
+    "size": 17,
+    "speed": 140,
+    "attackRange": 55,
+    "attackCooldown": 2,
+    "school": "physical",
+    "xp": 432,
+    "gold": [
+      18,
+      54
+    ],
+    "loot": [
+      {
+        "item": "liane",
+        "chance": 0.45
+      },
+      {
+        "item": "epee_20",
+        "chance": 0.05
+      },
+      {
+        "item": "baton_20",
+        "chance": 0.05
+      },
+      {
+        "item": "arc_20",
+        "chance": 0.05
+      },
+      {
+        "item": "dagues_20",
+        "chance": 0.05
+      },
+      {
+        "item": "head_20",
+        "chance": 0.05
+      },
+      {
+        "item": "chest_20",
+        "chance": 0.05
+      },
+      {
+        "item": "legs_20",
+        "chance": 0.05
+      },
+      {
+        "item": "feet_20",
+        "chance": 0.05
+      },
+      {
+        "item": "hands_20",
+        "chance": 0.05
+      }
+    ]
+  },
+  {
+    "id": "serpent_geant",
+    "name": "Serpent géant",
+    "level": 19,
+    "hp": 513,
+    "dmg": 38,
+    "armor": 34,
+    "behavior": "aggressive",
+    "shape": "serpent",
+    "color": "#4d7c0f",
+    "size": 18,
+    "speed": 95,
+    "attackRange": 55,
+    "attackCooldown": 2,
+    "school": "physical",
+    "xp": 456,
+    "gold": [
+      19,
+      57
+    ],
+    "loot": [
+      {
+        "item": "liane",
+        "chance": 0.45
+      },
+      {
+        "item": "epee_20",
+        "chance": 0.05
+      },
+      {
+        "item": "baton_20",
+        "chance": 0.05
+      },
+      {
+        "item": "arc_20",
+        "chance": 0.05
+      },
+      {
+        "item": "dagues_20",
+        "chance": 0.05
+      },
+      {
+        "item": "head_20",
+        "chance": 0.05
+      },
+      {
+        "item": "chest_20",
+        "chance": 0.05
+      },
+      {
+        "item": "legs_20",
+        "chance": 0.05
+      },
+      {
+        "item": "feet_20",
+        "chance": 0.05
+      },
+      {
+        "item": "hands_20",
+        "chance": 0.05
+      }
+    ],
+    "abilities": [
+      {
+        "type": "dot",
+        "value": 8,
+        "dur": 6,
+        "chance": 0.3
+      }
+    ]
+  },
+  {
+    "id": "homme_lezard",
+    "name": "Homme-lézard",
+    "level": 20,
+    "hp": 540,
+    "dmg": 40,
+    "armor": 36,
+    "behavior": "aggressive",
+    "shape": "humanoid",
+    "color": "#65a30d",
+    "size": 18,
+    "speed": 95,
+    "attackRange": 55,
+    "attackCooldown": 2,
+    "school": "physical",
+    "xp": 480,
+    "gold": [
+      20,
+      60
+    ],
+    "loot": [
+      {
+        "item": "liane",
+        "chance": 0.45
+      },
+      {
+        "item": "epee_20",
+        "chance": 0.05
+      },
+      {
+        "item": "baton_20",
+        "chance": 0.05
+      },
+      {
+        "item": "arc_20",
+        "chance": 0.05
+      },
+      {
+        "item": "dagues_20",
+        "chance": 0.05
+      },
+      {
+        "item": "head_20",
+        "chance": 0.05
+      },
+      {
+        "item": "chest_20",
+        "chance": 0.05
+      },
+      {
+        "item": "legs_20",
+        "chance": 0.05
+      },
+      {
+        "item": "feet_20",
+        "chance": 0.05
+      },
+      {
+        "item": "hands_20",
+        "chance": 0.05
+      }
+    ]
+  },
+  {
+    "id": "plante_carnivore",
+    "name": "Plante carnivore",
+    "level": 21,
+    "hp": 737,
+    "dmg": 42,
+    "armor": 38,
+    "behavior": "aggressive",
+    "shape": "plant",
+    "color": "#16a34a",
+    "size": 20,
+    "speed": 20,
+    "attackRange": 70,
+    "attackCooldown": 2,
+    "school": "physical",
+    "xp": 655,
+    "gold": [
+      21,
+      63
+    ],
+    "loot": [
+      {
+        "item": "liane",
+        "chance": 0.45
+      },
+      {
+        "item": "epee_20",
+        "chance": 0.05
+      },
+      {
+        "item": "baton_20",
+        "chance": 0.05
+      },
+      {
+        "item": "arc_20",
+        "chance": 0.05
+      },
+      {
+        "item": "dagues_20",
+        "chance": 0.05
+      },
+      {
+        "item": "head_20",
+        "chance": 0.05
+      },
+      {
+        "item": "chest_20",
+        "chance": 0.05
+      },
+      {
+        "item": "legs_20",
+        "chance": 0.05
+      },
+      {
+        "item": "feet_20",
+        "chance": 0.05
+      },
+      {
+        "item": "hands_20",
+        "chance": 0.05
+      }
+    ]
+  }
+]

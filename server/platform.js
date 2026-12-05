@@ -59,7 +59,12 @@ function passClaim(uid, n) {
 // Sauvegardes de progression par jeu (héros de Fantasy Quest, points de survie de Zombie…)
 db.exec('CREATE TABLE IF NOT EXISTS game_saves (uid INTEGER, game TEXT, data TEXT, at INTEGER, PRIMARY KEY (uid, game))');
 function loadSave(uid, game) { if (!uid) return null; const r = db.prepare('SELECT data FROM game_saves WHERE uid = ? AND game = ?').get(uid, game); try { return r ? JSON.parse(r.data) : null; } catch { return null; } }
-function writeSave(uid, game, data) { if (!uid) return false; db.prepare('INSERT INTO game_saves (uid, game, data, at) VALUES (?, ?, ?, ?) ON CONFLICT(uid, game) DO UPDATE SET data = excluded.data, at = excluded.at').run(uid, game, JSON.stringify(data).slice(0, 200000), Date.now()); return true; }
+function writeSave(uid, game, data) {
+  if (!uid) return false;
+  const txt = JSON.stringify(data);
+  if (txt.length > 1000000) { console.error(`sauvegarde ${game} trop grosse (${txt.length}) : ancienne gardée`); return false; } // tronquer donnerait un JSON illisible
+  db.prepare('INSERT INTO game_saves (uid, game, data, at) VALUES (?, ?, ?, ?) ON CONFLICT(uid, game) DO UPDATE SET data = excluded.data, at = excluded.at').run(uid, game, txt, Date.now()); return true;
+}
 const now = () => Date.now();
 const today = () => new Date().toISOString().slice(0, 10);
 const seasonId = () => new Date().toISOString().slice(0, 7);
@@ -82,9 +87,18 @@ function register(name, pass) {
   const r = q('INSERT INTO users (name, pass, salt, created, avatar, season, last_seen, owned, equipped) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(name, hash(pass, salt), salt, now(), avatar, seasonId(), now(), '["color_default"]', '{"color":"color_default"}');
   return session(Number(r.lastInsertRowid));
 }
+// anti force brute : 5 échecs par pseudo -> bloqué 10 min (shortcut: mémoire du processus, perdu au redémarrage)
+const fails = new Map();
 function login(name, pass) {
+  const key = String(name || '').trim().toLowerCase(), f = fails.get(key), t = now();
+  if (f && f.n >= 5 && t - f.at < 600000) throw new Error('Trop d’essais : réessayez dans quelques minutes');
   const u = q('SELECT * FROM users WHERE name = ?').get(String(name || '').trim());
-  if (!u || hash(pass, u.salt) !== u.pass) throw new Error('Pseudo ou mot de passe incorrect');
+  if (!u || !crypto.timingSafeEqual(Buffer.from(hash(pass, u.salt), 'hex'), Buffer.from(u.pass, 'hex'))) {
+    if (fails.size > 10000) fails.clear();
+    fails.set(key, { n: (f && t - f.at < 600000 ? f.n : 0) + 1, at: t });
+    throw new Error('Pseudo ou mot de passe incorrect');
+  }
+  fails.delete(key);
   return session(u.id);
 }
 function session(uid) { const token = crypto.randomBytes(24).toString('hex'); q('INSERT INTO sessions VALUES (?, ?, ?)').run(token, uid, now()); return { token, user: me(uid) }; }

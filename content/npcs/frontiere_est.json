@@ -1,0 +1,45 @@
+[
+  {
+    "id": "tala",
+    "name": "Chasseuse Tala",
+    "zone": "jungle",
+    "x": 6300,
+    "y": 4000,
+    "role": "quest",
+    "color": "#65a30d",
+    "greeting": "Chut. La jungle a des yeux.",
+    "shop": [
+      "potion_soin_2",
+      "potion_mana_2",
+      "pain"
+    ]
+  },
+  {
+    "id": "brynja",
+    "name": "Éclaireuse Brynja",
+    "zone": "pics",
+    "x": 6300,
+    "y": 800,
+    "role": "quest",
+    "color": "#38bdf8",
+    "greeting": "Le cristal chante… et ce chant rend fou.",
+    "shop": [
+      "potion_soin_3",
+      "potion_mana_3"
+    ]
+  },
+  {
+    "id": "varek",
+    "name": "Inquisiteur Varek",
+    "zone": "enfers",
+    "x": 6300,
+    "y": 2400,
+    "role": "quest",
+    "color": "#b91c1c",
+    "greeting": "Aucun démon ne franchira cette ligne. Aucun.",
+    "shop": [
+      "potion_soin_3",
+      "potion_mana_3"
+    ]
+  }
+]

@@ -1,0 +1,46 @@
+{
+  "id": "coeur_cristal",
+  "name": "Cœur de Cristal",
+  "description": "La caverne où dort le Golem ancestral.",
+  "level": 27,
+  "maxPlayers": 5,
+  "entrance": {
+    "zone": "pics",
+    "x": 7400,
+    "y": 400
+  },
+  "size": {
+    "w": 2000,
+    "h": 1200
+  },
+  "theme": {
+    "ground": "#1e3a5f",
+    "ground2": "#25466f",
+    "wall": "#0b1626"
+  },
+  "boss": "golem_cristal",
+  "bossPos": {
+    "x": 1700,
+    "y": 600
+  },
+  "packs": [
+    {
+      "mob": "elem_cristal",
+      "count": 3,
+      "x": 450,
+      "y": 300
+    },
+    {
+      "mob": "araignee_cristal",
+      "count": 4,
+      "x": 500,
+      "y": 900
+    },
+    {
+      "mob": "sentinelle_cristal",
+      "count": 2,
+      "x": 1050,
+      "y": 600
+    }
+  ]
+}
