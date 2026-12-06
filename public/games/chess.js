@@ -89,7 +89,25 @@ css('chess-css', `
 .ch-promo .box { background:#f2f0ec; padding:10px; border-radius:8px; display:flex; gap:6px; }
 .ch-promo button { width:76px; height:76px; font-size:60px; border-radius:6px; border:0; background:#e3e0da; cursor:pointer; font-family:'DejaVu Sans','Segoe UI Symbol',serif; } .ch-promo button:hover { background:#81b64c; }
 .ch-side .gk-chat { padding:0 10px 10px; } .ch-side .gk-chat-log { max-height:110px; }
-@media (max-width:900px) { .ch { grid-template-columns:1fr; overflow:auto; } .ch-left { --bs: min(calc(100vw - 52px), calc(100vh - 230px)); padding:8px; } .ch-side { min-height:420px; } .ch-clock { font-size:19px; min-width:92px; } }
+/* téléphone / tablette : plateau pleine largeur en haut, panneau en dessous, la page défile */
+@media (max-width:900px) {
+  .ch { display:flex; flex-direction:column; overflow-y:auto; overflow-x:hidden; }
+  .ch-left { flex:none; align-items:flex-start; padding:6px 6px 8px; gap:4px; --bs: min(calc(100vw - 12px), calc(100svh - 150px), 640px); }
+  .ch-left:has(.ch-evb:not(.off)) { --bs: min(calc(100vw - 30px), calc(100svh - 150px), 640px); }
+  .ch-evb { width:14px; } .ch-evb.off { display:none; } .ch-evb span { font-size:8px; }
+  .ch-col { gap:4px; }
+  .ch-player { height:36px; gap:8px; } .ch-av, .ch-av .avatar { width:32px !important; height:32px !important; font-size:20px; }
+  .ch-who .nm { font-size:14px; } .ch-who .cap { font-size:13px; height:14px; }
+  .ch-clock { font-size:18px; min-width:78px; padding:3px 8px; }
+  .ch-board { border-radius:2px; box-shadow:none; }
+  .ch-side { flex:none; min-height:0; }
+  .ch-head { padding:8px 12px; font-size:14px; }
+  .ch-botc { margin:8px 12px 0; } .ch-botc .ch-av { width:40px !important; height:40px !important; font-size:24px; } .ch-botc .bi > span { display:none; }
+  .ch-scroll { flex:none; max-height:150px; min-height:44px; }
+  .ch-moves .row { grid-template-columns: 36px 1fr 1fr; }
+  .ch-nav button { height:44px; }
+  .ch-promo button { width:62px; height:62px; font-size:48px; }
+}
 `);
 
 let api, S, sh, ui = {}, sel = null, userFlip = false, endShown = false, drag = null, replay = null, marks = new Set(), arrows = new Set(), rdown = null;
