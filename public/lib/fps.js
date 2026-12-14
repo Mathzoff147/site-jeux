@@ -148,6 +148,7 @@ const remotes = new Map();
 const keys = {};
 const me = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, pitch: 0, onGround: false, alive: false };
 let weapon = 'rifle', ammo = { rifle: 30, shotgun: 6, rail: 5, smg: 40, rocket: 3 }, reloadEnd = 0, reloadStart = 0, lastShot = 0, mouseDown = false, zoom = false;
+let crouching = false, crouchK = 0, sprinting = false, kickAcc = 0; // accroupi, sprint, recul à rattraper
 let jumps = 1, jumpPressed = false, slidePressed = false, slideT = 0, droneMeshes = new Map(), flagMeshes = [], hillMesh = null, orbMeshes = [];
 let lastSpawnN = -1, lastCorrN = -1, lastSend = 0, lastPing = 0, rtt = 80, bob = 0, recoil = 0, shake = 0;
 let sens = +(localStorage.getItem('ar-sens') || 1), quality = localStorage.getItem('ar-q') || 'high';
@@ -422,7 +423,7 @@ function startReload() {
   api.send({ type: 'reload' }); sfx('reload', 0.8); zoom = false;
 }
 
-function eyePos() { return [me.pos.x, me.pos.y + ST.eye, me.pos.z]; }
+function eyePos() { return [me.pos.x, me.pos.y + ST.eye - 0.5 * crouchK, me.pos.z]; }
 function forward(yaw, pitch) { return [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)]; }
 
 function castLocal(o, d, maxT) {
@@ -441,9 +442,10 @@ function tryFire(now) {
   const w = ST.weapons[weapon];
   if (!me.alive || reloadEnd || now - lastShot < w.rate || !(S?.phase === 'play' || S?.phase === 'live')) return;
   if (ammo[weapon] <= 0) { lastShot = now; sfx('empty'); startReload(); return; }
+  const first = now - lastShot > 400; // 1er tir précis
   lastShot = now; ammo[weapon]--;
   const moving = Math.hypot(me.vel.x, me.vel.z) > 1;
-  const spread = SPREAD[weapon] * (moving ? 1.6 : 1) * (me.onGround ? 1 : 2.2) * (zoom ? (weapon === 'rail' ? 0 : 0.5) : 1);
+  const spread = SPREAD[weapon] * (moving ? 1.6 : 1) * (me.onGround ? 1 : 2.2) * (zoom ? (weapon === 'rail' ? 0 : 0.3) : 1) * (crouching && me.onGround ? 0.6 : 1) * (first && weapon !== 'shotgun' ? 0.5 : 1);
   const o = eyePos();
   const f = new THREE.Vector3(...forward(me.yaw, me.pitch));
   const right = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize();
@@ -466,7 +468,8 @@ function tryFire(now) {
   }
   muzzleFlash.material.opacity = 1; muzzleFlash.rotation.z = Math.random() * 3; muzzleLight.intensity = 6;
   recoil = Math.min(1, recoil + (weapon === 'rifle' ? 0.25 : 0.9));
-  me.pitch = Math.min(1.5, me.pitch + KICK[weapon] * (zoom ? 0.5 : 1));
+  const kick = KICK[weapon] * (zoom ? 0.5 : 1) * (crouching ? 0.7 : 1);
+  me.pitch = Math.min(1.5, me.pitch + kick); kickAcc += kick;
   me.yaw += (Math.random() - 0.5) * KICK[weapon] * 0.5;
   shake = Math.max(shake, weapon === 'rifle' ? 0.02 : 0.08);
   sfx(weapon);
@@ -544,13 +547,15 @@ function physics(dt) {
   const sin = Math.sin(me.yaw), cos = Math.cos(me.yaw);
   let wx = -sin * fw + cos * st, wz = -cos * fw - sin * st;
   const L = Math.hypot(wx, wz); if (L) { wx /= L; wz /= L; }
-  const speed = SPEED * (zoom ? 0.55 : 1) * (reloadEnd ? 0.9 : 1) * (S?.amode === 'infect' && S?.me?.team === 1 ? 1.2 : 1);
+  crouching = !frozen && (keys.KeyC || keys.ControlLeft) && me.alive;
+  sprinting = !frozen && keys.ShiftLeft && fw > 0 && !zoom && !mouseDown && !crouching && !reloadEnd;
+  const speed = SPEED * (zoom ? 0.55 : 1) * (sprinting ? 1.35 : crouching && !slideT ? 0.5 : 1) * (reloadEnd ? 0.9 : 1) * (S?.amode === 'infect' && S?.me?.team === 1 ? 1.2 : 1);
   if (me.onGround) {
     const k = Math.min(1, 14 * dt);
     me.vel.x += (wx * speed - me.vel.x) * k; me.vel.z += (wz * speed - me.vel.z) * k;
     jumps = 1; slideT = Math.max(0, slideT - dt);
     if (jumpPressed && !frozen) { me.vel.y = JUMP; me.onGround = false; sfx('jump', 0.5); }
-    if (slidePressed && !frozen && !slideT && Math.hypot(me.vel.x, me.vel.z) > 4 && ST.mode !== 'rounds') { slideT = 0.9; const L2 = Math.hypot(me.vel.x, me.vel.z); me.vel.x = me.vel.x / L2 * 15; me.vel.z = me.vel.z / L2 * 15; sfx('pad', 0.4); }
+    if (slidePressed && !frozen && !slideT && Math.hypot(me.vel.x, me.vel.z) > SPEED * 1.1 && ST.mode !== 'rounds') { slideT = 0.9; const L2 = Math.hypot(me.vel.x, me.vel.z); me.vel.x = me.vel.x / L2 * 15; me.vel.z = me.vel.z / L2 * 15; sfx('pad', 0.4); }
   } else {
     if (jumpPressed && jumps > 0 && !frozen && ST.mode !== 'rounds') { jumps--; me.vel.y = JUMP * 0.92; sfx('jump', 0.6); sparks(me.pos.clone(), 0x67e8f9, 10, 3, 0.3); }
     const cur = Math.hypot(me.vel.x, me.vel.z);
@@ -601,7 +606,7 @@ function loop() {
     physics(dt);
     if (mouseDown && document.pointerLockElement && (weapon === 'rifle' || now - lastShot > ST.weapons[weapon].rate)) tryFire(now);
     if (reloadEnd && now >= reloadEnd) { ammo[weapon] = ST.weapons[weapon].mag; reloadEnd = 0; renderWeaponHud(); }
-    if (now - lastSend > 50) { lastSend = now; api.send({ type: 'move', x: +me.pos.x.toFixed(3), y: +me.pos.y.toFixed(3), z: +me.pos.z.toFixed(3), yaw: +me.yaw.toFixed(4), pitch: +me.pitch.toFixed(4) }); }
+    if (now - lastSend > 50) { lastSend = now; api.send({ type: 'move', x: +me.pos.x.toFixed(3), y: +me.pos.y.toFixed(3), z: +me.pos.z.toFixed(3), yaw: +me.yaw.toFixed(4), pitch: +me.pitch.toFixed(4), c: crouching ? 1 : 0 }); }
   }
   if (now - lastPing > 2000) { lastPing = now; api.send({ type: 'ping', c: now, rtt }); }
 
@@ -612,10 +617,12 @@ function loop() {
   const spec = specTarget();
   if (spec) { camera.position.set(spec.x, spec.y + ST.eye, spec.z); camera.rotation.set(spec.pitchI || 0, spec.yawI || 0, 0); spec.g.visible = false; }
   else {
-    camera.position.set(me.pos.x + (Math.random() - 0.5) * shake, me.pos.y + ST.eye + Math.sin(bob * 2) * 0.04 * Math.min(1, speedH / SPEED) + (Math.random() - 0.5) * shake, me.pos.z);
+    crouchK += ((crouching ? 1 : 0) - crouchK) * Math.min(1, dt * 12);
+    const back = kickAcc * Math.min(1, dt * 5); me.pitch -= back; kickAcc -= back; // le recul revient tout seul
+    camera.position.set(me.pos.x + (Math.random() - 0.5) * shake, me.pos.y + ST.eye - 0.5 * crouchK + Math.sin(bob * 2) * 0.04 * Math.min(1, speedH / SPEED) + (Math.random() - 0.5) * shake, me.pos.z);
     camera.rotation.set(me.pitch, me.yaw, 0);
   }
-  const targetFov = zoom ? (weapon === 'rail' ? 22 : 55) : 80;
+  const targetFov = zoom ? (weapon === 'rail' ? 22 : 55) : sprinting && speedH > SPEED ? 88 : 80;
   camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 14); camera.updateProjectionMatrix();
 
   // arme en main
@@ -703,7 +710,7 @@ function buildHud() {
     <div class="ar-pause">
       <h1 class="ttl">⚡ Arène Néon</h1>
       <p>Cliquez pour jouer · <span class="goal">premier à <b class="fl"></b> éliminations</span></p>
-      <p><kbd>ZQSD</kbd>/<kbd>WASD</kbd> bouger · <kbd>Espace</kbd> sauter · <kbd>Clic</kbd> tirer · <kbd>Clic droit</kbd> viser<br>
+      <p><kbd>ZQSD</kbd>/<kbd>WASD</kbd> bouger · <kbd>Espace</kbd> sauter · <kbd>Maj</kbd> sprint · <kbd>C</kbd> accroupi · <kbd>Clic</kbd> tirer · <kbd>Clic droit</kbd> viser<br>
       <kbd>R</kbd> recharger · <kbd>1</kbd>–<kbd>5</kbd>/molette armes · <kbd>Tab</kbd> scores · <kbd>Échap</kbd> pause</p>
       <label>Sensibilité <input type="range" min="0.2" max="3" step="0.05" class="sens"><span class="sensv"></span></label>
       <label><input type="checkbox" class="q"> Haute qualité (lueurs néon, ombres)</label>
@@ -745,7 +752,7 @@ function renderAgents() {
 function lock() { audio(); actx.resume?.(); renderer.domElement.requestPointerLock?.(); }
 
 function updateCrosshair(speedH) {
-  const gap = 6 + (SPREAD[weapon] * 400) * (speedH > 1 ? 1.6 : 1) * (me.onGround ? 1 : 2.2) * (zoom ? 0.4 : 1) + recoil * 10;
+  const gap = 6 + (SPREAD[weapon] * 400) * (speedH > 1 ? 1.6 : 1) * (me.onGround ? 1 : 2.2) * (zoom ? 0.3 : 1) * (crouching ? 0.6 : 1) + recoil * 10;
   const [a, b, c, d] = hud.cross.children, L = weapon === 'shotgun' ? 6 : 9;
   Object.assign(a.style, { width: '2px', height: L + 'px', left: '-1px', top: -gap - L + 'px' });
   Object.assign(b.style, { width: '2px', height: L + 'px', left: '-1px', top: gap + 'px' });
@@ -780,6 +787,17 @@ function scoreTable() {
   return `<table><tr><th>#</th><th>Joueur</th><th>Élim.</th><th>Morts</th><th>Ping</th></tr>${rows.map((p, i) =>
     `<tr class="${p.id === api.myId ? 'me' : ''}"><td>${i + 1}</td><td><span class="dot" style="background:${p.color}"></span> ${esc(p.name)}</td><td>${p.kills}</td><td>${p.deaths}</td><td>${Math.round(p.ping)}</td></tr>`).join('')}</table>`;
 }
+// carte de rang en fin de match classé
+function rankEnd(rk) {
+  if (!rk) return '';
+  if (rk.guest) return '<p style="color:#fbbf24">🏆 Connectez-vous pour gagner des points de classement.</p>';
+  const r = rk.res, t = rk.tier, n = rk.next, pct = n ? Math.round((rk.rating - t.min) / (n.min - t.min) * 100) : 100;
+  return `<div style="margin:8px auto 12px;max-width:420px;padding:12px 16px;border-radius:14px;background:#0b1224cc;border:1px solid ${t.color}66">
+    <div style="font-size:22px;font-weight:800;color:${t.color}">${t.icon} ${t.name} · ${rk.rating}${r ? ` <span style="color:${r.delta >= 0 ? '#4ade80' : '#f87171'}">${r.delta >= 0 ? '+' : ''}${r.delta}</span>` : ''}</div>
+    ${r ? `<div style="color:#93a0c4;font-size:13px">${r.place}ᵉ sur ${r.n}</div>` : '<div style="color:#93a0c4;font-size:13px">Arrivé en cours de match : non classé</div>'}
+    <div style="height:8px;border-radius:4px;background:#1e293b;margin-top:8px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:${t.color}"></i></div>
+    <div style="color:#93a0c4;font-size:12px;margin-top:4px">${n ? `${n.min - rk.rating} pts avant ${n.icon} ${n.name}` : 'Rang maximum !'} · ${rk.games} parties · ${rk.wins} victoires</div></div>`;
+}
 const fmt = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 // ---------------- Entrées ----------------
@@ -789,7 +807,7 @@ function bindInput() {
   on(document, 'pointerlockchange', () => {
     const locked = document.pointerLockElement === cv;
     hud.pause.classList.toggle('hide', locked || agentsOpen || endShown);
-    if (!locked) { mouseDown = false; zoom = false; for (const k in keys) keys[k] = false; }
+    if (!locked) { mouseDown = false; zoom = false; kickAcc = 0; for (const k in keys) keys[k] = false; }
   });
   on(document, 'mousemove', e => {
     if (document.pointerLockElement !== cv) return;
@@ -849,6 +867,8 @@ function updateModes(s) {
   if (['tdm', 'ctf'].includes(s.amode)) hud.lead.innerHTML = `<span style="color:${TEAMCOL[0]}">${TEAMNAME[0]} ${s.score[0]}</span> · <span style="color:${TEAMCOL[1]}">${s.score[1]} ${TEAMNAME[1]}</span> / ${s.amode === 'ctf' ? s.capLimit + ' 🚩' : s.fragLimit}${mine ? ` · vous êtes <b style="color:${TEAMCOL[mine.team]}">${TEAMNAME[mine.team]}</b>${mine.flag != null ? ' · 🚩 RAMENEZ LE DRAPEAU !' : ''}` : ''}`;
   if (s.amode === 'koth') { const lead = s.players.slice().sort((a, b) => b.hill - a.hill)[0]; hud.lead.innerHTML = `⛰️ ${esc(lead?.name || '')} ${lead?.hill || 0}/${s.hillLimit}${mine && lead !== mine ? ` · vous ${mine.hill}` : ''}${s.hill.owner === api.myId ? ' · <b style="color:#4ade80">VOUS TENEZ LA COLLINE</b>' : ''}`; }
   if (s.amode === 'gungame' && mine) { const lead = s.players.slice().sort((a, b) => b.gg - a.gg)[0]; hud.lead.innerHTML = `🔫 Arme ${mine.gg + 1}/${s.gungame.length} · 👑 ${esc(lead.name)} ${lead.gg + 1}/${s.gungame.length}`; }
+  const rk = s.me?.ranked;
+  if (rk) hud.lead.innerHTML += rk.guest ? ' · 🏆 connectez-vous pour être classé' : ` · <b style="color:${rk.tier.color}">${rk.tier.icon} ${rk.tier.name} ${rk.rating}</b>`;
   if (s.amode !== 'ffa') hud.timer.textContent = (s.phase === 'play' ? '⏱ ' : 'Prochain match ') + fmt(s.left) + ` · ${s.amodeName}`;
 }
 function updateRounds(s, prev) {
@@ -920,7 +940,7 @@ export default {
       rm.alive = p.alive;
       rm.marker.visible = !!p.revealed && p.alive;
       if (rm.quad !== !!p.quad) { rm.quad = !!p.quad; const mt = rm.body.material; mt.emissive.set(p.quad ? 0xd946ef : rm.color); mt.emissiveIntensity = p.quad ? 1.1 : 0.15; }
-      rm.buf.push({ t: now, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch });
+      rm.buf.push({ t: now, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch }); rm.g.scale.y = p.crouch ? 0.72 : 1;
       if (rm.buf.length > 30) rm.buf.shift();
     }
     for (const [id, rm] of remotes) if (!seen.has(id)) { scene.remove(rm.g); remotes.delete(id); }
@@ -965,7 +985,7 @@ export default {
       hud.end.classList.remove('hide');
       const rows = s.players.slice().sort((a, b) => b.kills - a.kills);
       hud.end.innerHTML = `<h1>🏆 ${['tdm', 'ctf'].includes(s.amode) ? (s.winnerTeam != null ? `Les ${TEAMNAME[s.winnerTeam]} gagnent !` : 'Égalité !') : `${s.winner ? nameOf(s.winner) : '—'} gagne le match !`}</h1>
-        <p style="color:#93a0c4">${s.mvp ? `⭐ MVP : <b>${nameOf(s.mvp)}</b> · ` : ''}Nouveau match dans ${Math.ceil(s.left / 1000)} s</p>
+        <p style="color:#93a0c4">${s.mvp ? `⭐ MVP : <b>${nameOf(s.mvp)}</b> · ` : ''}Nouveau match dans ${Math.ceil(s.left / 1000)} s</p>${rankEnd(s.me?.ranked)}
         <table><tr><th>Joueur</th><th>Élim.</th><th>Morts</th><th>Précision</th><th>Têtes</th><th>Dégâts</th>${s.amode === 'ctf' ? '<th>🚩</th>' : s.amode === 'koth' ? '<th>⛰️</th>' : ''}</tr>${rows.map(p => `<tr class="${p.id === api.myId ? 'me' : ''}"><td><span class="dot" style="background:${pcolor(p)}"></span> ${p.bot ? '🤖 ' : ''}${esc(p.name)}${p.id === s.mvp ? ' ⭐' : ''}</td><td>${p.kills}</td><td>${p.deaths}</td><td>${p.acc} %</td><td>${p.heads}</td><td>${p.dmg}</td>${s.amode === 'ctf' ? `<td>${p.caps}</td>` : s.amode === 'koth' ? `<td>${p.hill}</td>` : ''}</tr>`).join('')}</table>`;
       hud.msg.innerHTML = '';
     } else if (prev?.phase === 'end' || !hud.end.classList.contains('hide')) hud.end.classList.add('hide');

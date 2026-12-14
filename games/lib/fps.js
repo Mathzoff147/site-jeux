@@ -6,6 +6,7 @@
 //  - capacités d'agents (dash, mur, soin, radar, grenade)
 // =====================================================================
 const U = require('./util');
+const RK = require('./arena-rank');
 const EYE = 1.6, RADIUS = 0.4, HEIGHT = 1.8;
 
 const WEAPONS = {
@@ -93,7 +94,7 @@ function navPath(nav, from, to) {
 
 // =====================================================================
 const GUNGAME = ['smg', 'rifle', 'shotgun', 'rocket', 'rail'];
-const AMODES = { infect: 'Infection', ffa: 'Chacun pour soi', tdm: 'Match à mort en équipe', ctf: 'Capture du drapeau', koth: 'Roi de la colline', gungame: 'Course aux armes', instagib: 'Instagib (rail, un tir = un mort)' };
+const AMODES = { infect: 'Infection', ffa: 'Chacun pour soi', tdm: 'Match à mort en équipe', ctf: 'Capture du drapeau', koth: 'Roi de la colline', gungame: 'Course aux armes', instagib: 'Instagib (rail, un tir = un mort)', ranked: 'Classé solo' };
 module.exports = function makeFps(cfg) {
   const TICK = 20;
   const teams = cfg.mode === 'rounds';
@@ -116,9 +117,9 @@ module.exports = function makeFps(cfg) {
   function newPlayer(s, p, team) {
     return { id: p.id, name: p.name, color: p.color, bot: !!p.bot, team, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, hp: 100, armor: 0, alive: false, respawnAt: 0,
       skin: p.skin || null, money: 800, owned: ['pistol'], kevlar: 0, lossStreak: 0,
-      kills: 0, deaths: 0, streak: 0, assists: 0, weapon: p.bot ? U.pick(['rifle', 'rifle', 'shotgun', 'rail', 'smg', 'smg', 'rocket']) : 'rifle', ammo: fullAmmo(), reloadUntil: 0, lastShot: 0,
+      kills: 0, deaths: 0, streak: 0, assists: 0, weapon: p.bot ? U.pick(['rifle', 'rifle', 'shotgun', 'smg', 'smg']) : 'rifle', ammo: fullAmmo(), reloadUntil: 0, lastShot: 0,
       spawnN: 0, corrN: 0, lastMove: 0, protectUntil: 0, ping: 80, hist: [], killer: null, agent: p.bot ? U.pick(Object.keys(AGENTS)) : null, abilityAt: 0, dashUntil: 0,
-      ai: p.bot ? { path: null, pathT: 0, target: null, seenAt: 0, react: 0, strafe: 1, strafeT: 0, goal: null, jitter: 0 } : null };
+      joinedAt: Date.now(), ai: p.bot ? { path: null, pathT: 0, target: null, seenAt: 0, react: 0, strafe: 1, strafeT: 0, goal: null, jitter: 0 } : null };
   }
   function spawnPoint(s, p) {
     if (teams) { const list = s.map.teamSpawns[p.team]; const used = s.players.filter(q => q.alive && q.team === p.team).length; return list[used % list.length]; }
@@ -155,7 +156,7 @@ module.exports = function makeFps(cfg) {
       if (!teams) {
         if (s.amode === 'tdm') { s.score[killer.team]++; if (s.score[killer.team] >= s.fragLimit) endMatch(s, ctx); }
         else if (s.amode === 'gungame') { killer.ggk = (killer.ggk || 0) + 1; if (killer.ggk >= (killer.gg >= GUNGAME.length - 1 ? 1 : 2)) { killer.ggk = 0; killer.gg = (killer.gg || 0) + 1; if (killer.gg >= GUNGAME.length) { s.ggWinner = killer.id; endMatch(s, ctx); } else { killer.weapon = GUNGAME[killer.gg]; killer.ammo = fullAmmo(); killer.reloadUntil = 0; ctx.emit({ type: 'info', text: `🔫 ${killer.name} passe au ${WEAPONS[killer.weapon].name} (${killer.gg + 1}/${GUNGAME.length})` }); } } }
-        else if ((s.amode === 'ffa' || s.amode === 'instagib') && killer.kills >= s.fragLimit) endMatch(s, ctx);
+        else if ((s.amode === 'ffa' || s.amode === 'instagib' || s.amode === 'ranked') && killer.kills >= s.fragLimit) endMatch(s, ctx);
         streakReward(s, killer, ctx);
       }
     }
@@ -183,9 +184,31 @@ module.exports = function makeFps(cfg) {
     s.winnerTeam = s.forceWT != null ? s.forceWT : teamPlay(s) ? (s.score[0] === s.score[1] ? null : s.score[0] > s.score[1] ? 0 : 1) : null;
     const mvp = s.players.slice().sort((a, b) => (b.kills * 100 + (b.dmgDone || 0) / 10 + (b.caps || 0) * 300 + (b.hill || 0) * 5) - (a.kills * 100 + (a.dmgDone || 0) / 10 + (a.caps || 0) * 300 + (a.hill || 0) * 5))[0];
     s.mvp = mvp?.id || null;
+    if (s.amode === 'ranked') rateRanked(s, ranking, ctx);
     ctx.emit({ type: 'matchEnd', winner: s.winner, winnerTeam: s.winnerTeam });
   }
+  // Classé solo : seuls les joueurs connectés présents depuis le début (30 s de marge) sont notés
+  function rateRanked(s, ranking, ctx) {
+    const start = s.endsAt - s.matchTime + 30000;
+    ranking.forEach((p, i) => {
+      const P = s.prof?.[p.id]; if (p.bot || !P || p.joinedAt > start) return;
+      const old = P.rating, d = RK.delta(i + 1, ranking.length, p.kills, p.deaths);
+      P.rating = Math.max(0, old + d); P.peak = Math.max(P.peak, P.rating); P.games++; if (i === 0) P.wins++;
+      p.rankRes = { old, rating: P.rating, delta: P.rating - old, place: i + 1, n: ranking.length };
+      ctx.save?.(p.id, P);
+    });
+  }
+  function rankedProfile(s, p, ctx) {
+    if (s.amode !== 'ranked' || p.bot || ctx.isGuest?.(p.id)) return;
+    s.prof ||= {}; s.prof[p.id] = { rating: RK.START, peak: RK.START, games: 0, wins: 0, ...(ctx.load?.(p.id) || {}) };
+  }
+  // niveau des bots calé sur la cote moyenne des joueurs notés
+  function rankedBots(s) {
+    const r = Object.values(s.prof || {}).map(P => P.rating);
+    s.botSkill = RK.botSkillFor(r.length ? r.reduce((a, b) => a + b) / r.length : RK.START);
+  }
   function restartFfa(s, ctx) {
+    if (s.amode === 'ranked') { for (const p of s.players) p.rankRes = null; rankedBots(s); }
     s.phase = 'play'; s.endsAt = Date.now() + s.matchTime; s.winner = null; s.winnerTeam = null; s.ggWinner = null; s.mvp = null; s.forceWT = null;
     if (s.amode === 'infect') infectStart(s); s.score = [0, 0]; s.drones = []; s.orbitals = [];
     if (s.flags) s.flags.forEach(f => Object.assign(f, { x: f.hx, z: f.hz, carrier: null, home: true }));
@@ -276,8 +299,9 @@ module.exports = function makeFps(cfg) {
       const L = Math.hypot(...d); if (L < 1e-6) continue; d = d.map(v => v / L);
       let best = Math.min(rayWorld(s, o, d), w.range), hit = null, head = false;
       for (const { q, pos } of targets) {
-        const th = raySphere(o, d, [pos.x, pos.y + 1.6, pos.z], 0.32);
-        const tb = rayBox(o, d, [pos.x - RADIUS, pos.y, pos.z - RADIUS], [pos.x + RADIUS, pos.y + 1.42, pos.z + RADIUS]);
+        const ch = q.crouch ? 0.5 : 0; // accroupi : tête et corps plus bas
+        const th = raySphere(o, d, [pos.x, pos.y + 1.6 - ch, pos.z], 0.32);
+        const tb = rayBox(o, d, [pos.x - RADIUS, pos.y, pos.z - RADIUS], [pos.x + RADIUS, pos.y + 1.42 - ch, pos.z + RADIUS]);
         if (th < best) { best = th; hit = q; head = true; }
         if (tb < best) { best = tb; hit = q; head = false; }
       }
@@ -323,18 +347,19 @@ module.exports = function makeFps(cfg) {
       const d = Math.hypot(q.x - p.x, q.z - p.z);
       if (d < best && los(s, eye, [q.x, q.y + 1.2, q.z])) { best = d; tgt = q; }
     }
-    if (tgt) { if (ai.target !== tgt.id) { ai.target = tgt.id; ai.react = now + U.rand(250, 650) / s.botSkill; } ai.seenAt = now; }
+    if (tgt) { if (ai.target !== tgt.id) { ai.target = tgt.id; ai.react = now + U.rand(450, 900) / s.botSkill; } ai.seenAt = now; }
     else if (now - ai.seenAt > 2500) ai.target = null;
     const t = s.players.find(q => q.id === ai.target && q.alive);
     let moveTo = null;
     if (t) {
-      const dx = t.x - p.x, dz = t.z - p.z, dy = (t.y + 1.25) - (p.y + EYE), d = Math.hypot(dx, dz);
+      // les bots visent là où la cible était il y a ~300 ms : on peut les esquiver en bougeant
+      const seen = rewind(t, now - 300 / s.botSkill), dx = seen.x - p.x, dz = seen.z - p.z, dy = (seen.y + (t.crouch ? 0.8 : 1.15)) - (p.y + EYE), d = Math.hypot(dx, dz);
       const wantYaw = Math.atan2(-dx, -dz), wantPitch = Math.atan2(dy, d);
-      const turn = 6 * s.botSkill * dt;
+      const turn = 3.5 * s.botSkill * dt;
       p.yaw += U.clamp(U.angDiff(p.yaw, wantYaw), -turn, turn); p.pitch += U.clamp(wantPitch - p.pitch, -turn, turn);
-      if (tgt && now > ai.react && Math.abs(U.angDiff(p.yaw, wantYaw)) < 0.12 && canFire(s, p, now)) {
+      if (tgt && now > ai.react && Math.abs(U.angDiff(p.yaw, wantYaw)) < 0.08 && canFire(s, p, now)) {
         const w = WEAPONS[p.weapon]; p.lastShot = now; p.ammo[p.weapon]--;
-        const err = (0.06 / s.botSkill) * (1 + d / 40), dirs = [];
+        const err = (0.12 / s.botSkill) * (1 + d / 30), dirs = [];
         for (let k = 0; k < w.pellets; k++) {
           const yaw = p.yaw + (Math.random() - 0.5) * (err + w.spread * 2), pitch = p.pitch + (Math.random() - 0.5) * (err + w.spread * 2);
           dirs.push([-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)]);
@@ -383,6 +408,11 @@ module.exports = function makeFps(cfg) {
     p.y = 0; p.lastMove = now;
   }
 
+  function rankView(s, me) {
+    const P = s.prof?.[me.id]; if (!P) return { guest: true };
+    const t = RK.tierOf(P.rating), n = RK.nextTier(P.rating);
+    return { rating: P.rating, peak: P.peak, games: P.games, wins: P.wins, tier: t, next: n, res: me.rankRes || null, tiers: RK.TIERS };
+  }
   // ---------------- Module de jeu ----------------
   return {
     admin: FPS_ADMIN,
@@ -395,7 +425,7 @@ module.exports = function makeFps(cfg) {
       map.title = cfg.settings?.find(k => k.key === 'map')?.options?.find(x => x.v === o.map)?.l || (o.map === 'custom' ? '🛠️ Carte perso' : null);
       const s = { map, nav: buildNav(map), players: [], phase: teams ? 'buy' : 'play', nid: 1, walls: [], nades: [], reveal: [0, 0],
         fragLimit: o.fragLimit || 25, matchTime: (o.time || 6) * 60000, endsAt: Date.now() + (o.time || 6) * 60000, winner: null, restartAt: 0,
-        pickups: (map.pickups || []).map(pk => ({ ...pk, active: true, respawnAt: 0 })), dmgMul: o.dmg || 1, botSkill: { facile: 0.6, normal: 1, fort: 1.5 }[o.botLevel || 'normal'],
+        pickups: (map.pickups || []).map(pk => ({ ...pk, active: true, respawnAt: 0 })), dmgMul: o.dmg || 1, botSkill: { facile: 0.55, normal: 0.85, fort: 1.2 }[o.botLevel || 'normal'],
         score: [0, 0], round: 0, toWin: o.toWin || 5, buyTime: 8, roundTime: (o.roundTime || 100), capture: { team: null, k: 0 }, captureTime: 8, over: false };
       s.amode = teams ? 'rounds' : (AMODES[o.amode] ? o.amode : 'ffa'); s.eco = teams && o.eco !== false; if (teams) s.buyTime = s.eco ? 14 : 8; s.drones = []; s.orbitals = []; s.capLimit = o.capLimit || 3; s.hillLimit = o.hillLimit || 90;
       const tp = teamPlay(s);
@@ -404,11 +434,13 @@ module.exports = function makeFps(cfg) {
       if (s.amode === 'koth') s.hill = { x: 0, z: 0, r: 6, owner: null, moveT: 60 };
       if (s.amode === 'instagib') s.dmgMul = 5;
       if (s.amode === 'infect') { s.matchTime = Math.min(s.matchTime, 4 * 60000); s.endsAt = Date.now() + s.matchTime; }
+      if (s.amode === 'ranked') { o = { ...o, bots: 7 }; s.fragLimit = 20; s.matchTime = 6 * 60000; s.endsAt = Date.now() + s.matchTime; s.dmgMul = 1; for (const p of players) rankedProfile(s, p, ctx); }
       const size = teams ? Math.max(o.teamSize || 5, Math.ceil(players.length / 2)) : 0;
       let nb = 0;
       if (teams) { if (o.bots !== false) for (const t of [0, 1]) while (s.players.filter(p => p.team === t).length < size) s.players.push(newPlayer(s, { id: 'bot' + (nb), name: BOT_NAMES[nb++ % BOT_NAMES.length], color: '#94a3b8', bot: true }, t)); }
       else for (let i = 0; i < (o.bots || 0); i++) s.players.push(newPlayer(s, { id: 'bot' + i, name: BOT_NAMES[i % BOT_NAMES.length], color: ['#94a3b8', '#a8a29e', '#9ca3af'][i % 3], bot: true }, tp ? (players.length + i) % 2 : 0));
       if (s.amode === 'infect') infectStart(s);
+      if (s.amode === 'ranked') rankedBots(s);
       if (teams) startRound(s, ctx); else for (const p of s.players) spawn(s, p, Date.now());
       return s;
     },
@@ -417,7 +449,7 @@ module.exports = function makeFps(cfg) {
       if (s.amode === 'infect') team = 1;
       else if (!teams && teamPlay(s)) team = s.players.filter(q => q.team === 0).length <= s.players.filter(q => q.team === 1).length ? 0 : 1;
       if (teams) { team = s.players.filter(q => q.team === 0).length <= s.players.filter(q => q.team === 1).length ? 0 : 1; const bot = s.players.find(q => q.bot && q.team === team); if (bot) s.players = s.players.filter(q => q !== bot); }
-      const np = newPlayer(s, p, team); s.players.push(np);
+      const np = newPlayer(s, p, team); s.players.push(np); rankedProfile(s, np, ctx);
       if (!teams || s.phase === 'buy') spawn(s, np, Date.now()); else { np.alive = false; np.respawnAt = Infinity; }
       ctx.emit({ type: 'info', text: `${p.name} rejoint la partie` });
     },
@@ -437,7 +469,7 @@ module.exports = function makeFps(cfg) {
           let ok = horiz <= speedCap * dt + 1.2 && vert <= 20 * dt + 1.5 && Math.abs(x) < H && Math.abs(z) < H && y > -1 && y < 30 && !insideBox(s, x, y, z);
           if (s.phase === 'buy' && horiz > 0.05) ok = false; // figé pendant la préparation
           if (!ok) { p.corrN++; p.lastMove = now; return; }
-          Object.assign(p, { x, y, z, yaw: +a.yaw, pitch: U.clamp(+a.pitch, -1.6, 1.6), lastMove: now });
+          Object.assign(p, { x, y, z, yaw: +a.yaw, pitch: U.clamp(+a.pitch, -1.6, 1.6), lastMove: now, crouch: !!a.c });
           return;
         }
         case 'weapon': if (WEAPONS[a.w] && a.w !== p.weapon && !forcedWeapon(s, p) && a.w !== 'claw' && (!s.eco || p.owned.includes(a.w))) { p.weapon = a.w; p.reloadUntil = 0; } return;
@@ -546,13 +578,13 @@ module.exports = function makeFps(cfg) {
         players: s.players.map(p => ({ id: p.id, name: p.name, color: p.color, team: p.team, bot: p.bot, skin: p.skin, alive: p.alive, kills: p.kills, deaths: p.deaths, ping: p.bot ? 0 : p.ping, weapon: p.weapon, agent: p.agent, quad: p.quadUntil > Date.now(), hp: teams && me && p.team === me.team ? p.hp : undefined,
           revealed: (teams && me && p.team !== me.team && s.reveal[p.team] > now) || (!teams && me && p !== me && me.radarUntil > now && !(teamPlay(s) && p.team === me.team)),
           gg: p.gg || 0, hill: p.hill || 0, caps: p.caps || 0, flag: p.flag ?? null, streak: p.streak, acc: p.shots ? Math.round((p.hits || 0) / p.shots * 100) : 0, heads: p.heads || 0, dmg: Math.round(p.dmgDone || 0),
-          x: U.r2(p.x), y: U.r2(p.y), z: U.r2(p.z), yaw: U.r2(p.yaw), pitch: U.r2(p.pitch) })),
+          x: U.r2(p.x), y: U.r2(p.y), z: U.r2(p.z), yaw: U.r2(p.yaw), pitch: U.r2(p.pitch), crouch: p.crouch ? 1 : 0 })),
         pickups: s.pickups.filter(pk => pk.active).map(pk => pk.id),
         walls: s.walls.map(w => ({ id: w.id, x: w.x, z: w.z, w: w.w, h: w.h, d: w.d, team: w.team })),
         nades: s.nades.map(n => [n.id, U.r2(n.x), U.r2(n.y), U.r2(n.z)]),
         me: me && { nades: me.nadesN ?? 0, radar: me.radarUntil > now, weapon: me.weapon, hp: me.hp, armor: me.armor, ammo: me.ammo, reloading: !!me.reloadUntil, spawnN: me.spawnN, corrN: me.corrN, team: me.team, agent: me.agent,
           x: me.x, y: me.y, z: me.z, yaw: me.yaw, killer: me.killer, respawnIn: me.alive ? 0 : Math.max(0, Math.min(99999, me.respawnAt - now)), protected: now < me.protectUntil,
-          abilityIn: Math.max(0, me.abilityAt - now), dash: me.dashUntil > now, money: s.eco ? me.money : null, owned: s.eco ? me.owned : null, kevlar: me.kevlar },
+          ranked: s.amode === 'ranked' ? rankView(s, me) : null, abilityIn: Math.max(0, me.abilityAt - now), dash: me.dashUntil > now, money: s.eco ? me.money : null, owned: s.eco ? me.owned : null, kevlar: me.kevlar },
         eco: !!s.eco, survivors: s.amode === 'infect' ? s.players.filter(q => q.team === 0).length : null,
       };
     },

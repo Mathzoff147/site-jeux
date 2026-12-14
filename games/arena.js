@@ -174,16 +174,17 @@ module.exports = makeFps({
   description: 'FPS 3D en match à mort dans une arène néon. Rejoignable à tout moment.',
   category: 'Action', icon: '⚡', color: '#06b6d4', order: 16,
   tags: ['🎯 FPS 3D', '🤖 Bots'],
-  rules: `<ul><li><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> bouger · <kbd>Espace</kbd> sauter · <b>clic</b> tirer · <b>clic droit</b> viser</li>
+  rules: `<ul><li><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> bouger · <kbd>Espace</kbd> sauter · <kbd>Maj</kbd> sprint · <kbd>C</kbd> s’accroupir (maintenir) · <b>clic</b> tirer · <b>clic droit</b> viser</li>
     <li><kbd>R</kbd> recharger · <kbd>1</kbd>–<kbd>5</kbd> ou molette : 5 armes (fusil, fragmenteur, rail, mitraillette, lance-plasma) · <kbd>Tab</kbd> scores</li>
     <li>Tirs à la tête ×2 · Tremplins · Soins 💚, armures 💙, <b>méga-vie</b> 💗 et <b>dégâts ×3</b> 💥 à ramasser.</li>
     <li>3 cartes et 6 modes : chacun pour soi, équipes, <b>capture du drapeau</b>, <b>roi de la colline</b>, <b>course aux armes</b>, instagib.</li>
-    <li><kbd>G</kbd> grenade · <kbd>Espace</kbd> ×2 double saut · <kbd>Ctrl</kbd> glissade · Séries : 3 = radar, 5 = drone, 7 = frappe orbitale !</li>
+    <li><kbd>G</kbd> grenade · <kbd>Espace</kbd> ×2 double saut · <kbd>C</kbd> en sprintant : glissade · Séries : 3 = radar, 5 = drone, 7 = frappe orbitale !</li>
+    <li><b>🏆 Classé solo</b> : vous contre 7 bots, 20 éliminations. Votre place vous fait gagner ou perdre des points : Bronze, Argent, Or, Platine, Diamant, Maître. Plus vous montez, plus les bots sont forts.</li>
     <li><b>Infection</b> : un joueur commence infecté (griffes, 160 PV). Chaque survivant tué rejoint les infectés. Les survivants gagnent s’il en reste un à la fin du chrono !</li>
     <li>Créez vos propres arènes avec l’<a href="#/editeur">éditeur de cartes</a> et équipez des <b>skins d’armes</b> dans la boutique.</li>
     <li>Ordinateur avec souris conseillé.</li></ul>`,
   settings: [
-    { key: 'amode', label: 'Mode de jeu', type: 'select', default: 'ffa', options: [{ v: 'infect', l: '🧟 Infection' }, { v: 'ffa', l: '⚔️ Chacun pour soi' }, { v: 'tdm', l: '👥 Match à mort en équipe' }, { v: 'ctf', l: '🚩 Capture du drapeau' }, { v: 'koth', l: '⛰️ Roi de la colline' }, { v: 'gungame', l: '🔫 Course aux armes' }, { v: 'instagib', l: '⚡ Instagib' }] },
+    { key: 'amode', label: 'Mode de jeu', type: 'select', default: 'ffa', options: [{ v: 'ranked', l: '🏆 Classé solo (rang)' }, { v: 'infect', l: '🧟 Infection' }, { v: 'ffa', l: '⚔️ Chacun pour soi' }, { v: 'tdm', l: '👥 Match à mort en équipe' }, { v: 'ctf', l: '🚩 Capture du drapeau' }, { v: 'koth', l: '⛰️ Roi de la colline' }, { v: 'gungame', l: '🔫 Course aux armes' }, { v: 'instagib', l: '⚡ Instagib' }] },
     { key: 'map', label: 'Carte', type: 'select', default: 'neon', options: [{ v: 'neon', l: '⚡ Arène Néon' }, { v: 'ruines', l: '🏜️ Ruines du désert' }, { v: 'station', l: '🛰️ Station orbitale' }, { v: 'temple', l: '🌿 Temple de la jungle' }, { v: 'glacier', l: '🧊 Glacier' }, { v: 'custom', l: '🛠️ Carte perso (code)' }] },
     { key: 'customMap', label: 'Code de la carte perso', type: 'text', default: '', maxLength: 8, placeholder: 'ex. K7Q2X', help: 'Créez votre carte dans l’éditeur du site (menu Jeux → Éditeur de cartes), puis choisissez « Carte perso ».' },
     { key: 'fragLimit', label: 'Éliminations pour gagner', type: 'number', default: 25, min: 5, max: 60, step: 5 },
