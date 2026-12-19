@@ -94,19 +94,12 @@ function navPath(nav, from, to) {
 
 // =====================================================================
 const GUNGAME = ['smg', 'rifle', 'shotgun', 'rocket', 'rail'];
-const AMODES = { infect: 'Infection', ffa: 'Chacun pour soi', tdm: 'Match à mort en équipe', ctf: 'Capture du drapeau', koth: 'Roi de la colline', gungame: 'Course aux armes', instagib: 'Instagib (rail, un tir = un mort)', ranked: 'Classé solo', horde: 'Survie zombie' };
-// Survie zombie (coop contre des vagues) : types de zombies
-const ZT = {
-  rodeur: { name: 'Rôdeur', hp: 90, spd: 0.8, dmg: 0.3, sc: 1, col: '#65a30d' },
-  coureur: { name: 'Coureur', hp: 55, spd: 1.1, dmg: 0.22, sc: 0.9, col: '#bef264' },
-  brute: { name: 'Brute', hp: 480, spd: 0.62, dmg: 0.75, sc: 1.35, col: '#3f6212' },
-  boss: { name: 'Mastodonte', hp: 2600, spd: 0.7, dmg: 1.1, sc: 1.9, col: '#991b1b' },
-};
+const AMODES = { infect: 'Infection', ffa: 'Chacun pour soi', tdm: 'Match à mort en équipe', ctf: 'Capture du drapeau', koth: 'Roi de la colline', gungame: 'Course aux armes', instagib: 'Instagib (rail, un tir = un mort)', ranked: 'Classé solo' };
 module.exports = function makeFps(cfg) {
   const TICK = 20;
   const teams = cfg.mode === 'rounds';
-  const teamPlay = s => teams || s.amode === 'tdm' || s.amode === 'ctf' || s.amode === 'infect' || s.amode === 'horde'; // tir allié désactivé
-  const forcedWeapon = (s, p) => s.amode === 'gungame' ? GUNGAME[Math.min(p.gg || 0, GUNGAME.length - 1)] : s.amode === 'instagib' ? 'rail' : (s.amode === 'infect' || s.amode === 'horde') && p.team === 1 ? 'claw' : null;
+  const teamPlay = s => teams || s.amode === 'tdm' || s.amode === 'ctf' || s.amode === 'infect'; // tir allié désactivé
+  const forcedWeapon = (s, p) => s.amode === 'gungame' ? GUNGAME[Math.min(p.gg || 0, GUNGAME.length - 1)] : s.amode === 'instagib' ? 'rail' : s.amode === 'infect' && p.team === 1 ? 'claw' : null;
   // Infection : un (ou deux) patient(s) zéro, les survivants tués rejoignent les infectés
   function infectStart(s) {
     for (const p of s.players) p.team = 0;
@@ -150,13 +143,6 @@ module.exports = function makeFps(cfg) {
     victim.killer = killer ? killer.id : null;
     if (victim.flag != null) dropFlag(s, victim, ctx);
     if (s.eco && killer && killer !== victim && killer.team !== victim.team) killer.money = Math.min(16000, killer.money + 300);
-    if (s.amode === 'horde') {
-      victim.respawnAt = Infinity;
-      if (killer && killer !== victim && killer.team === 0) { killer.kills++; killer.streak++; streakReward(s, killer, ctx); }
-      if (victim.team === 0) ctx.emit({ type: 'info', text: `💀 ${victim.name} est tombé : retour à la prochaine vague` });
-      ctx.emit({ type: 'kill', killer: killer?.id || null, victim: victim.id, weapon, head, streak: killer?.streak || 0, x: victim.x, y: victim.y, z: victim.z });
-      return;
-    }
     if (s.amode === 'infect' && victim.team === 0 && s.phase === 'play') {
       victim.team = 1; victim.respawnAt = Date.now() + 1500;
       ctx.emit({ type: 'info', text: `🧟 ${victim.name} a été infecté !` });
@@ -222,7 +208,6 @@ module.exports = function makeFps(cfg) {
     s.botSkill = RK.botSkillFor(r.length ? r.reduce((a, b) => a + b) / r.length : RK.START);
   }
   function restartFfa(s, ctx) {
-    if (s.amode === 'horde') hordeReset(s);
     if (s.amode === 'ranked') { for (const p of s.players) p.rankRes = null; rankedBots(s); }
     s.phase = 'play'; s.endsAt = Date.now() + s.matchTime; s.winner = null; s.winnerTeam = null; s.ggWinner = null; s.mvp = null; s.forceWT = null;
     if (s.amode === 'infect') infectStart(s); s.score = [0, 0]; s.drones = []; s.orbitals = [];
@@ -262,44 +247,7 @@ module.exports = function makeFps(cfg) {
   }
   // ---- capture du drapeau ----
   function dropFlag(s, p, ctx) { const f = s.flags[p.flag]; if (!f) return; f.carrier = null; f.x = p.x; f.z = p.z; f.dropAt = Date.now(); p.flag = null; ctx.emit({ type: 'info', text: `🚩 Le drapeau ${f.team ? 'bleu' : 'rouge'} est tombé !` }); }
-  // ---- survie zombie : vagues ----
-  const humans = s => s.players.filter(p => !p.bot);
-  function hordeReset(s) { s.players = humans(s); Object.assign(s.hw, { n: 0, queue: [], spawnT: 0, pauseUntil: Date.now() + 10000, zid: 0 }); }
-  function hordeWave(s, ctx) {
-    const H = s.hw, n = ++H.n, k = 0.6 + 0.4 * Math.max(1, humans(s).length);
-    const count = Math.round((4 + 3 * n) * k), q = [];
-    for (let i = 0; i < count; i++) q.push(n >= 3 && i % 8 === 7 ? 'brute' : n >= 2 && Math.random() < Math.min(0.45, 0.15 + n * 0.03) ? 'coureur' : 'rodeur');
-    if (n % 5 === 0) q.splice(Math.floor(q.length / 2), 0, 'boss');
-    H.queue = q; H.total = q.length; H.pauseUntil = 0;
-    for (const p of humans(s)) { if (!p.alive) spawn(s, p, Date.now()); else p.hp = Math.min(100, p.hp + 50); }
-    ctx.emit({ type: 'info', text: n % 5 === 0 ? `☠️ Vague ${n} : un MASTODONTE arrive !` : `🧟 Vague ${n} : ${q.length} zombies` });
-  }
-  function hordeSpawn(s, type) {
-    const H = s.hw, T = ZT[type], hs = humans(s).filter(p => p.alive);
-    const far = s.map.spawns.map(sp => ({ sp, d: hs.length ? Math.min(...hs.map(h => Math.hypot(h.x - sp.x, h.z - sp.z))) : 50 })).sort((a, b) => b.d - a.d);
-    const sp = far[U.randInt(0, Math.min(3, far.length) - 1)].sp;
-    const z = newPlayer(s, { id: 'z' + (++H.zid), name: T.name, color: T.col, bot: true }, 1); z.zt = type; z.agent = null;
-    spawn(s, z, Date.now()); z.x = sp.x + U.rand(-1.5, 1.5); z.z = sp.z + U.rand(-1.5, 1.5); z.protectUntil = 0;
-    z.hp = Math.round(T.hp * (1 + 0.15 * (H.n - 1)) * (0.75 + 0.25 * Math.max(1, humans(s).length)) * H.hpK);
-    s.players.push(z);
-  }
-  function hordeTick(s, dt, ctx, now) {
-    const H = s.hw; if (s.phase !== 'play') return;
-    s.players = s.players.filter(p => !(p.bot && !p.alive)); // zombies morts retirés
-    const hs = humans(s); if (!hs.length) return;
-    if (!hs.some(p => p.alive) && H.n > 0) { H.best = Math.max(H.best || 0, H.n); endMatch(s, ctx); return; }
-    if (H.pauseUntil) { if (now >= H.pauseUntil) hordeWave(s, ctx); return; }
-    const zs = s.players.filter(p => p.zt), alive = zs.length;
-    for (const z of zs) { // zombie coincé 6 s : réapparaît à un spawn
-      if (!z.stT || Math.hypot(z.x - z.sx, z.z - z.sz) > 2) { z.stT = now; z.sx = z.x; z.sz = z.z; }
-      else if (now - z.stT > 6000) { const sp = U.pick(s.map.spawns); z.x = sp.x; z.z = sp.z; z.stT = 0; if (z.ai) z.ai.path = null; }
-    }
-    H.spawnT -= dt;
-    if (H.queue.length && H.spawnT <= 0 && alive < Math.min(18, 8 + 2 * hs.length)) { hordeSpawn(s, H.queue.shift()); H.spawnT = Math.max(0.35, 1.4 - H.n * 0.06); }
-    if (!H.queue.length && !alive) { H.pauseUntil = now + 12000; for (const p of hs) if (p.alive) p.hp = 100; ctx.emit({ type: 'info', text: `✅ Vague ${H.n} repoussée ! Prochaine dans 12 s` }); }
-  }
   function modesTick(s, dt, ctx, now) {
-    if (s.amode === 'horde') return hordeTick(s, dt, ctx, now);
     if (s.phase !== 'play') return;
     if (s.amode === 'ctf') for (const f of s.flags) {
       if (f.carrier) { const c = s.players.find(q => q.id === f.carrier); if (!c || !c.alive) { if (c) dropFlag(s, c, ctx); else f.carrier = null; continue; } f.x = c.x; f.z = c.z; continue; }
@@ -359,7 +307,7 @@ module.exports = function makeFps(cfg) {
       }
       ends.push([U.r2(o[0] + d[0] * best), U.r2(o[1] + d[1] * best), U.r2(o[2] + d[2] * best), hit ? 1 : 0]);
       const quad = p.quadUntil > now ? 3 : 1;
-      if (hit && !w.splash) { const e = dmgBy.get(hit) || { dmg: 0, head: false }; e.dmg += w.dmg * (head ? w.head : 1) * s.dmgMul * quad * (p.zt ? ZT[p.zt].dmg * s.hw.dmg : 1); e.head ||= head; dmgBy.set(hit, e); }
+      if (hit && !w.splash) { const e = dmgBy.get(hit) || { dmg: 0, head: false }; e.dmg += w.dmg * (head ? w.head : 1) * s.dmgMul * quad; e.head ||= head; dmgBy.set(hit, e); }
       if (w.splash) { // explosion au point d'impact
         const ex = [o[0] + d[0] * (best - 0.3), o[1] + d[1] * (best - 0.3), o[2] + d[2] * (best - 0.3)];
         for (const q of s.players) {
@@ -417,7 +365,6 @@ module.exports = function makeFps(cfg) {
           dirs.push([-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)]);
         }
         shoot(s, p, eye, dirs, ctx);
-        if (p.zt) p.lastShot = now + 450; // coups de griffe espacés
       }
       if (p.ammo[p.weapon] <= 0 && !p.reloadUntil) p.reloadUntil = now + WEAPONS[p.weapon].reload;
       // déplacement de combat
@@ -425,15 +372,14 @@ module.exports = function makeFps(cfg) {
       const ideal = p.weapon === 'claw' ? 1 : p.weapon === 'pistol' ? 12 : p.weapon === 'shotgun' ? 6 : p.weapon === 'rail' ? 30 : p.weapon === 'smg' ? 9 : p.weapon === 'rocket' ? 18 : 15;
       const fw = p.weapon === 'claw' ? (d > 1.4 ? 1 : 0) : d > ideal + 4 ? 1 : d < ideal - 4 ? -1 : 0;
       const yaw = Math.atan2(-dx, -dz), fx = -Math.sin(yaw), fz = -Math.cos(yaw);
-      const sf = p.zt ? 0 : ai.strafe; // les zombies foncent droit
-      moveTo = { x: p.x + (fx * fw + fz * sf) * 3, z: p.z + (fz * fw - fx * sf) * 3, direct: true };
+      moveTo = { x: p.x + (fx * fw + fz * ai.strafe) * 3, z: p.z + (fz * fw - fx * ai.strafe) * 3, direct: true };
       if (teams && p.agent && now > p.abilityAt && U.chance(0.02)) useAbility(s, p, ctx, now);
     } else {
       // objectif : zone (équipes) ou errance
-      if (!ai.goal || Math.hypot(ai.goal.x - p.x, ai.goal.z - p.z) < 2 || U.chance(dt * ((s.amode === 'infect' || s.amode === 'horde') && p.team === 1 ? 1 : 0.05))) {
+      if (!ai.goal || Math.hypot(ai.goal.x - p.x, ai.goal.z - p.z) < 2 || U.chance(dt * (s.amode === 'infect' && p.team === 1 ? 1 : 0.05))) {
         if (teams && s.map.zone) { const a = Math.random() * 6.28, r = Math.random() * s.map.zone.r; ai.goal = { x: s.map.zone.x + Math.cos(a) * r, z: s.map.zone.z + Math.sin(a) * r }; }
         else if (s.amode === 'ctf' && s.flags) { const mine = s.flags[p.team], theirs = s.flags[1 - p.team]; const g = p.flag != null ? { x: mine.hx, z: mine.hz } : !mine.home && !mine.carrier ? mine : U.chance(0.6) ? theirs : (s.players.find(q => q.id === theirs.carrier) || theirs); ai.goal = { x: g.x, z: g.z }; }
-        else if ((s.amode === 'infect' || s.amode === 'horde') && p.team === 1) { const v = s.players.filter(q => q.alive && q.team === 0).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; ai.goal = v ? { x: v.x, z: v.z } : { x: 0, z: 0 }; }
+        else if (s.amode === 'infect' && p.team === 1) { const v = s.players.filter(q => q.alive && q.team === 0).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; ai.goal = v ? { x: v.x, z: v.z } : { x: 0, z: 0 }; }
         else if (s.amode === 'koth' && s.hill && U.chance(0.7)) { const a = Math.random() * 6.28; ai.goal = { x: s.hill.x + Math.cos(a) * 3, z: s.hill.z + Math.sin(a) * 3 }; }
         else { const sp = U.pick(s.map.spawns); ai.goal = { x: sp.x, z: sp.z }; }
         ai.path = null;
@@ -453,7 +399,7 @@ module.exports = function makeFps(cfg) {
     }
     const L = Math.hypot(dir.x, dir.z);
     if (L > 0.2) {
-      const sp = 7.5 * (p.dashUntil > now ? 2.4 : 1) * (p.weapon === 'claw' ? 1.25 : 1) * (p.zt ? ZT[p.zt].spd * s.hw.spd : 1) * dt;
+      const sp = 7.5 * (p.dashUntil > now ? 2.4 : 1) * (p.weapon === 'claw' ? 1.25 : 1) * dt;
       const nx = p.x + dir.x / L * sp, nz = p.z + dir.z / L * sp;
       const hit = (x, z) => allBoxes(s).some(b => b.y < 1 && b.h > 0.6 && Math.abs(x - b.x) < b.w / 2 + RADIUS && Math.abs(z - b.z) < b.d / 2 + RADIUS);
       const lim = s.map.size / 2 - 1;
@@ -486,13 +432,11 @@ module.exports = function makeFps(cfg) {
         score: [0, 0], round: 0, toWin: o.toWin || 5, buyTime: 8, roundTime: (o.roundTime || 100), capture: { team: null, k: 0 }, captureTime: 8, over: false };
       s.amode = teams ? 'rounds' : (AMODES[o.amode] ? o.amode : 'ffa'); s.eco = teams && o.eco !== false; if (teams) s.buyTime = s.eco ? 14 : 8; s.drones = []; s.orbitals = []; s.capLimit = o.capLimit || 3; s.hillLimit = o.hillLimit || 90;
       const tp = teamPlay(s);
-      players.forEach((p, i) => s.players.push(newPlayer(s, p, (teams || tp) && s.amode !== 'horde' ? i % 2 : 0)));
+      players.forEach((p, i) => s.players.push(newPlayer(s, p, teams || tp ? i % 2 : 0)));
       if (s.amode === 'ctf') { const sp = s.map.spawns, pair = sp.flatMap(a => sp.map(b => [a, b])).sort((u, v) => Math.hypot(v[0].x - v[1].x, v[0].z - v[1].z) - Math.hypot(u[0].x - u[1].x, u[0].z - u[1].z))[0]; s.flags = pair.map((b, t) => ({ team: t, hx: b.x, hz: b.z, x: b.x, z: b.z, home: true, carrier: null })); }
       if (s.amode === 'koth') s.hill = { x: 0, z: 0, r: 6, owner: null, moveT: 60 };
       if (s.amode === 'instagib') s.dmgMul = 5;
       if (s.amode === 'infect') { s.matchTime = Math.min(s.matchTime, 4 * 60000); s.endsAt = Date.now() + s.matchTime; }
-      if (s.amode === 'horde') { o = { ...o, bots: 0 }; s.fragLimit = 1e9; s.matchTime = 24 * 3600000; s.endsAt = Date.now() + s.matchTime;
-        const L = { facile: [0.75, 0.7, 0.9], normal: [1, 1, 1], difficile: [1.3, 1.35, 1.08] }[o.zdiff] || [1, 1, 1]; s.hw = { hpK: L[0], dmg: L[1], spd: L[2], n: 0, queue: [], spawnT: 0, pauseUntil: Date.now() + 10000, zid: 0 }; }
       if (s.amode === 'ranked') { o = { ...o, bots: 7 }; s.fragLimit = 20; s.matchTime = 6 * 60000; s.endsAt = Date.now() + s.matchTime; s.dmgMul = 1; for (const p of players) rankedProfile(s, p, ctx); }
       const size = teams ? Math.max(o.teamSize || 5, Math.ceil(players.length / 2)) : 0;
       let nb = 0;
@@ -506,11 +450,10 @@ module.exports = function makeFps(cfg) {
     onJoin(s, p, ctx) {
       let team = 0;
       if (s.amode === 'infect') team = 1;
-      else if (!teams && teamPlay(s) && s.amode !== 'horde') team = s.players.filter(q => q.team === 0).length <= s.players.filter(q => q.team === 1).length ? 0 : 1;
+      else if (!teams && teamPlay(s)) team = s.players.filter(q => q.team === 0).length <= s.players.filter(q => q.team === 1).length ? 0 : 1;
       if (teams) { team = s.players.filter(q => q.team === 0).length <= s.players.filter(q => q.team === 1).length ? 0 : 1; const bot = s.players.find(q => q.bot && q.team === team); if (bot) s.players = s.players.filter(q => q !== bot); }
       const np = newPlayer(s, p, team); s.players.push(np); rankedProfile(s, np, ctx);
-      if (s.amode === 'horde' && !s.hw.pauseUntil) { np.alive = false; np.respawnAt = Infinity; } // rejoindra à la prochaine vague
-      else if (!teams || s.phase === 'buy') spawn(s, np, Date.now()); else { np.alive = false; np.respawnAt = Infinity; }
+      if (!teams || s.phase === 'buy') spawn(s, np, Date.now()); else { np.alive = false; np.respawnAt = Infinity; }
       ctx.emit({ type: 'info', text: `${p.name} rejoint la partie` });
     },
     onLeave(s, id, ctx) { const p = s.players.find(q => q.id === id); if (!p) return; s.players = s.players.filter(q => q.id !== id); ctx.emit({ type: 'info', text: `${p.name} est parti` }); },
@@ -638,14 +581,13 @@ module.exports = function makeFps(cfg) {
         players: s.players.map(p => ({ id: p.id, name: p.name, color: p.color, team: p.team, bot: p.bot, skin: p.skin, alive: p.alive, kills: p.kills, deaths: p.deaths, ping: p.bot ? 0 : p.ping, weapon: p.weapon, agent: p.agent, quad: p.quadUntil > Date.now(), hp: teams && me && p.team === me.team ? p.hp : undefined,
           revealed: (teams && me && p.team !== me.team && s.reveal[p.team] > now) || (!teams && me && p !== me && me.radarUntil > now && !(teamPlay(s) && p.team === me.team)),
           gg: p.gg || 0, hill: p.hill || 0, caps: p.caps || 0, flag: p.flag ?? null, streak: p.streak, acc: p.shots ? Math.round((p.hits || 0) / p.shots * 100) : 0, heads: p.heads || 0, dmg: Math.round(p.dmgDone || 0),
-          x: U.r2(p.x), y: U.r2(p.y), z: U.r2(p.z), yaw: U.r2(p.yaw), pitch: U.r2(p.pitch), crouch: p.crouch ? 1 : 0, zt: p.zt || undefined, zs: p.zt ? ZT[p.zt].sc : undefined, zhp: p.zt === 'boss' || p.zt === 'brute' ? p.hp : undefined })),
+          x: U.r2(p.x), y: U.r2(p.y), z: U.r2(p.z), yaw: U.r2(p.yaw), pitch: U.r2(p.pitch), crouch: p.crouch ? 1 : 0 })),
         pickups: s.pickups.filter(pk => pk.active).map(pk => pk.id),
         walls: s.walls.map(w => ({ id: w.id, x: w.x, z: w.z, w: w.w, h: w.h, d: w.d, team: w.team })),
         nades: s.nades.map(n => [n.id, U.r2(n.x), U.r2(n.y), U.r2(n.z)]),
         me: me && { nades: me.nadesN ?? 0, radar: me.radarUntil > now, weapon: me.weapon, hp: me.hp, armor: me.armor, ammo: me.ammo, reloading: !!me.reloadUntil, spawnN: me.spawnN, corrN: me.corrN, team: me.team, agent: me.agent,
           x: me.x, y: me.y, z: me.z, yaw: me.yaw, killer: me.killer, respawnIn: me.alive ? 0 : Math.max(0, Math.min(99999, me.respawnAt - now)), protected: now < me.protectUntil,
           ranked: s.amode === 'ranked' ? rankView(s, me) : null, abilityIn: Math.max(0, me.abilityAt - now), dash: me.dashUntil > now, money: s.eco ? me.money : null, owned: s.eco ? me.owned : null, kevlar: me.kevlar },
-        horde: s.hw && { n: s.hw.n, left: s.hw.queue.length + s.players.filter(p => p.zt).length, total: s.hw.total || 0, pauseIn: s.hw.pauseUntil ? Math.max(0, s.hw.pauseUntil - now) : 0, best: s.hw.best || 0 },
         eco: !!s.eco, survivors: s.amode === 'infect' ? s.players.filter(q => q.team === 0).length : null,
       };
     },

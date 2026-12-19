@@ -125,8 +125,9 @@ function makeCtx(room) {
     },
     now: () => Date.now(),
     // progression sauvegardée dans le compte du joueur (null pour un invité)
-    load: id => { const uid = room.players.get(id)?.uid; return uid ? P.loadSave(uid, room.gameId) : null; },
-    save: (id, data) => { const uid = room.players.get(id)?.uid; return uid ? P.writeSave(uid, room.gameId, data) : false; },
+    // saveKey : deux jeux qui partagent la même progression (Zombie 2D et 3D)
+    load: id => { const uid = room.players.get(id)?.uid; return uid ? P.loadSave(uid, GAMES[room.gameId]?.saveKey || room.gameId) : null; },
+    save: (id, data) => { const uid = room.players.get(id)?.uid; return uid ? P.writeSave(uid, GAMES[room.gameId]?.saveKey || room.gameId, data) : false; },
     isGuest: id => !room.players.get(id)?.uid,
     uid: id => room.players.get(id)?.uid || null,
     // données partagées entre toutes les parties d'un même jeu (hôtel des ventes, classements hebdo…)

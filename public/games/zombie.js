@@ -4,6 +4,7 @@
 //  zone zéro), éclairage dynamique, brouillard, 19 zombies + 6 boss
 //  dessinés, effets de tir, boutique avec améliorations et bestiaire.
 // =====================================================================
+import { zsound as Z } from '../lib/zsound.js';
 import { shell, endScreen, sfx, esc, css, Stage, Input, InputSender, Interp, Particles, Floaters, loop, D, hud, clamp } from '../lib/kit.js';
 
 const ZCOL = {
@@ -89,6 +90,7 @@ css('zs-css', `
 
 // prédiction locale : votre perso bouge tout de suite, le serveur le recale en douceur
 let pred = null, phist = [], rtt = 120, lastPing = 0;
+let V3 = null; // vue 3D branchée par Zombie 3D (public/games/zombie3d.js), sinon rendu 2D
 let api, ST, S, sh, stage, input, sender, stop, parts, floats, zint, pint, ui = {}, ground, decals, dctx, endShown = false, shopOpen = false, shopTab = 'armes', me, msgT = 0, msgHTML = '', effects = [];
 
 // ---------------- Pré-rendu des cartes ----------------
@@ -268,9 +270,10 @@ function autoQuality(dt) {
 function predict(dt, now, players) {
   if (!me || !me.alive || me.down || me.car || !S.me?.spd) { pred = null; phist = []; return; }
   if (!pred) pred = { x: me.x, y: me.y, r: 16 };
-  const st = shopOpen ? null : input.state(pred.x, pred.y);
+  const st = shopOpen ? null : V3 ? V3.input(pred) : input.state(pred.x, pred.y);
   if (st) {
-    let mx = (st.r ? 1 : 0) - (st.l ? 1 : 0), my = (st.d ? 1 : 0) - (st.u ? 1 : 0); const L = Math.hypot(mx, my) || 1;
+    let mx = (st.r ? 1 : 0) - (st.l ? 1 : 0), my = (st.d ? 1 : 0) - (st.u ? 1 : 0); const L = st.mx != null ? 1 : Math.hypot(mx, my) || 1;
+    if (st.mx != null) { mx = st.mx; my = st.my; }
     pred.x = clamp(pred.x + mx / L * S.me.spd * dt, 16, ST.W - 16); pred.y = clamp(pred.y + my / L * S.me.spd * dt, 16, ST.H - 16);
     for (const o of ST.map.obs) pushOut(pred, o);
   }
@@ -571,13 +574,40 @@ function drawFx(g, dt) {
   effects = effects.filter(e => e.t > 0);
 }
 
+// ---------------- Sons d'ambiance : vent / pluie, pas, grognements des zombies proches ----------------
+let fleshT = 0, ambT = 0, stepD = 0, stepP = null, groanT = 2;
+const panOf = (x, y) => x == null ? 0 : V3 ? V3.pan(x, y) : clamp((x - stage.cam.x) / 700, -1, 1); // stéréo : gauche / droite selon la source
+function soundTick(dt, zs, players) {
+  const th = ST.map.theme;
+  if ((ambT -= dt) <= 0) { ambT = 0.5; Z.ambience(th, S.night); }
+  const p = players.find(q => q.id === api.myId);
+  if (p && p.alive && !p.car && !p.down) {
+    if (stepP) stepD += Math.hypot(p.x - stepP.x, p.y - stepP.y);
+    stepP = { x: p.x, y: p.y };
+    if (stepD > 40) { stepD = 0; Z.step(th === 'snow' ? 'snow' : th === 'forest' ? 'forest' : ['lab', 'hospital', 'zero'].includes(th) ? 'indoor' : 'ground', V3 ? 0.3 : 0.18); }
+  }
+  if ((groanT -= dt) <= 0 && p) {
+    const near = zs.filter(z => Math.hypot(z[1] - p.x, z[2] - p.y) < 800 && !(z[6] & 4));
+    groanT = near.length ? 2.4 / Math.min(4, near.length) + Math.random() * 0.8 : 1.5;
+    const z = near[Math.floor(Math.random() * near.length)];
+    if (z) { const k = z[3], T = ST.ztypes[k] || {}, d = Math.hypot(z[1] - p.x, z[2] - p.y); Z.groan(T.boss ? 'roar' : k === 'chien' || k === 'rats' ? k : k === 'rapide' || k === 'enrage' ? 'rapide' : 'normal', (1 - d / 800) * (T.boss ? 0.7 : 0.45), panOf(z[1], z[2])); }
+  }
+}
+
 // ---------------- Rendu principal ----------------
 function frame(dt, now) {
   if (!S || !ground) return;
   const t = now / 1000;
   me = S.players.find(p => p.id === api.myId);
   const players = pint.all(), zs = zint.all().map(z => { const r = z.raw.slice(); r[1] = z.x; r[2] = z.y; r[5] = z.a; return r; });
-  predict(dt, now, players); autoQuality(dt);
+  predict(dt, now, players); soundTick(dt, zs, players);
+  if (V3) {
+    const meI = players.find(p => p.id === api.myId) || me;
+    if (now - lastPing > 2000) { lastPing = now; api.send({ type: 'ping', c: now }); }
+    sender.push(me && meI && !shopOpen ? V3.input(meI) : { u: 0, d: 0, l: 0, r: 0, a: me?.a || 0, f: false, f2: false, x: 0, y: 0 });
+    fadeDecals(dt); V3.frame(dt, now, players, zs, meI); renderHud(); drawMini(); return;
+  }
+  autoQuality(dt);
   fadeDecals(dt);
   const meI = players.find(p => p.id === api.myId) || me;
   if (meI) stage.follow(meI.x, meI.y, dt, 6, 1);
@@ -830,15 +860,15 @@ function renderShop() {
   ui.shop.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { shopTab = b.dataset.tab; ui.shop.scrollTop = 0; renderShop(); }; });
   ui.shop.querySelector('[data-close]').onclick = toggleShop;
 }
-function toggleShop() { shopOpen = !shopOpen; ui.shop.style.display = shopOpen ? '' : 'none'; ui.shop._h = ''; if (shopOpen) renderShop(); }
+function toggleShop() { shopOpen = !shopOpen; if (shopOpen) V3?.unlock(); ui.shop.style.display = shopOpen ? '' : 'none'; ui.shop._h = ''; if (shopOpen) renderShop(); }
 function bigMsg(html, dur = 3, sub = '') { msgHTML = `<div class="big">${html}</div>${sub ? `<div class="small">${sub}</div>` : ''}`; msgT = dur * 60; }
 
-export default {
+const game = {
   mount(r, a) {
     api = a; ST = a.static; endShown = false; shopOpen = false; effects = [];
-    sh = shell(r, api, { title: 'Zombie Survival', icon: '🧟', overlay: true });
-    stage = new Stage(sh.main, { bg: '#111' });
-    parts = new Particles(); floats = new Floaters();
+    sh = shell(r, api, { title: V3 ? 'Zombie 3D' : 'Zombie Survival', icon: '🧟', overlay: true });
+    stage = V3 ? V3.mount(sh.main, ENV) : new Stage(sh.main, { bg: '#111' });
+    parts = V3 ? V3.parts : new Particles(); floats = V3 ? V3.floats : new Floaters();
     zint = new Interp(110); pint = new Interp(110);
     sender = new InputSender(api);
     ui.hud = hud(sh.main, `<div class="zs-vig"></div><div class="zs-frost"></div><div class="tl"></div><div class="tr"></div><div class="bl"></div><div class="br"></div><div class="zs-boss" style="display:none"></div><div class="zs-center"></div>
@@ -886,13 +916,15 @@ export default {
   },
   event(e) {
     if (!stage) return;
+    V3?.event(e);
     const near = (x, y) => { if (x == null) return 1; const d = Math.hypot(x - stage.cam.x, y - stage.cam.y); return clamp(1 - d / 1100, 0, 1); };
     const nameOf = id => S?.players.find(q => q.id === id)?.name || '';
+    const pan = panOf;
     if (e.type === 'pong') { rtt = rtt * 0.7 + clamp(performance.now() - e.c, 0, 1000) * 0.3; return; }
     switch (e.type) {
       case 'shot': {
         const w = ST.weapons[e.w]; RECOIL[e.id] = performance.now();
-        sfx.play(w.sound, near(e.x, e.y) * (e.w === 'lanceflammes' ? 0.5 : 0.6), e.w === 'plasma' ? 0.6 : e.w === 'cryo' ? 1.6 : e.w === 'revolver' ? 0.8 : 1);
+        Z.gun(e.w, near(e.x, e.y) * (e.id === api.myId ? 0.75 : 0.55), e.id === api.myId ? 0 : pan(e.x, e.y));
         if (e.w === 'lanceflammes') { parts.burst(e.x, e.y, { n: 4, color: ['#fde047', '#f97316', '#ef4444'], speed: 380, life: 0.45, size: 9, dir: e.a, spread: 0.5, drag: 3, glow: true }); break; }
         if (e.w === 'cryo') { parts.burst(e.x, e.y, { n: 2, color: ['#e0f2fe', '#7dd3fc'], speed: 200, life: 0.3, size: 4, dir: e.a, spread: 0.4, glow: true }); break; }
         parts.burst(e.x + Math.cos(e.a) * 6, e.y + Math.sin(e.a) * 6, { n: 5, color: e.w === 'plasma' ? ['#ddd6fe', '#a78bfa'] : ['#fff7ae', '#fbbf24'], speed: 220, life: 0.08, size: 5, dir: e.a, spread: 0.7, glow: true });
@@ -900,13 +932,13 @@ export default {
         if (e.id === api.myId) stage.shake({ pompe: 7, pompeauto: 6, sniper: 7, lancegrenades: 6, roquette: 10, revolver: 5, arbalete: 3 }[e.w] || 1.5);
         break;
       }
-      case 'swing': sfx.play('swing', near(e.x, e.y)); addFx({ kind: 'swing', id: e.id, x: e.x, y: e.y, a: e.a, t: 0.2, max: 0.2 }); break;
-      case 'tshot': sfx.play('smg', near(e.x, e.y) * 0.3); parts.burst(e.x + Math.cos(e.a) * 26, e.y + Math.sin(e.a) * 26, { n: 3, color: '#fde68a', speed: 200, life: 0.06, size: 4, dir: e.a, spread: 0.6, glow: true }); break;
-      case 'beam': sfx.play('laser', near(e.x, e.y) * 0.6); addFx({ kind: 'beam', x: e.x, y: e.y, x2: e.x2, y2: e.y2, rail: e.rail, t: e.rail ? 0.35 : 0.12, max: e.rail ? 0.35 : 0.12 }); if (e.rail) stage.shake(6); parts.burst(e.x2, e.y2, { n: 3, color: ['#67e8f9', '#e0f2fe'], speed: 120, life: 0.25, size: 4, glow: true }); break;
-      case 'zapA': sfx.play('laser', near(e.x, e.y) * 0.6, 0.5); if (e.pts.length > 1) addFx({ kind: 'zap', pts: e.pts, t: 0.2, max: 0.2 }); else addFx({ kind: 'zap', pts: [[e.x, e.y], [e.x + Math.cos(e.a) * 120, e.y + Math.sin(e.a) * 120]], t: 0.12, max: 0.12 }); for (const [x, y] of e.pts.slice(1)) parts.burst(x, y, { n: 4, color: ['#fef08a', '#fff'], speed: 150, life: 0.2, size: 3, glow: true }); break;
-      case 'zap': addFx({ kind: 'zap', pts: e.pts, t: 0.3, max: 0.3 }); sfx.play('laser', 0.5, 0.4); break;
+      case 'swing': Z.gun('swish', near(e.x, e.y) * 0.7, pan(e.x, e.y)); addFx({ kind: 'swing', id: e.id, x: e.x, y: e.y, a: e.a, t: 0.2, max: 0.2 }); break;
+      case 'tshot': Z.gun('turret', near(e.x, e.y) * 0.3, pan(e.x, e.y)); parts.burst(e.x + Math.cos(e.a) * 26, e.y + Math.sin(e.a) * 26, { n: 3, color: '#fde68a', speed: 200, life: 0.06, size: 4, dir: e.a, spread: 0.6, glow: true }); break;
+      case 'beam': Z.gun(e.rail ? 'railgun' : 'laser', near(e.x, e.y) * 0.6, pan(e.x, e.y)); addFx({ kind: 'beam', x: e.x, y: e.y, x2: e.x2, y2: e.y2, rail: e.rail, t: e.rail ? 0.35 : 0.12, max: e.rail ? 0.35 : 0.12 }); if (e.rail) stage.shake(6); parts.burst(e.x2, e.y2, { n: 3, color: ['#67e8f9', '#e0f2fe'], speed: 120, life: 0.25, size: 4, glow: true }); break;
+      case 'zapA': Z.gun('tesla', near(e.x, e.y) * 0.6, pan(e.x, e.y)); if (e.pts.length > 1) addFx({ kind: 'zap', pts: e.pts, t: 0.2, max: 0.2 }); else addFx({ kind: 'zap', pts: [[e.x, e.y], [e.x + Math.cos(e.a) * 120, e.y + Math.sin(e.a) * 120]], t: 0.12, max: 0.12 }); for (const [x, y] of e.pts.slice(1)) parts.burst(x, y, { n: 4, color: ['#fef08a', '#fff'], speed: 150, life: 0.2, size: 3, glow: true }); break;
+      case 'zap': addFx({ kind: 'zap', pts: e.pts, t: 0.3, max: 0.3 }); Z.gun('tesla', 0.5); break;
       case 'spark': parts.burst(e.x, e.y, { n: 4, color: '#fde68a', speed: 160, life: 0.2, size: 2 }); break;
-      case 'blood': parts.burst(e.x, e.y, { n: 6, color: ['#7f1d1d', '#b91c1c'], speed: 160, life: 0.4, size: 3, dir: e.a, spread: 1 }); splat(e.x + Math.cos(e.a) * 14, e.y + Math.sin(e.a) * 14, 14, 'rgba(110,10,10,.5)', 3); break;
+      case 'blood': if (performance.now() - fleshT > 45) { fleshT = performance.now(); Z.play('flesh', near(e.x, e.y) * 0.35, pan(e.x, e.y)); } parts.burst(e.x, e.y, { n: 6, color: ['#7f1d1d', '#b91c1c'], speed: 160, life: 0.4, size: 3, dir: e.a, spread: 1 }); splat(e.x + Math.cos(e.a) * 14, e.y + Math.sin(e.a) * 14, 14, 'rgba(110,10,10,.5)', 3); break;
       case 'crit': floats.add(e.x, e.y - 24, 'CRITIQUE !', '#fb923c', 14); sfx.play('hit', 0.5); break;
       case 'freeze': parts.burst(e.x, e.y, { n: 14, color: ['#e0f2fe', '#7dd3fc', '#fff'], speed: 160, life: 0.5, size: 4, glow: true }); sfx.play('hit', 0.5, 0.6); break;
       case 'zdie': {
@@ -915,7 +947,7 @@ export default {
         parts.burst(e.x, e.y, { n: 16 * big, color: e.z === 'spectre' ? ['#c7d2fe', '#818cf8'] : e.z === 'glacial' ? ['#e0f2fe', '#7dd3fc'] : ['#7f1d1d', '#991b1b', '#4d7c0f'], speed: 220, life: 0.6, size: 4 });
         if (e.elite) parts.burst(e.x, e.y, { n: 20, color: ['#fde047', '#f59e0b'], speed: 260, life: 0.7, size: 4, glow: true });
         splat(e.x, e.y, 26 * big, col, 10 * big);
-        if (Math.random() < 0.3) sfx.play('zombie', near(e.x, e.y) * 0.5);
+        if (Math.random() < 0.45) Z.groan(T.boss ? 'roar' : e.z === 'chien' || e.z === 'rats' ? e.z : 'zdie', near(e.x, e.y) * 0.6, pan(e.x, e.y));
         break;
       }
       case 'bossDown': bigMsg(`☠️ ${esc(e.name)} vaincu !`, 3.5, '+300 $ pour chaque survivant'); sfx.play('win'); stage.shake(20); break;
@@ -925,7 +957,7 @@ export default {
       case 'coreDown': bigMsg('💥 Le générateur est détruit !', 4); sfx.play('lose'); stage.shake(20); break;
       case 'weekly': api.toast(`📅 Classement de la semaine : ${e.board.slice(0, 5).map((b, i) => `${i + 1}. ${b.name} (vague ${b.wave})`).join(' · ')}`); break;
       case 'boom': {
-        sfx.play('boom', near(e.x, e.y));
+        Z.play('boom', near(e.x, e.y) * Math.min(1.2, 0.5 + e.r / 200), pan(e.x, e.y));
         parts.burst(e.x, e.y, { n: Math.round(e.r / 3), color: ['#fde047', '#f97316', '#ef4444', '#fff7ae'], speed: e.r * 4, life: 0.55, size: 9, glow: true, drag: 4 });
         parts.burst(e.x, e.y, { n: Math.round(e.r / 5), color: ['#3f3f46', '#52525b', '#27272a'], speed: e.r * 2, life: 1.2, size: 12, grav: -30, drag: 2 });
         splat(e.x, e.y, e.r * 0.6, 'rgba(20,20,20,.5)', 8);
@@ -933,26 +965,26 @@ export default {
         break;
       }
       case 'money': floats.add(e.x, e.y - 20, `+${e.n} $`, '#fde047', 15); break;
-      case 'hurt': sfx.play('hurt', 0.6); stage.shake(5); ui.vig.style.opacity = 0.8; break;
+      case 'hurt': Z.groan('hurt', 0.55); Z.play('flesh', 0.5); stage.shake(5); ui.vig.style.opacity = 0.8; break;
       case 'bite': parts.burst(e.x, e.y, { n: 6, color: '#b91c1c', speed: 120, life: 0.3, size: 3 }); break;
       case 'acid': {
         const c = { ice: ['#e0f2fe', '#7dd3fc'], acid: ['#a3e635', '#65a30d'], bone: ['#f5f5f4', '#a8a29e'], shadow: ['#a855f7', '#581c87'], fire: ['#fde047', '#f97316'], rock: ['#78716c', '#44403c'] }[e.k] || ['#a3e635', '#65a30d'];
         parts.burst(e.x, e.y, { n: 10, color: c, speed: 140, life: 0.4, size: 4, glow: e.k === 'fire' || e.k === 'shadow' }); if (e.k === 'acid') splat(e.x, e.y, 16, 'rgba(101,163,13,.45)', 5); break;
       }
-      case 'spit': sfx.play('splash', near(e.x, e.y) * 0.3); break;
+      case 'spit': Z.play('spit', near(e.x, e.y) * 0.4, pan(e.x, e.y)); break;
       case 'down': bigMsg(`🆘 ${esc(nameOf(e.id))} est à terre !`, 2.5); sfx.play('bad'); break;
       case 'revived': { const p = S?.players.find(q => q.id === e.id); floats.add(p?.x || 0, (p?.y || 0) - 30, '✚ Relevé !', '#4ade80', 18); sfx.play('good'); break; }
       case 'souffle': floats.add(e.x, e.y - 30, '😮‍💨 Dernier souffle !', '#fde047', 18); sfx.play('magic'); break;
       case 'healed': floats.add(e.x, e.y - 30, '🩹 +Soin', '#4ade80', 16); sfx.play('pickup'); break;
-      case 'dead': sfx.play('die'); parts.burst(e.x, e.y, { n: 30, color: '#991b1b', speed: 200, life: 0.8, size: 4 }); splat(e.x, e.y, 40, 'rgba(120,10,10,.7)', 14); break;
+      case 'dead': Z.groan('death', near(e.x, e.y) * 0.8, pan(e.x, e.y)); parts.burst(e.x, e.y, { n: 30, color: '#991b1b', speed: 200, life: 0.8, size: 4 }); splat(e.x, e.y, 40, 'rgba(120,10,10,.7)', 14); break;
       case 'wave': {
         const sub = e.mod ? `${e.mod.icon} ${esc(e.mod.name)} — ${esc(e.mod.desc)}` : '';
         bigMsg(e.boss ? `☠️ BOSS : ${esc(e.boss)}` : `🧟 Vague ${e.n}`, 3.5, sub);
-        sfx.play(e.boss || e.mod ? 'bad' : 'countdown'); sfx.play('zombie'); break;
+        sfx.play(e.boss || e.mod ? 'bad' : 'countdown'); Z.play('horde', 1); if (e.boss) Z.groan('roar', 0.8); break;
       }
       case 'waveDone': bigMsg(`✔ Vague ${e.n} repoussée !`, 3); sfx.play('good'); break;
       case 'map': {
-        ST.map = e.map; ST.mapKey = e.key; renderGround(); zint = new Interp(110); parts.list.length = 0; effects = [];
+        ST.map = e.map; ST.mapKey = e.key; renderGround(); V3?.setMap(); zint = new Interp(110); parts.list.length = 0; effects = [];
         bigMsg(`📍 Chapitre ${e.chapter} : ${esc(e.name)}`, 5, 'Nouvelle zone ! +250 $ et 2 grenades pour tous'); sfx.play('level');
         break;
       }
@@ -960,18 +992,18 @@ export default {
       case 'crate': floats.add(e.x, e.y - 30, e.label, '#4ade80', 18); sfx.play('level'); if (e.by !== api.myId) api.toast?.(`🎁 ${e.name} : ${e.label}`); else bigMsg('🎁 ' + esc(e.label), 2.5); break;
       case 'upgraded': sfx.play('level'); floats.add(stage.cam.x, stage.cam.y - 40, `⬆ ${ST.weapons[e.item].name} niveau ${e.lvl} !`, '#fde047', 18); break;
       case 'pickup': { const [ic, col, label] = DROP[e.kind] || ['', '#fff', '']; floats.add(e.x, e.y - 20, label + ' ' + ic, col, 18); sfx.play('pickup'); if (e.kind === 'gel') parts.burst(stage.cam.x, stage.cam.y, { n: 40, color: ['#e0f2fe', '#7dd3fc'], speed: 600, life: 0.8, size: 5, glow: true }); break; }
-      case 'nuke': { stage.shake(25); sfx.play('boom'); const f = document.createElement('div'); f.style.cssText = 'position:absolute;inset:0;background:#fff;pointer-events:none;z-index:9;transition:opacity 1s'; sh.main.appendChild(f); requestAnimationFrame(() => { f.style.opacity = 0; }); setTimeout(() => f.remove(), 1100); break; }
+      case 'nuke': { stage.shake(25); Z.play('boom', 1.3); const f = document.createElement('div'); f.style.cssText = 'position:absolute;inset:0;background:#fff;pointer-events:none;z-index:9;transition:opacity 1s'; sh.main.appendChild(f); requestAnimationFrame(() => { f.style.opacity = 0; }); setTimeout(() => f.remove(), 1100); break; }
       case 'bought': sfx.play('buy'); break;
-      case 'reload': sfx.play('reload', 0.6); break;
-      case 'empty': sfx.play('empty'); break;
-      case 'throw': sfx.play('swing', 0.5); break;
+      case 'reload': { const w = ST.weapons[me?.weapon]; Z.reload(w?.reload || 1.5, w?.melee); break; }
+      case 'empty': Z.play('empty', 0.8); break;
+      case 'throw': Z.gun('swish', 0.5); break;
       case 'place': sfx.play('place'); break;
       case 'roulette': bigMsg(`🎰 ${e.icon} ${e.w}`, 2.5, 'Arme surprise pour cette vague !'); break;
-      case 'roar': sfx.play('zombie', 1, 0.5); stage.shake(e.big ? 18 : 10); break;
-      case 'scream': sfx.play('zombie', near(e.x, e.y), 1.8); addFx({ kind: 'scream', x: e.x, y: e.y, t: 0.6, max: 0.6 }); break;
+      case 'roar': Z.groan('roar', clamp(near(e.x, e.y) + 0.3, 0, 1), pan(e.x, e.y)); stage.shake(e.big ? 18 : 10); break;
+      case 'scream': Z.groan('scream', near(e.x, e.y), pan(e.x, e.y)); addFx({ kind: 'scream', x: e.x, y: e.y, t: 0.6, max: 0.6 }); break;
       case 'zheal': addFx({ kind: 'heal', x: e.x, y: e.y, t: 0.5, max: 0.5 }); parts.burst(e.x, e.y, { n: 8, color: '#6ee7b7', speed: 90, life: 0.6, size: 4, grav: -50, glow: true }); break;
-      case 'leap': sfx.play('jump', near(e.x, e.y) * 0.5, 0.6); break;
-      case 'emerge': parts.burst(e.x, e.y, { n: 18, color: ['#6b4f2a', '#4a3520', '#a8a29e'], speed: 200, life: 0.6, size: 5, grav: 200 }); splat(e.x, e.y, 26, 'rgba(60,40,20,.6)', 8); sfx.play('break', near(e.x, e.y)); break;
+      case 'leap': Z.groan('snarl', near(e.x, e.y) * 0.6, pan(e.x, e.y)); break;
+      case 'emerge': parts.burst(e.x, e.y, { n: 18, color: ['#6b4f2a', '#4a3520', '#a8a29e'], speed: 200, life: 0.6, size: 5, grav: 200 }); splat(e.x, e.y, 26, 'rgba(60,40,20,.6)', 8); Z.play('dirt', near(e.x, e.y), pan(e.x, e.y)); break;
       case 'tp': addFx({ kind: 'tp', x: e.x, y: e.y, x2: e.x2, y2: e.y2, t: 0.6, max: 0.6 }); sfx.play('magic', near(e.x2, e.y2)); for (const [x, y] of [[e.x, e.y], [e.x2, e.y2]]) parts.burst(x, y, { n: 25, color: ['#a855f7', '#e9d5ff', '#4c1d95'], speed: 220, life: 0.6, size: 5, glow: true }); break;
       case 'summon': parts.burst(e.x, e.y, { n: 20, color: ['#c084fc', '#7e22ce'], speed: 150, life: 0.6, size: 4, glow: true }); break;
       case 'classPicked': if (e.id !== api.myId) api.toast?.(`${ST.classes[e.cls].icon} ${nameOf(e.id)} est ${ST.classes[e.cls].name}`); break;
@@ -985,6 +1017,11 @@ export default {
       case 'end': break;
     }
   },
-  unmount() { stop?.(); input?.destroy(); stage?.destroy(); window.removeEventListener('keydown', ui.tabBlock); S = null; ui = {}; ground = null; },
+  unmount() { Z.stopAmbience(); stop?.(); input?.destroy(); stage?.destroy(); V3 = null; window.removeEventListener('keydown', ui.tabBlock); S = null; ui = {}; ground = null; },
 };
+export default game;
+// Zombie 3D : même client (HUD, boutique, sons…), mais la carte est rendue par une vue 3D
+export function make3d(view) { return { ...game, mount(r, a) { V3 = view; game.mount(r, a); } }; }
+// ce que la vue 3D lit de l'état du jeu
+const ENV = { get S() { return S; }, get ST() { return ST; }, get me() { return me; }, get api() { return api; }, get ground() { return ground; }, get decals() { return decals; }, get input() { return input; }, get shopOpen() { return shopOpen; }, get picking() { return !!ui.pick?._open; }, ZCOL, WLEN, WCOL, DROP, CARCOL };
 export const _drawGun = drawGun; // utilisé par le test visuel des armes

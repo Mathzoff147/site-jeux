@@ -71,10 +71,14 @@ const U = {
 
   // Entrées temps réel envoyées par le client : { type:'in', u,d,l,r, a, f, f2, seq }
   readInput(a) {
-    return { u: !!a.u, d: !!a.d, l: !!a.l, r: !!a.r, a: Number.isFinite(+a.a) ? +a.a : 0, f: !!a.f, f2: !!a.f2, x: +a.x || 0, y: +a.y || 0 };
+    const inp = { u: !!a.u, d: !!a.d, l: !!a.l, r: !!a.r, a: Number.isFinite(+a.a) ? +a.a : 0, f: !!a.f, f2: !!a.f2, x: +a.x || 0, y: +a.y || 0 };
+    // déplacement analogique (vue 3D : relatif à la caméra), borné à une longueur de 1
+    if (Number.isFinite(+a.mx) && Number.isFinite(+a.my)) { const L = Math.max(1, Math.hypot(+a.mx, +a.my)); inp.mx = +a.mx / L; inp.my = +a.my / L; }
+    return inp;
   },
   // Vecteur de déplacement normalisé à partir des touches
   moveVec(inp) {
+    if (inp.mx != null) return { x: inp.mx, y: inp.my };
     let x = (inp.r ? 1 : 0) - (inp.l ? 1 : 0), y = (inp.d ? 1 : 0) - (inp.u ? 1 : 0);
     const L = Math.hypot(x, y); if (L) { x /= L; y /= L; }
     return { x, y };

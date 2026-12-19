@@ -1,19 +1,18 @@
 const test = require('node:test'), assert = require('node:assert');
-const G = require('../games/zombie3d.js');
-const ctx = { emit() {}, load: () => null, save() {}, isGuest: () => true, shared: {} };
-test('Zombie 3D : une vague tuée en entier passe à la pause puis à la vague suivante', () => {
-  const s = G.create([{ id: 'h', name: 'H', color: '#fff' }], ctx, {});
-  s.hw.pauseUntil = 1; G.tick(s, 0.05, ctx); // lance la vague 1
-  assert.strictEqual(s.hw.n, 1);
-  for (let i = 0; i < 400 && (s.hw.queue.length || s.players.some(p => p.zt)); i++) { for (const p of s.players) if (p.zt) { p.alive = false; p.respawnAt = Infinity; } s.hw.spawnT = 0; G.tick(s, 0.05, ctx); }
-  assert.ok(s.hw.pauseUntil > 0, 'la vague aurait dû être repoussée');
-  s.hw.pauseUntil = 1; G.tick(s, 0.05, ctx);
-  assert.strictEqual(s.hw.n, 2);
+const U = require('../games/lib/util');
+const Z3 = require('../games/zombie3d.js');
+const ctx = { emit() {}, load: () => null, save() {}, isGuest: () => true };
+
+test('entrée analogique (vue 3D) : bornée à une longueur de 1, ignorée si invalide', () => {
+  assert.deepStrictEqual(U.moveVec(U.readInput({ mx: 3, my: 4 })), { x: 0.6, y: 0.8 });
+  assert.deepStrictEqual(U.moveVec(U.readInput({ mx: 0.5, my: 0 })), { x: 0.5, y: 0 });
+  assert.deepStrictEqual(U.moveVec(U.readInput({ mx: 'x', my: 1, r: 1 })), { x: 1, y: 0 }); // valeur invalide → touches
 });
-test('Zombie 3D : tous les humains morts = fin de partie et record', () => {
-  const s = G.create([{ id: 'h', name: 'H', color: '#fff' }], ctx, {});
-  s.hw.pauseUntil = 1; G.tick(s, 0.05, ctx);
-  Object.assign(s.players.find(p => p.id === "h"), { alive: false, respawnAt: Infinity }); G.tick(s, 0.05, ctx);
-  assert.strictEqual(s.phase, 'end');
-  assert.strictEqual(G.results(s).records[0].value, 1);
+test('Zombie 3D : même jeu que la version 2D, record et sauvegarde propres', () => {
+  assert.strictEqual(Z3.id, 'zombie3d'); assert.strictEqual(Z3.saveKey, 'zombie');
+  const s = Z3.create([{ id: 'a', name: 'A', color: '#fff' }], ctx, { mode: 'survie', map: 'forest' });
+  const p = s.players[0]; p.input = U.readInput({ mx: 1, my: 0, a: 0 }); const x0 = p.x;
+  for (let i = 0; i < 30; i++) Z3.tick(s, 1 / 30, ctx);
+  assert.ok(p.x > x0 + 20, 'le joueur avance avec l’entrée analogique');
+  s.over = true; assert.strictEqual(Z3.results(s).records[0].key, 'zombie3d:wave');
 });
