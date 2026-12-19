@@ -358,13 +358,14 @@ export class Interp {
 
 // Particules
 export class Particles {
-  constructor() { this.list = []; }
+  constructor() { this.list = []; this.q = 1; this.max = 1500; } // q < 1 : moins de particules (appareils lents)
   burst(x, y, { n = 10, color = '#fff', speed = 150, life = 0.5, size = 3, grav = 0, drag = 2, spread = Math.PI * 2, dir = 0, glow = false, shrink = true } = {}) {
+    if (this.q < 1) n = Math.floor(n * this.q + Math.random());
     for (let i = 0; i < n; i++) {
       const a = dir + (Math.random() - 0.5) * spread, v = speed * (0.3 + Math.random() * 0.9);
       this.list.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: life * (0.6 + Math.random() * 0.6), max: life, size: size * (0.6 + Math.random() * 0.8), color: Array.isArray(color) ? color[i % color.length] : color, grav, drag, glow, shrink });
     }
-    if (this.list.length > 1500) this.list.splice(0, this.list.length - 1500);
+    if (this.list.length > this.max) this.list.splice(0, this.list.length - this.max);
   }
   update(dt) {
     for (let i = this.list.length - 1; i >= 0; i--) {
@@ -373,8 +374,9 @@ export class Particles {
       p.vy += p.grav * dt; const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy *= k; p.x += p.vx * dt; p.y += p.vy * dt;
     }
   }
-  draw(g) {
+  draw(g, v) { // v = stage.view() : ignore les particules hors écran
     for (const p of this.list) {
+      if (v && (p.x < v.x0 - 20 || p.x > v.x1 + 20 || p.y < v.y0 - 20 || p.y > v.y1 + 20)) continue;
       const k = p.life / p.max;
       g.globalAlpha = Math.min(1, k * 1.5);
       if (p.glow) { g.globalCompositeOperation = 'lighter'; }
@@ -431,9 +433,10 @@ export const D = {
   darkness(g, w, h, alpha, lights) {
     if (alpha <= 0.01) return;
     if (!D._dk) D._dk = document.createElement('canvas');
-    const c = D._dk; if (c.width !== Math.ceil(w) || c.height !== Math.ceil(h)) { c.width = Math.ceil(w); c.height = Math.ceil(h); }
+    // demi-résolution : 4× moins de pixels, invisible sur un dégradé flou
+    const c = D._dk, cw = Math.ceil(w / 2), ch = Math.ceil(h / 2); if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
     const x = c.getContext('2d');
-    x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, w, h);
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, cw, ch); x.setTransform(0.5, 0, 0, 0.5, 0, 0);
     x.fillStyle = `rgba(4,6,18,${alpha})`; x.fillRect(0, 0, w, h);
     x.globalCompositeOperation = 'destination-out';
     for (const l of lights) {

@@ -398,11 +398,12 @@ function makeRemote(p) {
   const gunGlow = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.02, 0.4), new THREE.MeshBasicMaterial({ color: sk ? sk.glow : col })); gunGlow.position.set(0.3, -0.08, -0.35);
   upper.add(head, visor, gun, gunGlow);
   g.add(upper);
-  const label = labelSprite((p.bot ? '🤖 ' : '') + p.name, pcolor(p)); label.position.y = 2.25; g.add(label);
+  const label = labelSprite((p.zt ? '🧟 ' : p.bot ? '🤖 ' : '') + p.name, pcolor(p)); label.position.y = 2.25; g.add(label);
   const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: markerTexture(), depthTest: false, transparent: true })); marker.scale.set(0.7, 0.7, 1); marker.position.y = 2.7; marker.visible = false; marker.renderOrder = 20; g.add(marker);
   scene.add(g);
-  if ((S?.amode || ST.amode) === 'infect' && p.team === 1) { gun.visible = false; gunGlow.visible = false; for (const sd of [-1, 1]) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.4, 6), new THREE.MeshBasicMaterial({ color: 0xa3e635 })); c.rotation.x = -Math.PI / 2; c.position.set(sd * 0.3, -0.2, -0.4); upper.add(c); } }
-  return { g, upper, body, legs, marker, buf: [], alive: true, color: pcolor(p), name: p.name, team: p.team, x: 0, y: 0, z: 0 };
+  if (p.zt) { visor.visible = false; g.scale.setScalar(p.zs || 1); for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2020 })); e.position.set(sd * 0.09, 0.28, -0.21); upper.add(e); } }
+  if (((S?.amode || ST.amode) === 'infect' || p.zt) && p.team === 1) { gun.visible = false; gunGlow.visible = false; for (const sd of [-1, 1]) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.4, 6), new THREE.MeshBasicMaterial({ color: 0xa3e635 })); c.rotation.x = -Math.PI / 2; c.position.set(sd * 0.3, -0.2, -0.4); upper.add(c); } }
+  return { g, upper, body, legs, marker, zs: p.zs || 1, buf: [], alive: true, color: pcolor(p), name: p.name, team: p.team, x: 0, y: 0, z: 0 };
 }
 
 // ---------------- Armes ----------------
@@ -783,7 +784,7 @@ const nameOf = id => { const p = S?.players.find(q => q.id === id); return p ? `
 function scoreTable() {
   if (ST.mode === 'rounds') return [0, 1].map(t => `<h3 style="color:${TEAMCOL[t]};margin:6px 0">${TEAMNAME[t]} — ${S.score[t]}</h3><table><tr><th>Joueur</th><th>Agent</th><th>Élim.</th><th>Morts</th><th>Ping</th></tr>${S.players.filter(p => p.team === t).sort((a, b) => b.kills - a.kills).map(p =>
     `<tr class="${p.id === api.myId ? 'me' : ''}" style="${p.alive ? '' : 'opacity:.5'}"><td>${p.bot ? '🤖 ' : ''}${esc(p.name)}</td><td>${p.agent ? ST.agents[p.agent].icon : '—'}</td><td>${p.kills}</td><td>${p.deaths}</td><td>${Math.round(p.ping)}</td></tr>`).join('')}</table>`).join('');
-  const rows = S.players.slice().sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
+  const rows = S.players.filter(p => !p.zt).sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
   return `<table><tr><th>#</th><th>Joueur</th><th>Élim.</th><th>Morts</th><th>Ping</th></tr>${rows.map((p, i) =>
     `<tr class="${p.id === api.myId ? 'me' : ''}"><td>${i + 1}</td><td><span class="dot" style="background:${p.color}"></span> ${esc(p.name)}</td><td>${p.kills}</td><td>${p.deaths}</td><td>${Math.round(p.ping)}</td></tr>`).join('')}</table>`;
 }
@@ -869,6 +870,7 @@ function updateModes(s) {
   if (s.amode === 'gungame' && mine) { const lead = s.players.slice().sort((a, b) => b.gg - a.gg)[0]; hud.lead.innerHTML = `🔫 Arme ${mine.gg + 1}/${s.gungame.length} · 👑 ${esc(lead.name)} ${lead.gg + 1}/${s.gungame.length}`; }
   const rk = s.me?.ranked;
   if (rk) hud.lead.innerHTML += rk.guest ? ' · 🏆 connectez-vous pour être classé' : ` · <b style="color:${rk.tier.color}">${rk.tier.icon} ${rk.tier.name} ${rk.rating}</b>`;
+  if (s.horde) { const H = s.horde; hud.timer.textContent = H.pauseIn ? `⏳ Vague ${H.n + 1} dans ${Math.ceil(H.pauseIn / 1000)} s` : `🧟 Vague ${H.n}`; hud.lead.innerHTML = `Zombies restants : <b>${H.left}</b> · 🔪 vos éliminations : <b>${mine?.kills || 0}</b>${H.best ? ` · record ${H.best}` : ''}`; return; }
   if (s.amode !== 'ffa') hud.timer.textContent = (s.phase === 'play' ? '⏱ ' : 'Prochain match ') + fmt(s.left) + ` · ${s.amodeName}`;
 }
 function updateRounds(s, prev) {
@@ -925,7 +927,8 @@ export default {
   update(s) {
     const prev = S; S = s;
     const now = performance.now();
-    if (s.mode === 'rounds') hud.el.querySelector('.goal').textContent = `première équipe à ${s.toWin} manches · touche E : capacité`;
+    if (s.horde) hud.el.querySelector('.goal').textContent = 'survivez le plus de vagues possible · les morts reviennent à la vague suivante';
+    else if (s.mode === 'rounds') hud.el.querySelector('.goal').textContent = `première équipe à ${s.toWin} manches · touche E : capacité`;
     else hud.el.querySelector('.fl').textContent = s.fragLimit;
     if (!skinDone) { skinDone = true; applySkin(s.players.find(p => p.id === api.myId)?.skin); }
     // joueurs distants
@@ -940,7 +943,7 @@ export default {
       rm.alive = p.alive;
       rm.marker.visible = !!p.revealed && p.alive;
       if (rm.quad !== !!p.quad) { rm.quad = !!p.quad; const mt = rm.body.material; mt.emissive.set(p.quad ? 0xd946ef : rm.color); mt.emissiveIntensity = p.quad ? 1.1 : 0.15; }
-      rm.buf.push({ t: now, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch }); rm.g.scale.y = p.crouch ? 0.72 : 1;
+      rm.buf.push({ t: now, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch }); rm.g.scale.y = rm.zs * (p.crouch ? 0.72 : 1);
       if (rm.buf.length > 30) rm.buf.shift();
     }
     for (const [id, rm] of remotes) if (!seen.has(id)) { scene.remove(rm.g); remotes.delete(id); }
@@ -958,7 +961,7 @@ export default {
       hud.hpb.style.width = Math.max(0, m.hp) + '%';
       hud.arb.style.width = m.armor + '%';
       if (!me.alive && s.phase === 'play') {
-        hud.msg.innerHTML = `<div class="big">ÉLIMINÉ</div>${m.killer && m.killer !== api.myId ? `par ${nameOf(m.killer)}<br>` : ''}Réapparition dans ${Math.ceil(m.respawnIn / 1000)} s`;
+        hud.msg.innerHTML = `<div class="big">ÉLIMINÉ</div>${m.killer && m.killer !== api.myId ? `par ${nameOf(m.killer)}<br>` : ''}${s.horde ? 'Retour à la prochaine vague si un allié survit' : `Réapparition dans ${Math.ceil(m.respawnIn / 1000)} s`}`;
       } else hud.msg.innerHTML = m.protected ? '<span style="color:#67e8f9">🛡 Protection d’apparition</span>' : '';
     }
     for (const [id, pm] of Object.entries(pickupMeshes)) pm.g.visible = s.pickups.includes(+id);
@@ -983,8 +986,8 @@ export default {
     // fin de match
     if (s.phase === 'end') {
       hud.end.classList.remove('hide');
-      const rows = s.players.slice().sort((a, b) => b.kills - a.kills);
-      hud.end.innerHTML = `<h1>🏆 ${['tdm', 'ctf'].includes(s.amode) ? (s.winnerTeam != null ? `Les ${TEAMNAME[s.winnerTeam]} gagnent !` : 'Égalité !') : `${s.winner ? nameOf(s.winner) : '—'} gagne le match !`}</h1>
+      const rows = s.players.filter(p => !p.zt).sort((a, b) => b.kills - a.kills);
+      hud.end.innerHTML = `<h1>${s.horde ? `💀 Vague ${s.horde.n} atteinte` : `🏆 ${['tdm', 'ctf'].includes(s.amode) ? (s.winnerTeam != null ? `Les ${TEAMNAME[s.winnerTeam]} gagnent !` : 'Égalité !') : `${s.winner ? nameOf(s.winner) : '—'} gagne le match !`}`}</h1>
         <p style="color:#93a0c4">${s.mvp ? `⭐ MVP : <b>${nameOf(s.mvp)}</b> · ` : ''}Nouveau match dans ${Math.ceil(s.left / 1000)} s</p>${rankEnd(s.me?.ranked)}
         <table><tr><th>Joueur</th><th>Élim.</th><th>Morts</th><th>Précision</th><th>Têtes</th><th>Dégâts</th>${s.amode === 'ctf' ? '<th>🚩</th>' : s.amode === 'koth' ? '<th>⛰️</th>' : ''}</tr>${rows.map(p => `<tr class="${p.id === api.myId ? 'me' : ''}"><td><span class="dot" style="background:${pcolor(p)}"></span> ${p.bot ? '🤖 ' : ''}${esc(p.name)}${p.id === s.mvp ? ' ⭐' : ''}</td><td>${p.kills}</td><td>${p.deaths}</td><td>${p.acc} %</td><td>${p.heads}</td><td>${p.dmg}</td>${s.amode === 'ctf' ? `<td>${p.caps}</td>` : s.amode === 'koth' ? `<td>${p.hill}</td>` : ''}</tr>`).join('')}</table>`;
       hud.msg.innerHTML = '';

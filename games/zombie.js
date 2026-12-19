@@ -14,26 +14,26 @@ const WEAPONS = {
   pistolet:      { name: 'Pistolet', icon: '🔫', dmg: 24, rate: 0.22, mag: 12, reload: 1.0, spread: 0.04, pellets: 1, speed: 1500, range: 700, price: 0, ammoPrice: 0, reserve: -1, kind: 'b', sound: 'shot', tier: 0 },
   machette:      { name: 'Machette', icon: '🗡️', dmg: 70, rate: 0.38, mag: 0, reload: 0, spread: 0, pellets: 1, speed: 0, range: 80, price: 150, ammoPrice: 0, reserve: -1, melee: true, sound: 'swing', tier: 0 },
   revolver:      { name: 'Magnum', icon: '🤠', dmg: 85, rate: 0.45, mag: 6, reload: 1.5, spread: 0.02, pellets: 1, speed: 2000, range: 900, pierce: 2, price: 250, ammoPrice: 40, reserve: 48, kind: 'b', sound: 'sniper', tier: 1 },
-  smg:           { name: 'Mitraillette', icon: '🔫', dmg: 17, rate: 0.075, mag: 35, reload: 1.5, spread: 0.10, pellets: 1, speed: 1500, range: 600, price: 220, ammoPrice: 40, reserve: 210, kind: 'b', sound: 'smg', tier: 1 },
-  pompe:         { name: 'Fusil à pompe', icon: '💥', dmg: 19, rate: 0.75, mag: 7, reload: 2.2, spread: 0.30, pellets: 9, speed: 1300, range: 380, price: 350, ammoPrice: 50, reserve: 42, kind: 'b', sound: 'shotgun', tier: 1 },
+  smg:           { name: 'Mitraillette', icon: '🔫', dmg: 17, rate: 0.075, mag: 35, reload: 1.5, spread: 0.10, pellets: 1, speed: 1500, range: 600, price: 220, ammoPrice: 40, reserve: 280, kind: 'b', sound: 'smg', tier: 1 },
+  pompe:         { name: 'Fusil à pompe', icon: '💥', dmg: 22, rate: 0.75, mag: 7, reload: 1.8, spread: 0.30, pellets: 9, speed: 1300, range: 380, price: 350, ammoPrice: 50, reserve: 56, kind: 'b', sound: 'shotgun', tier: 1 },
   arbalete:      { name: 'Arbalète', icon: '🏹', dmg: 120, rate: 0.7, mag: 5, reload: 1.8, spread: 0.01, pellets: 1, speed: 1600, range: 1000, pierce: 4, price: 450, ammoPrice: 50, reserve: 40, kind: 'bolt', sound: 'arrow', tier: 2 },
-  fusil:         { name: "Fusil d'assaut", icon: '🎯', dmg: 31, rate: 0.11, mag: 30, reload: 1.8, spread: 0.05, pellets: 1, speed: 1800, range: 900, price: 600, ammoPrice: 60, reserve: 180, kind: 'b', sound: 'shot', tier: 2 },
-  pompeauto:     { name: 'Pompe automatique', icon: '💣', dmg: 16, rate: 0.28, mag: 12, reload: 2.6, spread: 0.32, pellets: 8, speed: 1300, range: 360, price: 750, ammoPrice: 70, reserve: 60, kind: 'b', sound: 'shotgun', tier: 2 },
+  fusil:         { name: "Fusil d'assaut", icon: '🎯', dmg: 34, rate: 0.11, mag: 30, reload: 1.6, spread: 0.05, pellets: 1, speed: 1800, range: 900, price: 600, ammoPrice: 60, reserve: 240, kind: 'b', sound: 'shot', tier: 2 },
+  pompeauto:     { name: 'Pompe automatique', icon: '💣', dmg: 18, rate: 0.28, mag: 12, reload: 2.2, spread: 0.32, pellets: 8, speed: 1300, range: 360, price: 750, ammoPrice: 70, reserve: 72, kind: 'b', sound: 'shotgun', tier: 2 },
   cryo:          { name: 'Fusil cryogénique', icon: '❄️', dmg: 20, rate: 0.09, mag: 60, reload: 2.0, spread: 0.06, pellets: 1, speed: 1100, range: 650, price: 700, ammoPrice: 60, reserve: 240, kind: 'cryo', sound: 'laser', tier: 2 },
   sniper:        { name: 'Fusil de précision', icon: '🔭', dmg: 260, rate: 1.1, mag: 5, reload: 2.5, spread: 0, pellets: 1, speed: 3200, range: 1500, pierce: 6, price: 800, ammoPrice: 70, reserve: 30, kind: 'sniper', sound: 'sniper', tier: 2 },
   lanceflammes:  { name: 'Lance-flammes', icon: '🔥', dmg: 10, rate: 0.04, mag: 120, reload: 2.6, spread: 0.25, pellets: 1, speed: 520, range: 270, pierce: 99, price: 900, ammoPrice: 80, reserve: 480, kind: 'flame', sound: 'flame', tier: 3 },
-  scie:          { name: 'Lance-scies', icon: '🪚', dmg: 55, rate: 0.5, mag: 8, reload: 2.2, spread: 0.02, pellets: 1, speed: 900, range: 1600, pierce: 99, price: 1000, ammoPrice: 80, reserve: 48, kind: 'saw', sound: 'swing', tier: 3 },
+  scie:          { name: 'Lance-scies', icon: '🪚', dmg: 70, rate: 0.42, mag: 8, reload: 2.2, spread: 0.02, pellets: 1, speed: 900, range: 1600, pierce: 99, price: 1000, ammoPrice: 80, reserve: 48, kind: 'saw', sound: 'swing', tier: 3 },
   lancegrenades: { name: 'Lance-grenades', icon: '🧨', dmg: 170, rate: 0.8, mag: 6, reload: 2.8, spread: 0.03, pellets: 1, speed: 750, range: 650, aoe: 130, price: 1100, ammoPrice: 90, reserve: 30, kind: 'gl', sound: 'shotgun', tier: 3 },
   plasma:        { name: 'Fusil à plasma', icon: '🟣', dmg: 60, rate: 0.16, mag: 30, reload: 2.0, spread: 0.04, pellets: 1, speed: 800, range: 800, pierce: 2, aoe: 55, price: 1300, ammoPrice: 100, reserve: 150, kind: 'plasma', sound: 'laser', tier: 3 },
   tesla:         { name: 'Canon Tesla', icon: '⚡', dmg: 75, rate: 0.35, mag: 20, reload: 2.2, spread: 0, pellets: 1, speed: 0, range: 420, chain: 6, price: 1400, ammoPrice: 100, reserve: 100, tesla: true, sound: 'laser', tier: 4 },
-  laser:         { name: 'Fusil laser', icon: '🔆', dmg: 75, rate: 0.16, mag: 40, reload: 2.0, spread: 0, pellets: 1, speed: 0, range: 900, pierce: 99, beam: true, price: 1500, ammoPrice: 100, reserve: 200, sound: 'laser', tier: 4 },
+  laser:         { name: 'Fusil laser', icon: '🔆', dmg: 55, rate: 0.16, mag: 40, reload: 2.0, spread: 0, pellets: 1, speed: 0, range: 900, pierce: 99, beam: true, price: 1500, ammoPrice: 100, reserve: 200, sound: 'laser', tier: 4 },
   roquette:      { name: 'Lance-roquettes', icon: '🚀', dmg: 420, rate: 1.2, mag: 3, reload: 3.0, spread: 0.01, pellets: 1, speed: 1100, range: 1200, aoe: 190, price: 1800, ammoPrice: 120, reserve: 18, kind: 'rocket', sound: 'boost', tier: 4 },
-  katana:        { name: 'Katana', icon: '⚔️', dmg: 130, rate: 0.3, mag: 0, reload: 0, spread: 0, pellets: 1, speed: 0, range: 100, price: 850, ammoPrice: 0, reserve: -1, melee: true, sound: 'swing', tier: 2 },
-  clouteuse:     { name: 'Cloueuse', icon: '📌', dmg: 42, rate: 0.12, mag: 40, reload: 2.0, spread: 0.05, pellets: 1, speed: 1400, range: 700, pierce: 3, price: 650, ammoPrice: 60, reserve: 200, kind: 'bolt', sound: 'arrow', tier: 2 },
-  doubleuzi:     { name: 'Uzis jumelés', icon: '🔫', dmg: 16, rate: 0.045, mag: 64, reload: 1.9, spread: 0.15, pellets: 1, speed: 1500, range: 550, price: 700, ammoPrice: 60, reserve: 320, kind: 'b', sound: 'smg', tier: 2 },
-  acide:         { name: 'Lance-acide', icon: '🧪', dmg: 45, rate: 0.5, mag: 10, reload: 2.4, spread: 0.04, pellets: 1, speed: 700, range: 650, price: 1200, ammoPrice: 90, reserve: 60, kind: 'acidb', sound: 'shotgun', tier: 3 },
+  katana:        { name: 'Katana', icon: '⚔️', dmg: 110, rate: 0.3, mag: 0, reload: 0, spread: 0, pellets: 1, speed: 0, range: 100, price: 850, ammoPrice: 0, reserve: -1, melee: true, sound: 'swing', tier: 2 },
+  clouteuse:     { name: 'Cloueuse', icon: '📌', dmg: 34, rate: 0.12, mag: 40, reload: 2.0, spread: 0.05, pellets: 1, speed: 1400, range: 700, pierce: 2, price: 650, ammoPrice: 60, reserve: 240, kind: 'bolt', sound: 'arrow', tier: 2 },
+  doubleuzi:     { name: 'Uzis jumelés', icon: '🔫', dmg: 16, rate: 0.045, mag: 64, reload: 1.9, spread: 0.15, pellets: 1, speed: 1500, range: 550, price: 700, ammoPrice: 60, reserve: 400, kind: 'b', sound: 'smg', tier: 2 },
+  acide:         { name: 'Lance-acide', icon: '🧪', dmg: 65, rate: 0.4, mag: 10, reload: 2.0, spread: 0.04, pellets: 1, speed: 700, range: 650, price: 1200, ammoPrice: 90, reserve: 60, kind: 'acidb', sound: 'shotgun', tier: 3 },
   railgun:       { name: 'Canon électromagnétique', icon: '🛰️', dmg: 650, rate: 1.4, mag: 4, reload: 3.0, spread: 0, pellets: 1, speed: 0, range: 1800, pierce: 99, beam: true, rail: true, price: 2400, ammoPrice: 140, reserve: 24, sound: 'sniper', tier: 4 },
-  minigun:       { name: 'Minigun', icon: '⚙️', dmg: 28, rate: 0.045, mag: 150, reload: 3.5, spread: 0.13, pellets: 1, speed: 1700, range: 750, price: 2000, ammoPrice: 120, reserve: 600, slow: 0.65, kind: 'b', sound: 'smg', tier: 4 },
+  minigun:       { name: 'Minigun', icon: '⚙️', dmg: 30, rate: 0.045, mag: 150, reload: 3.5, spread: 0.13, pellets: 1, speed: 1700, range: 750, price: 2000, ammoPrice: 120, reserve: 600, slow: 0.65, kind: 'b', pierce: 2, sound: 'smg', tier: 4 },
 };
 const WEAPON_ORDER = Object.keys(WEAPONS);
 const MAXW = 3; // niveau max d'amélioration
@@ -78,7 +78,7 @@ const ZTYPES = {
   normal:     { name: 'Rôdeur', hp: 60, speed: 78, r: 16, dmg: 12, money: 10 },
   rapide:     { name: 'Coureur', hp: 38, speed: 165, r: 13, dmg: 8, money: 14 },
   rampant:    { name: 'Rampant', hp: 25, speed: 120, r: 11, dmg: 6, money: 8 },
-  chien:      { name: 'Chien zombie', hp: 32, speed: 210, r: 12, dmg: 7, money: 9, pack: 3 },
+  chien:      { name: 'Chien zombie', hp: 32, speed: 185, r: 12, dmg: 7, money: 9, pack: 3 },
   brute:      { name: 'Brute', hp: 520, speed: 58, r: 28, dmg: 30, money: 60 },
   cracheur:   { name: 'Cracheur', hp: 70, speed: 70, r: 15, dmg: 9, money: 25, ranged: 'acid' },
   lanceur:    { name: 'Lanceur d’os', hp: 100, speed: 62, r: 17, dmg: 14, money: 28, ranged: 'bone' },
@@ -93,7 +93,7 @@ const ZTYPES = {
   sauteur:    { name: 'Sauteur', hp: 65, speed: 92, r: 14, dmg: 15, money: 26, leap: true },
   fouisseur:  { name: 'Fouisseur', hp: 85, speed: 135, r: 15, dmg: 14, money: 30, burrow: true },
   invocateur: { name: 'Invocateur', hp: 180, speed: 60, r: 18, dmg: 10, money: 50, summon: true },
-  rats:       { name: 'Nuée de rats', hp: 14, speed: 195, r: 8, dmg: 4, money: 4, pack: 6 },
+  rats:       { name: 'Nuée de rats', hp: 14, speed: 175, r: 8, dmg: 4, money: 4, pack: 6 },
   diviseur:   { name: 'Diviseur', hp: 140, speed: 70, r: 19, dmg: 12, money: 30, split: 'rampant' },
   enrage:     { name: 'Enragé', hp: 170, speed: 80, r: 17, dmg: 16, money: 34, berserk: true },
   sangsue:    { name: 'Sangsue', hp: 120, speed: 95, r: 15, dmg: 12, money: 30, drain: true },
@@ -421,6 +421,7 @@ function startWave(s, ctx) {
     if (!p.owned.includes(k)) { p.owned.push(k); p.wl[k] = 1; }
     p.ammo[k] = { mag: wstat(p, k).mag, res: w.reserve }; p.weapon = k; p.reloadT = 0; ctx.emit({ type: 'roulette', w: w.name, icon: w.icon }, p.id);
   }
+  for (const t of s.turrets) t.ammo = t.maxAmmo; // les tourelles sont rechargées entre les vagues
   for (const p of s.players) {
     p.souffleUsed = false;
     if (!p.alive || p.down) Object.assign(p, { alive: true, down: false, hp: Math.round(p.maxHp * 0.6), x: W / 2 + U.rand(-60, 60), y: H / 2 + U.rand(-60, 60) });
@@ -437,7 +438,7 @@ function spawnZombie(s, type, at, elite) {
     if (!s._map.obs.some(o => U.circleRect({ x, y, r: T.r + 4 }, o)) && s.players.every(p => U.dist(p.x, p.y, x, y) > 500)) break;
   }
   if (elite === undefined) elite = !T.boss && n >= 6 && Math.random() < (hasMod(s, 'elite') ? 0.25 : 0.04);
-  const scale = (1 + n * 0.09) * s.diff.hp * (T.boss ? 0.6 + 0.4 * s.players.length : 1) * (hasMod(s, 'essaim') ? 0.6 : 1) * (elite ? 2.5 : 1);
+  const scale = (1 + n * 0.09) * s.diff.hp * (T.boss ? 0.5 + 0.35 * s.players.length : 1) * (hasMod(s, 'essaim') ? 0.6 : 1) * (elite ? 2.5 : 1);
   const hp = Math.round(T.hp * scale);
   const z = { id: s.nid++, type, x, y, r: T.r * (elite ? 1.15 : 1), hp, maxHp: hp, elite, speed: T.speed * (1 + Math.min(0.5, n * 0.015)) * U.rand(0.9, 1.1) * (hasMod(s, 'rapide') ? 1.35 : 1),
     atk: 0, a: 0, burn: 0, burnBy: null, slowT: 0, frozen: 0, cryo: 0, special: U.rand(1, 3), sp2: U.rand(4, 7), sp3: U.rand(8, 12), stun: 0, buffT: 0, under: !!T.burrow, shield: 0, phase: 1, leapT: 0, bph: 1 };
@@ -451,7 +452,7 @@ function killZombie(s, z, killer, ctx, how) {
   if (z.dead) return;
   z.dead = true;
   const T = ZTYPES[z.type];
-  if (killer) { killer.kills++; const m = money(s, killer, T.money * (1 + s.wave * 0.04) * (z.elite ? 3 : 1)); ctx.emit({ type: 'money', id: killer.id, n: m, x: z.x, y: z.y }, killer.id); if (perk(killer, 'vampire')) killer.hp = Math.min(killer.maxHp, killer.hp + 2 * perk(killer, 'vampire')); }
+  if (killer) { killer.kills++; const prime = T.money * (1 + s.wave * 0.04) * (z.elite ? 3 : 1); for (const q of s.players) if (q !== killer && q.alive && !q.down) money(s, q, prime * 0.15); const m = money(s, killer, prime); ctx.emit({ type: 'money', id: killer.id, n: m, x: z.x, y: z.y }, killer.id); if (perk(killer, 'vampire')) killer.hp = Math.min(killer.maxHp, killer.hp + 2 * perk(killer, 'vampire')); }
   s.waveKills++; s.totalKills++;
   ctx.emit({ type: 'zdie', x: z.x, y: z.y, z: z.type, how, elite: z.elite });
   if (T.explode) explode(s, z.x, z.y, T.explode, 60, null, ctx, true);
@@ -560,8 +561,8 @@ function bossAI(s, z, tgt, best, dt, ctx) {
   if (z.type === 'patient' && z.phase === 1 && z.hp < z.maxHp * 0.5) { z.phase = 2; z.speed *= 1.35; ctx.emit({ type: 'roar', x: z.x, y: z.y, big: true }); ctx.emit({ type: 'phase', name: T.name }); for (let k = 0; k < 4; k++) spawnZombie(s, U.pick(['brute', 'sauteur', 'hurleur']), z, true); }
   switch (type) {
     case 'abomination':
-      if (z.special <= 0) { z.special = U.rand(5, 8); z.charge = 1.2; ctx.emit({ type: 'roar', x: z.x, y: z.y }); }
-      if (z.charge > 0) { z.charge -= dt; speedMul = 3; if (z.charge <= 0) { s.rings.push({ id: s.nid++, x: z.x, y: z.y, r: 10, max: 260, sp: 520, dmg: 25, hit: [] }); for (let k = 0; k < 2; k++) spawnZombie(s, 'rapide', z); } }
+      if (z.special <= 0) { z.special = U.rand(5, 8); z.charge = 1.7; ctx.emit({ type: 'roar', x: z.x, y: z.y }); }
+      if (z.charge > 0) { z.charge -= dt; speedMul = z.charge > 1.2 ? 0 : 2.4; /* 0,5 s d'élan pour esquiver */ if (z.charge <= 0) { s.rings.push({ id: s.nid++, x: z.x, y: z.y, r: 10, max: 260, sp: 520, dmg: 25, hit: [] }); for (let k = 0; k < 2; k++) spawnZombie(s, 'rapide', z); } }
       if (z.type === 'patient' && z.sp2 <= 0) { z.sp2 = 4; fan(7, 0.16, 'acid', 420, 14, { puddle: true }); }
       break;
     case 'reine':
@@ -744,7 +745,7 @@ module.exports = {
     { key: 'bossEvery', label: 'Boss toutes les (Survie)', type: 'select', default: 5, options: [{ v: 3, l: '3 vagues' }, { v: 5, l: '5 vagues' }, { v: 10, l: '10 vagues' }] },
     { key: 'money', label: 'Argent de départ', type: 'select', default: 0, options: [{ v: 0, l: '0 $' }, { v: 300, l: '300 $' }, { v: 800, l: '800 $' }, { v: 2000, l: '2 000 $' }] },
     { key: 'light', label: 'Éclairage', type: 'select', default: 'cycle', options: [{ v: 'cycle', l: 'Jour / nuit' }, { v: 'day', l: 'Toujours jour' }, { v: 'night', l: 'Toujours nuit' }] },
-    { key: 'pause', label: 'Pause entre les vagues', type: 'number', default: 15, min: 5, max: 45, step: 5, unit: ' s' },
+    { key: 'pause', label: 'Pause entre les vagues', type: 'number', default: 20, min: 5, max: 45, step: 5, unit: ' s' },
     { key: 'revive', label: 'Réanimation', type: 'toggle', default: true, help: 'Un joueur à terre peut être relevé par un coéquipier.' },
   ],
   minPlayers: 1, maxPlayers: 8, tickRate: TICK,
@@ -763,7 +764,7 @@ module.exports = {
       zombies: [], bullets: [], eproj: [], nades: [], turrets: [], barricades: [], drops: [], hazards: [], rings: [], mines: [], drones: [], crate: null,
       wave: start * (o.perChapter || 4), phase: 'pause', timer: 8, queue: [], spawnT: 0, nid: 1, totalKills: 0, waveKills: 0, waveTotal: 0, time: 0, bossWave: null, bossId: null, modifier: null,
       diff: wkly ? DIFF.difficile : DIFF[o.difficulty] || DIFF.normal, difficulty: wkly ? 'difficile' : o.difficulty || 'normal', bossEvery: o.bossEvery || 5,
-      light: o.light || 'cycle', pauseLen: o.pause || 15, revive: o.revive !== false, over: false, win: false,
+      light: o.light || 'cycle', pauseLen: o.pause || 20, revive: o.revive !== false, over: false, win: false,
     };
     if (s.mode === 'horde') { s.timer = 20; }
     else s.timer = 25; // temps de choisir sa classe et ses améliorations
@@ -781,6 +782,7 @@ module.exports = {
     const able = p.alive && !p.down;
     switch (a.type) {
       case 'in': p.input = U.readInput(a); return;
+      case 'ping': ctx.emit({ type: 'pong', c: +a.c || 0 }, id); return;
       case 'weapon': { const w = a.w ?? p.owned[(p.owned.indexOf(p.weapon) + (a.dir || 1) + p.owned.length) % p.owned.length]; if (p.owned.includes(w) && w !== p.weapon) { p.weapon = w; p.reloadT = 0; p.shotT = 0.2; } return; }
       case 'reload': if (able) startReload(p, ctx); return;
       case 'buy': {
@@ -840,6 +842,7 @@ module.exports = {
       case 'medkit': if (!able || p.medkits <= 0 || p.hp >= p.maxHp) return; p.medkits--; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.5); ctx.emit({ type: 'healed', id, x: p.x, y: p.y }); return;
       case 'turret': {
         if (!able || p.turrets <= 0) return;
+        if (s.turrets.filter(t => t.owner === id).length >= 3) return { error: '3 tourelles maximum' };
         const pos = { x: p.x + Math.cos(p.a) * 40, y: p.y + Math.sin(p.a) * 40, r: 18 };
         if (s._map.obs.some(o => U.circleRect(pos, o))) return { error: 'Pas de place ici' };
         const eng = 1 + 0.5 * perk(p, 'ingenieur');
@@ -997,7 +1000,9 @@ module.exports = {
       if (!ignoreObs) { // anti-blocage : zombie coincé dans une zone inaccessible
         const G = s._grid, ci = U.clamp(Math.floor(z.y / CELL), 0, G.rows - 1) * G.cols + U.clamp(Math.floor(z.x / CELL), 0, G.cols - 1);
         z.lost = G.dist[ci] < 0 ? (z.lost || 0) + dt : 0;
-        if (z.lost > 4) { z.lost = 0; for (let k = 0; k < 40; k++) { const j = U.randInt(0, G.cols * G.rows - 1); if (G.dist[j] > 12) { z.x = (j % G.cols) * CELL + CELL / 2; z.y = ((j / G.cols) | 0) * CELL + CELL / 2; break; } } }
+        // coincé (zone fermée, ou trop gros pour un passage) : il réapparaît ailleurs
+        z.stT = (z.stT || 0) + dt; if (z.stT > 3) { z.stT = 0; if (best > 420 && U.dist(z.x, z.y, z.sx ?? -999, z.sy ?? -999) < 30) z.lost = 5; z.sx = z.x; z.sy = z.y; }
+        if (z.lost > 4) { z.lost = 0; const ok = []; for (let j = 0; j < G.dist.length; j++) if (G.dist[j] > 12) ok.push(j); if (!ok.length) for (let j = 0; j < G.dist.length; j++) if (G.dist[j] > 4) ok.push(j); if (ok.length) { const j = U.pick(ok); z.x = (j % G.cols) * CELL + CELL / 2; z.y = ((j / G.cols) | 0) * CELL + CELL / 2; } }
       }
       if (!ignoreObs && best > 90 && !U.los(z.x, z.y, tgt.x, tgt.y, s._map.obs)) { const f = flowDir(s, z.x, z.y, tgt.core ? s._coreGrid : null); if (f) { dirx = f.x; diry = f.y; } }
       const L = Math.hypot(dirx, diry) || 1;
@@ -1118,6 +1123,7 @@ module.exports = {
       else for (const z of s.zombies) if (!z.dead && U.dist(hz.x, hz.y, z.x, z.y) < hz.r + z.r) { const acid = hz.kind === 'pacid'; if (!acid) { z.burn = Math.max(z.burn, 1); z.burnBy = hz.owner; } else z.slowT = Math.max(z.slowT, 0.3); damageZombie(s, z, hz.dps * dt, s.players.find(q => q.id === hz.owner), ctx, acid ? 'acid' : 'fire'); }
     }
     s.hazards = s.hazards.filter(hz => hz.t > 0);
+    if (s.hazards.length > 80) s.hazards.splice(0, s.hazards.length - 80); // flaques : 80 max, les plus anciennes partent
     // ---- grenades et molotovs ----
     for (const n of s.nades) {
       n.t -= dt; n.x += n.vx * dt; n.y += n.vy * dt;
@@ -1140,7 +1146,7 @@ module.exports = {
         const want = Math.atan2(tgt.y - t.y, tgt.x - t.x); t.a += U.clamp(U.angDiff(t.a, want), -8 * dt, 8 * dt);
         if (t.cd <= 0 && Math.abs(U.angDiff(t.a, want)) < 0.2) {
           t.cd = 0.12; t.ammo--;
-          s.bullets.push({ id: s.nid++, x: t.x + Math.cos(t.a) * 20, y: t.y + Math.sin(t.a) * 20, vx: Math.cos(t.a) * 1600, vy: Math.sin(t.a) * 1600, life: 0.4, dmg: (20 + s.wave) * t.dmgMul, owner: t.owner, pierce: 1, hit: [], kind: 'b', w: 'turret' });
+          s.bullets.push({ id: s.nid++, x: t.x + Math.cos(t.a) * 20, y: t.y + Math.sin(t.a) * 20, vx: Math.cos(t.a) * 1600, vy: Math.sin(t.a) * 1600, life: 0.4, dmg: (18 + s.wave * 1.5) * t.dmgMul, owner: t.owner, pierce: 1, hit: [], kind: 'b', w: 'turret' });
           ctx.emit({ type: 'tshot', x: t.x, y: t.y, a: t.a });
         }
       }
@@ -1200,7 +1206,7 @@ module.exports = {
       drops: s.drops.map(d => ({ id: d.id, kind: d.kind, x: Math.round(d.x), y: Math.round(d.y), t: d.t })),
       crate: s.crate && { x: s.crate.x, y: s.crate.y, fall: U.r1(s.crate.fall) },
       boss: boss && { name: ZTYPES[boss.type].name, type: boss.type, hp: Math.max(0, boss.hp), max: boss.maxHp, phase: boss.phase, shield: boss.shield > 0, bph: boss.bph || 1 },
-      me: me && { owned: me.owned, wl: me.wl, ammo: Object.fromEntries(Object.entries(me.ammo).map(([k, v]) => [k, { mag: v.mag, res: v.res, max: wstat(me, k).mag }])), reloadT: U.r2(Math.max(0, me.reloadT)),
+      me: me && { spd: Math.round(speedOf(me)), owned: me.owned, wl: me.wl, ammo: Object.fromEntries(Object.entries(me.ammo).map(([k, v]) => [k, { mag: v.mag, res: v.res, max: wstat(me, k).mag }])), reloadT: U.r2(Math.max(0, me.reloadT)),
         reloadMax: WEAPONS[me.weapon].melee ? 1 : wstat(me, me.weapon).reload, perks: me.perks, grenades: me.grenades, molotovs: me.molotovs, mines: me.mines, medkits: me.medkits, turrets: me.turrets, barricades: me.barricades,
         reviveKit: me.reviveKit, drone: s.drones.some(d => d.owner === me.id), earned: me.earned,
         cls: me.cls, abT: U.r1(Math.max(0, me.abT)), abMax: me.cls ? CLASSES[me.cls].cd : 1, car: me.car, prog: me.prog, guest: me.guest, psGain: me.psGained ? me.psGain : null },

@@ -6,9 +6,9 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const hashStr = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
 const GAMES = { cards: 'Couleurs Express', empire: 'Empire Immobilier', impostor: 'Imposteur', loupgarou: 'Loup-Garou', chess: 'Échecs', fallrace: 'Fall Race', royale: 'Mini Battle Royale', tactical: 'Tactical Strike',
-  draw: 'Draw & Guess', quest: 'Fantasy Quest', zombie: 'Zombie Survival', poker: 'Poker Hold’em', blackjack: 'Blackjack', towers: 'Tower Defense', arena: 'Arène Néon', tcg: 'Arcanes', mine: 'Mine d’Or', mmo: 'Royaumes d’Éther' };
+  draw: 'Draw & Guess', quest: 'Fantasy Quest', zombie: 'Zombie Survival', poker: 'Poker Hold’em', blackjack: 'Blackjack', towers: 'Tower Defense', arena: 'Arène Néon', zombie3d: 'Zombie 3D', tcg: 'Arcanes', mine: 'Mine d’Or', mmo: 'Royaumes d’Éther' };
 const CATEGORY = { cards: 'cartes', empire: 'cartes', poker: 'cartes', blackjack: 'cartes', impostor: 'fete', loupgarou: 'fete', draw: 'fete', chess: 'reflexion', towers: 'reflexion', fallrace: 'course',
-  royale: 'action', tactical: 'action', zombie: 'action', arena: 'action', quest: 'monde', tcg: 'cartes', mine: 'reflexion', mmo: 'monde' };
+  royale: 'action', tactical: 'action', zombie: 'action', arena: 'action', zombie3d: 'action', quest: 'monde', tcg: 'cartes', mine: 'reflexion', mmo: 'monde' };
 const RANKED = ['tcg', 'chess', 'cards', 'poker', 'blackjack', 'tactical', 'royale', 'fallrace', 'arena', 'impostor', 'draw', 'empire', 'loupgarou'];
 
 const RANKS = [
@@ -64,6 +64,7 @@ EMOJIS.push(...ITEMS.filter(i => i.slot === 'emoji').map(i => i.value));
 // ---------------- Records ----------------
 const REC = {
   'zombie:wave': ['Zombie Survival', 'Vague atteinte', 'max', v => `Vague ${v}`],
+  'zombie3d:wave': ['Zombie 3D', 'Vague atteinte', 'max', v => `Vague ${v}`],
   'towers:wave': ['Tower Defense', 'Vague atteinte', 'max', v => `Vague ${v}`],
   'royale:kills': ['Mini Battle Royale', 'Éliminations en une partie', 'max', v => `${v} élim.`],
   'arena:kills': ['Arène Néon', 'Éliminations en un match', 'max', v => `${v} élim.`],

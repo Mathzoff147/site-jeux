@@ -92,6 +92,11 @@ const SCENES = {
     <rect y="0" width="320" height="90" fill="#0c0a2a" opacity=".55"/><circle cx="160" cy="88" r="40" fill="#ec4899" opacity=".35"/><circle cx="160" cy="88" r="24" fill="#f472b6" opacity=".6"/>
     <path d="M40 150 L150 100" stroke="#22d3ee" stroke-width="4" stroke-linecap="round"/><path d="M40 150 L150 100" stroke="#fff" stroke-width="1.5"/>
     ${[[230, 120, '#a855f7'], [90, 76, '#22d3ee'], [270, 64, '#facc15']].map(([x, y, c]) => `<g><circle cx="${x}" cy="${y}" r="11" fill="${c}"/><circle cx="${x}" cy="${y}" r="18" fill="${c}" opacity=".25"/></g>`).join('')}`,
+  zombie3d: k => `<defs>${sky('s' + k, '#1a2e05', '#020617')}<radialGradient id="f${k}" cx=".5" cy=".55" r=".5"><stop offset="0" stop-color="#bef26444"/><stop offset="1" stop-color="#0000"/></radialGradient></defs><rect width="320" height="180" fill="url(#s${k})"/>
+    <polygon points="0,0 110,60 110,130 0,180" fill="#0b1220"/><polygon points="320,0 210,60 210,130 320,180" fill="#0b1220"/><polygon points="0,180 110,130 210,130 320,180" fill="#14200a"/><rect width="320" height="180" fill="url(#f${k})"/>
+    ${[[160, 1.25], [118, 0.75], [204, 0.85]].map(([x, sc]) => `<g transform="translate(${x} ${132 - 4 * sc}) scale(${sc})" fill="#3f6212"><rect x="-13" y="-62" width="26" height="36" rx="4"/><circle cy="-72" r="11" fill="#65a30d"/><circle cx="-4" cy="-73" r="2.2" fill="#f00"/><circle cx="4" cy="-73" r="2.2" fill="#f00"/><rect x="-11" y="-27" width="9" height="27"/><rect x="2" y="-27" width="9" height="27"/><rect x="-34" y="-58" width="22" height="7" rx="3" fill="#65a30d"/><rect x="12" y="-58" width="22" height="7" rx="3" fill="#65a30d"/></g>`).join('')}
+    <g stroke="#f8fafc" stroke-width="2" opacity=".9"><line x1="160" y1="52" x2="160" y2="62"/><line x1="160" y1="74" x2="160" y2="84"/><line x1="144" y1="68" x2="154" y2="68"/><line x1="166" y1="68" x2="176" y2="68"/></g>
+    <path d="M230 180 L250 128 L300 120 L320 140 L320 180Z" fill="#1f2937"/><rect x="246" y="122" width="40" height="8" fill="#374151"/><rect x="250" y="124" width="30" height="2" fill="#a3e635"/>`,
 };
 
 export function gameArt(id, color = '#6366f1') {
