@@ -11,32 +11,32 @@ const W = 2600, H = 1800, CELL = 40, TICK = 30;
 // ---------------- Armes ----------------
 // dmg, rate (s), mag, reload (s), spread, pellets, speed, range, pierce, aoe, reserve (-1 = infini)
 const WEAPONS = {
-  pistolet:      { name: 'Pistolet', icon: '🔫', dmg: 24, rate: 0.22, mag: 12, reload: 1.0, spread: 0.04, pellets: 1, speed: 1500, range: 700, price: 0, ammoPrice: 0, reserve: -1, kind: 'b', sound: 'shot', tier: 0 },
-  machette:      { name: 'Machette', icon: '🗡️', dmg: 70, rate: 0.38, mag: 0, reload: 0, spread: 0, pellets: 1, speed: 0, range: 80, price: 150, ammoPrice: 0, reserve: -1, melee: true, sound: 'swing', tier: 0 },
+  pistolet:      { name: 'Pistolet', icon: '🔫', dmg: 28, rate: 0.2, mag: 12, reload: 1.0, spread: 0.04, pellets: 1, speed: 1500, range: 700, price: 0, ammoPrice: 0, reserve: -1, kind: 'b', sound: 'shot', tier: 0 },
+  machette:      { name: 'Machette', icon: '🗡️', dmg: 80, rate: 0.36, mag: 0, reload: 0, spread: 0, pellets: 1, speed: 0, range: 80, price: 150, ammoPrice: 0, reserve: -1, melee: true, sound: 'swing', tier: 0 },
   revolver:      { name: 'Magnum', icon: '🤠', dmg: 85, rate: 0.45, mag: 6, reload: 1.5, spread: 0.02, pellets: 1, speed: 2000, range: 900, pierce: 2, price: 250, ammoPrice: 40, reserve: 48, kind: 'b', sound: 'sniper', tier: 1 },
-  smg:           { name: 'Mitraillette', icon: '🔫', dmg: 17, rate: 0.075, mag: 35, reload: 1.5, spread: 0.10, pellets: 1, speed: 1500, range: 600, price: 220, ammoPrice: 40, reserve: 280, kind: 'b', sound: 'smg', tier: 1 },
-  pompe:         { name: 'Fusil à pompe', icon: '💥', dmg: 22, rate: 0.75, mag: 7, reload: 1.8, spread: 0.30, pellets: 9, speed: 1300, range: 380, price: 350, ammoPrice: 50, reserve: 56, kind: 'b', sound: 'shotgun', tier: 1 },
+  smg:           { name: 'Mitraillette', icon: '🔫', dmg: 19, rate: 0.075, mag: 35, reload: 1.5, spread: 0.10, pellets: 1, speed: 1500, range: 600, price: 220, ammoPrice: 40, reserve: 280, kind: 'b', sound: 'smg', tier: 1 },
+  pompe:         { name: 'Fusil à pompe', icon: '💥', dmg: 25, rate: 0.7, mag: 7, reload: 1.7, spread: 0.28, pellets: 9, speed: 1300, range: 420, price: 350, ammoPrice: 50, reserve: 56, kind: 'b', sound: 'shotgun', tier: 1 },
   arbalete:      { name: 'Arbalète', icon: '🏹', dmg: 120, rate: 0.7, mag: 5, reload: 1.8, spread: 0.01, pellets: 1, speed: 1600, range: 1000, pierce: 4, price: 450, ammoPrice: 50, reserve: 40, kind: 'bolt', sound: 'arrow', tier: 2 },
-  fusil:         { name: "Fusil d'assaut", icon: '🎯', dmg: 34, rate: 0.11, mag: 30, reload: 1.6, spread: 0.05, pellets: 1, speed: 1800, range: 900, price: 600, ammoPrice: 60, reserve: 240, kind: 'b', sound: 'shot', tier: 2 },
-  pompeauto:     { name: 'Pompe automatique', icon: '💣', dmg: 18, rate: 0.28, mag: 12, reload: 2.2, spread: 0.32, pellets: 8, speed: 1300, range: 360, price: 750, ammoPrice: 70, reserve: 72, kind: 'b', sound: 'shotgun', tier: 2 },
-  cryo:          { name: 'Fusil cryogénique', icon: '❄️', dmg: 20, rate: 0.09, mag: 60, reload: 2.0, spread: 0.06, pellets: 1, speed: 1100, range: 650, price: 700, ammoPrice: 60, reserve: 240, kind: 'cryo', sound: 'laser', tier: 2 },
+  fusil:         { name: "Fusil d'assaut", icon: '🎯', dmg: 37, rate: 0.105, mag: 30, reload: 1.6, spread: 0.05, pellets: 1, speed: 1800, range: 900, price: 600, ammoPrice: 60, reserve: 240, kind: 'b', sound: 'shot', tier: 2 },
+  pompeauto:     { name: 'Pompe automatique', icon: '💣', dmg: 20, rate: 0.26, mag: 12, reload: 2.2, spread: 0.32, pellets: 8, speed: 1300, range: 360, price: 750, ammoPrice: 70, reserve: 72, kind: 'b', sound: 'shotgun', tier: 2 },
+  cryo:          { name: 'Fusil cryogénique', icon: '❄️', dmg: 24, rate: 0.09, mag: 60, reload: 2.0, spread: 0.06, pellets: 1, speed: 1100, range: 650, price: 700, ammoPrice: 60, reserve: 240, kind: 'cryo', sound: 'laser', tier: 2 },
   sniper:        { name: 'Fusil de précision', icon: '🔭', dmg: 260, rate: 1.1, mag: 5, reload: 2.5, spread: 0, pellets: 1, speed: 3200, range: 1500, pierce: 6, price: 800, ammoPrice: 70, reserve: 30, kind: 'sniper', sound: 'sniper', tier: 2 },
-  lanceflammes:  { name: 'Lance-flammes', icon: '🔥', dmg: 10, rate: 0.04, mag: 120, reload: 2.6, spread: 0.25, pellets: 1, speed: 520, range: 270, pierce: 99, price: 900, ammoPrice: 80, reserve: 480, kind: 'flame', sound: 'flame', tier: 3 },
+  lanceflammes:  { name: 'Lance-flammes', icon: '🔥', dmg: 12, rate: 0.04, mag: 120, reload: 2.6, spread: 0.25, pellets: 1, speed: 520, range: 270, pierce: 99, price: 900, ammoPrice: 80, reserve: 480, kind: 'flame', sound: 'flame', tier: 3 },
   scie:          { name: 'Lance-scies', icon: '🪚', dmg: 70, rate: 0.42, mag: 8, reload: 2.2, spread: 0.02, pellets: 1, speed: 900, range: 1600, pierce: 99, price: 1000, ammoPrice: 80, reserve: 48, kind: 'saw', sound: 'swing', tier: 3 },
   lancegrenades: { name: 'Lance-grenades', icon: '🧨', dmg: 170, rate: 0.8, mag: 6, reload: 2.8, spread: 0.03, pellets: 1, speed: 750, range: 650, aoe: 130, price: 1100, ammoPrice: 90, reserve: 30, kind: 'gl', sound: 'shotgun', tier: 3 },
-  plasma:        { name: 'Fusil à plasma', icon: '🟣', dmg: 60, rate: 0.16, mag: 30, reload: 2.0, spread: 0.04, pellets: 1, speed: 800, range: 800, pierce: 2, aoe: 55, price: 1300, ammoPrice: 100, reserve: 150, kind: 'plasma', sound: 'laser', tier: 3 },
-  tesla:         { name: 'Canon Tesla', icon: '⚡', dmg: 75, rate: 0.35, mag: 20, reload: 2.2, spread: 0, pellets: 1, speed: 0, range: 420, chain: 6, price: 1400, ammoPrice: 100, reserve: 100, tesla: true, sound: 'laser', tier: 4 },
-  laser:         { name: 'Fusil laser', icon: '🔆', dmg: 55, rate: 0.16, mag: 40, reload: 2.0, spread: 0, pellets: 1, speed: 0, range: 900, pierce: 99, beam: true, price: 1500, ammoPrice: 100, reserve: 200, sound: 'laser', tier: 4 },
+  plasma:        { name: 'Fusil à plasma', icon: '🟣', dmg: 66, rate: 0.15, mag: 30, reload: 2.0, spread: 0.04, pellets: 1, speed: 800, range: 800, pierce: 2, aoe: 55, price: 1300, ammoPrice: 100, reserve: 150, kind: 'plasma', sound: 'laser', tier: 3 },
+  tesla:         { name: 'Canon Tesla', icon: '⚡', dmg: 82, rate: 0.33, mag: 20, reload: 2.2, spread: 0, pellets: 1, speed: 0, range: 420, chain: 6, price: 1400, ammoPrice: 100, reserve: 100, tesla: true, sound: 'laser', tier: 4 },
+  laser:         { name: 'Fusil laser', icon: '🔆', dmg: 60, rate: 0.15, mag: 40, reload: 2.0, spread: 0, pellets: 1, speed: 0, range: 900, pierce: 99, beam: true, price: 1500, ammoPrice: 100, reserve: 200, sound: 'laser', tier: 4 },
   roquette:      { name: 'Lance-roquettes', icon: '🚀', dmg: 420, rate: 1.2, mag: 3, reload: 3.0, spread: 0.01, pellets: 1, speed: 1100, range: 1200, aoe: 190, price: 1800, ammoPrice: 120, reserve: 18, kind: 'rocket', sound: 'boost', tier: 4 },
   katana:        { name: 'Katana', icon: '⚔️', dmg: 110, rate: 0.3, mag: 0, reload: 0, spread: 0, pellets: 1, speed: 0, range: 100, price: 850, ammoPrice: 0, reserve: -1, melee: true, sound: 'swing', tier: 2 },
-  clouteuse:     { name: 'Cloueuse', icon: '📌', dmg: 34, rate: 0.12, mag: 40, reload: 2.0, spread: 0.05, pellets: 1, speed: 1400, range: 700, pierce: 2, price: 650, ammoPrice: 60, reserve: 240, kind: 'bolt', sound: 'arrow', tier: 2 },
-  doubleuzi:     { name: 'Uzis jumelés', icon: '🔫', dmg: 16, rate: 0.045, mag: 64, reload: 1.9, spread: 0.15, pellets: 1, speed: 1500, range: 550, price: 700, ammoPrice: 60, reserve: 400, kind: 'b', sound: 'smg', tier: 2 },
-  acide:         { name: 'Lance-acide', icon: '🧪', dmg: 65, rate: 0.4, mag: 10, reload: 2.0, spread: 0.04, pellets: 1, speed: 700, range: 650, price: 1200, ammoPrice: 90, reserve: 60, kind: 'acidb', sound: 'shotgun', tier: 3 },
+  clouteuse:     { name: 'Cloueuse', icon: '📌', dmg: 38, rate: 0.12, mag: 40, reload: 2.0, spread: 0.05, pellets: 1, speed: 1400, range: 700, pierce: 2, price: 650, ammoPrice: 60, reserve: 240, kind: 'bolt', sound: 'arrow', tier: 2 },
+  doubleuzi:     { name: 'Uzis jumelés', icon: '🔫', dmg: 18, rate: 0.045, mag: 64, reload: 1.9, spread: 0.15, pellets: 1, speed: 1500, range: 550, price: 700, ammoPrice: 60, reserve: 400, kind: 'b', sound: 'smg', tier: 2 },
+  acide:         { name: 'Lance-acide', icon: '🧪', dmg: 75, rate: 0.38, mag: 10, reload: 2.0, spread: 0.04, pellets: 1, speed: 700, range: 650, price: 1200, ammoPrice: 90, reserve: 60, kind: 'acidb', sound: 'shotgun', tier: 3 },
   railgun:       { name: 'Canon électromagnétique', icon: '🛰️', dmg: 650, rate: 1.4, mag: 4, reload: 3.0, spread: 0, pellets: 1, speed: 0, range: 1800, pierce: 99, beam: true, rail: true, price: 2400, ammoPrice: 140, reserve: 24, sound: 'sniper', tier: 4 },
   minigun:       { name: 'Minigun', icon: '⚙️', dmg: 30, rate: 0.045, mag: 150, reload: 3.5, spread: 0.13, pellets: 1, speed: 1700, range: 750, price: 2000, ammoPrice: 120, reserve: 600, slow: 0.65, kind: 'b', pierce: 2, sound: 'smg', tier: 4 },
 };
 const WEAPON_ORDER = Object.keys(WEAPONS);
-const MAXW = 3; // niveau max d'amélioration
+const MAXW = 5; // niveau max d'amélioration (niv. 5 : +1 perforation, -30 % de dispersion)
 const upPrice = (k, lvl) => Math.round(Math.max(150, WEAPONS[k].price) * 0.6 * lvl);
 
 // ---------------- Boutique ----------------
@@ -49,7 +49,7 @@ const SHOP = {
   molotov:   { name: '2 cocktails Molotov', icon: '🍾', price: 140, desc: 'Touche V : zone de feu qui brûle les zombies', cat: 'equipement' },
   mines:     { name: '3 mines', icon: '💥', price: 160, desc: 'Touche X : explose quand un zombie passe dessus', cat: 'equipement' },
   barricade: { name: '2 barricades', icon: '🧱', price: 120, desc: 'Touche F : un mur devant vous', cat: 'equipement' },
-  tourelle:  { name: 'Tourelle', icon: '🗼', price: 450, desc: 'Touche T : tire seule sur les zombies', cat: 'equipement' },
+  tourelle:  { name: 'Tourelle', icon: '🗼', price: 500, desc: 'Touche T : tire seule sur les zombies', cat: 'equipement' },
   drone:     { name: 'Drone de combat', icon: '🛸', price: 700, desc: 'Vous suit et tire sur les zombies (jusqu’à sa destruction)', cat: 'equipement' },
   kitrea:    { name: 'Kit de réanimation', icon: '💉', price: 400, desc: 'À terre, vous vous relevez seul (1 utilisation)', cat: 'equipement' },
   // atouts permanents (niveaux)
@@ -268,7 +268,19 @@ function mapMilitary() {
   for (let k = 0; k < 14; k++) decor.push({ kind: 'lamp', x: U.rand(100, W - 100), y: U.rand(100, H - 100) });
   return { obs, decor, theme: 'military' };
 }
-function makeMap(key) {
+// petits objets de décor (non bloquants), selon le thème
+const PROPS = { city: ['bench', 'hydrant', 'bin', 'cone', 'bin'], fire: ['bin', 'cone', 'tire', 'hydrant'], forest: ['bush', 'bush', 'stump', 'stump'], snow: ['bush', 'stump', 'snowman'], lab: ['chair', 'bin', 'cone'], zero: ['bin', 'tire', 'cone'], hospital: ['chair', 'chair', 'bin'], port: ['tire', 'pallet', 'pallet', 'cone'], military: ['tire', 'pallet', 'cone'] };
+function addProps(m) {
+  const kinds = PROPS[m.theme] || PROPS.city;
+  for (let k = 0, n = 0; k < 200 && n < 55; k++) {
+    const x = U.rand(40, W - 40), y = U.rand(40, H - 40);
+    if (m.obs.some(o => U.circleRect({ x, y, r: 26 }, o)) || U.dist(x, y, W / 2, H / 2) < 120) continue;
+    m.decor.push({ kind: 'prop', p: U.pick(kinds), x: Math.round(x), y: Math.round(y), a: U.r2(U.rand(0, 6.28)) }); n++;
+  }
+  return m;
+}
+function makeMap(key) { return addProps(makeMap0(key)); }
+function makeMap0(key) {
   if (key === 'forest') return mapForest();
   if (key === 'lab') return mapLab('lab');
   if (key === 'zero') return mapLab('zero');
@@ -322,20 +334,32 @@ function newPlayer(p, i, money) {
     hp: 100, maxHp: 100, armor: 0, alive: true, down: false, downT: 0, revive: 0, money, earned: 0, kills: 0, deaths: 0, dmgDone: 0, revives: 0,
     owned: ['pistolet'], weapon: 'pistolet', ammo: { pistolet: { mag: 12, res: -1 } }, wl: { pistolet: 1 }, reloadT: 0, reloadW: null, shotT: 0, perks: {},
     grenades: 2, turrets: 0, barricades: 1, mines: 0, molotovs: 0, medkits: 1, reviveKit: 0, drone: false,
-    input: { u: 0, d: 0, l: 0, r: 0, a: 0, f: 0 }, hurtT: 0, rage: 0, chill: 0, inv: 0, rapid: 0, souffleUsed: false, cls: null, abT: 0, sprint: 0, car: null, prog: null, psGain: 0,
+    input: { u: 0, d: 0, l: 0, r: 0, a: 0, f: 0 }, hurtT: 0, rage: 0, chill: 0, inv: 0, rapid: 0, souffleUsed: false, cls: null, abT: 0, sprint: 0, car: null, prog: null, psGain: 0, stam: 1, air: 0, jcd: 0, crouch: false, run: false, moving: false,
   };
 }
 const perk = (p, k) => p.perks[k] || 0;
 function wstat(p, k) {
   const w = WEAPONS[k], l = p.wl[k] || 1;
   return {
-    ...w, dmg: w.dmg * (1 + 0.3 * (l - 1)) * (1 + 0.2 * perk(p, 'degats')) * (p.rage > 0 ? 2 : 1),
-    mag: Math.round(w.mag * (1 + 0.35 * (l - 1)) * (1 + 0.25 * perk(p, 'chargeur'))),
-    reload: w.reload * (1 - 0.15 * (l - 1)) * Math.pow(0.8, perk(p, 'recharge')),
+    ...w, dmg: w.dmg * (1 + 0.25 * (l - 1)) * (1 + 0.2 * perk(p, 'degats')) * (p.rage > 0 ? 2 : 1),
+    mag: Math.round(w.mag * (1 + 0.2 * (l - 1)) * (1 + 0.25 * perk(p, 'chargeur'))),
+    reload: w.reload * (1 - 0.1 * (l - 1)) * Math.pow(0.8, perk(p, 'recharge')),
+    pierce: (w.pierce || 1) + (l >= MAXW ? 1 : 0), spread: w.spread * (l >= MAXW ? 0.7 : 1),
     rate: w.rate / (1 + 0.1 * perk(p, 'cadence')) / (p.rapid > 0 ? 2 : 1),
   };
 }
 const speedOf = p => 210 * (p.cls === 'eclaireur' ? 1.12 : 1) * (p.sprint > 0 ? 1.8 : 1) * (1 + 0.08 * perk(p, 'vitesse')) * (WEAPONS[p.weapon].slow || 1) * (p.reloadT > 0 ? 0.9 : 1) * (p.chill > 0 ? 0.6 : 1);
+// sprint (Maj, endurance), accroupi (précis, lent), saut (Espace : franchit les obstacles bas, esquive ondes et flaques)
+const JUMP = 0.55, LOW = new Set(['car', 'crate', 'barrel', 'log', 'sandbag', 'rock', 'bed', 'labtable']);
+const moveMul = p => p.run ? 1.4 : p.crouch ? 0.55 : 1;
+function moveState(p, inp, mv, dt) {
+  p.moving = !!(mv.x || mv.y); p.jcd -= dt; p.air = Math.max(0, p.air - dt);
+  if (inp.j && p.jcd <= 0 && !p.air) { p.air = JUMP; p.jcd = JUMP + 0.3; }
+  p.crouch = !!inp.cr && !p.air;
+  if (p.stam <= 0.02) p.tired = true; else if (p.stam >= 0.3) p.tired = false;
+  p.run = !!inp.sp && p.moving && !p.crouch && !inp.f && !p.tired;
+  p.stam = U.clamp(p.stam + (p.run ? -0.2 : 0.15) * dt, 0, 1);
+}
 const money = (s, p, n) => { const m = Math.round(n * (1 + 0.15 * perk(p, 'fortune')) * (s.modifier || s.forced ? 1.3 : 1)); p.money += m; p.earned += m; return m; };
 
 function applyClass(s, p, cls) {
@@ -358,10 +382,11 @@ function useAbility(s, p, ctx, tx, ty) {
   const X = U.clamp(+tx || p.x, 0, W), Y = U.clamp(+ty || p.y, 0, H);
   if (p.cls === 'soldat') { s.strikes.push(...Array.from({ length: 5 }, (_, k) => ({ x: X + U.rand(-90, 90), y: Y + U.rand(-90, 90), t: 1 + k * 0.25, owner: p.id }))); ctx.emit({ type: 'strike', x: X, y: Y }); }
   if (p.cls === 'medecin') { for (const q of s.players) if (q.alive && U.dist(q.x, q.y, p.x, p.y) < 220) { if (q.down) { q.down = false; q.hp = Math.round(q.maxHp * 0.5); q.inv = 2; ctx.emit({ type: 'revived', id: q.id, by: p.id }); } else q.hp = Math.min(q.maxHp, q.hp + q.maxHp * 0.5); } ctx.emit({ type: 'healzone', x: p.x, y: p.y }); }
-  if (p.cls === 'ingenieur') { const eng = 1.5; s.turrets.push({ id: s.nid++, x: p.x + Math.cos(p.a) * 40, y: p.y + Math.sin(p.a) * 40, a: p.a, hp: 400 * eng, ammo: 600, maxAmmo: 600, dmgMul: eng, cd: 0, owner: p.id, color: p.color }); ctx.emit({ type: 'place' }); }
+  if (p.cls === 'ingenieur') { addTurret(s, p, p.x + Math.cos(p.a) * 40, p.y + Math.sin(p.a) * 40, 1.5); ctx.emit({ type: 'place' }); }
   if (p.cls === 'eclaireur') { p.sprint = 3; p.inv = Math.max(p.inv, 3); ctx.emit({ type: 'sprint', id: p.id, x: p.x, y: p.y }); }
   if (p.cls === 'pyromane') { for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283; s.hazards.push({ id: s.nid++, x: p.x + Math.cos(a) * 110, y: p.y + Math.sin(a) * 110, r: 55, kind: 'napalm', t: 6, dps: 55, team: 'p', owner: p.id }); } ctx.emit({ type: 'boom', x: Math.round(p.x), y: Math.round(p.y), r: 120 }); }
 }
+function addTurret(s, p, x, y, eng) { const am = Math.round(260 * eng); s.turrets.push({ id: s.nid++, x, y, a: p.a, hp: 300 * eng, ammo: am, maxAmmo: am, dmgMul: 1 + (eng - 1) * 0.6, cd: 0, owner: p.id, color: p.color }); }
 function hurtPlayer(s, p, dmg, ctx, from, attacker) {
   if (!p.alive || p.down || dmg <= 0 || p.inv > 0) return;
   if (p.car) { const c = s.cars.find(c => c.id === p.car); if (c) { c.hp -= dmg; return; } }
@@ -421,7 +446,8 @@ function startWave(s, ctx) {
     if (!p.owned.includes(k)) { p.owned.push(k); p.wl[k] = 1; }
     p.ammo[k] = { mag: wstat(p, k).mag, res: w.reserve }; p.weapon = k; p.reloadT = 0; ctx.emit({ type: 'roulette', w: w.name, icon: w.icon }, p.id);
   }
-  for (const t of s.turrets) t.ammo = t.maxAmmo; // les tourelles sont rechargées entre les vagues
+  for (const t of s.turrets) t.ammo = Math.min(t.maxAmmo, t.ammo + t.maxAmmo * 0.5); // moitié du chargeur rendue entre les vagues
+  placeBarrels(s);
   for (const p of s.players) {
     p.souffleUsed = false;
     if (!p.alive || p.down) Object.assign(p, { alive: true, down: false, hp: Math.round(p.maxHp * 0.6), x: W / 2 + U.rand(-60, 60), y: H / 2 + U.rand(-60, 60) });
@@ -471,6 +497,7 @@ function explode(s, x, y, radius, dmg, owner, ctx, hurtsPlayers) {
   ctx.emit({ type: 'boom', x: Math.round(x), y: Math.round(y), r: Math.round(radius) });
   for (const z of s.zombies) { const d = U.dist(x, y, z.x, z.y); if (d < radius + z.r) damageZombie(s, z, dmg * (1 - d / (radius + z.r) * 0.5), owner, ctx, 'boom', true); }
   if (hurtsPlayers) for (const p of s.players) { const d = U.dist(x, y, p.x, p.y); if (d < radius) hurtPlayer(s, p, dmg * 0.6 * (1 - d / radius), ctx, { x, y }); }
+  for (const o of s.xb || []) if (o.hp > 0 && U.dist(x, y, o.x, o.y) < radius) { o.hp = 0; o.by ||= owner; }
   if (hurtsPlayers) for (const b of s.barricades) if (U.dist(x, y, b.x, b.y) < radius) b.hp -= dmg;
   if (hurtsPlayers && s.core && U.dist(x, y, s.core.x, s.core.y) < radius + 40) s.core.hp -= dmg * 0.6;
 }
@@ -502,7 +529,7 @@ function fire(s, p, ctx) {
   const ox = p.x + Math.cos(p.a) * 22, oy = p.y + Math.sin(p.a) * 22;
   if (w.beam) {
     const dx = Math.cos(p.a), dy = Math.sin(p.a);
-    let len = w.range;
+    let len = p.input.ad && !w.rail ? Math.min(w.range, p.input.ad) : w.range;
     if (!w.rail) for (const o of s._map.obs) len = Math.min(len, U.rayRect(ox, oy, dx, dy, o));
     for (const z of s.zombies) { const t = U.rayCircle(ox, oy, dx, dy, z.x, z.y, z.r); if (t < len) { damageZombie(s, z, w.dmg, p, ctx, 'laser'); z.slowT = 0.3; } }
     ctx.emit({ type: 'beam', id: p.id, x: ox, y: oy, x2: ox + dx * len, y2: oy + dy * len, rail: !!w.rail });
@@ -514,13 +541,16 @@ function fire(s, p, ctx) {
     ctx.emit({ type: 'zapA', pts: [[ox, oy], ...chain.map(z => [Math.round(z.x), Math.round(z.y)])], miss: !first, a: p.a, x: ox, y: oy });
   } else {
     for (let k = 0; k < w.pellets; k++) {
-      const a = p.a + (Math.random() - 0.5) * w.spread * 2;
-      s.bullets.push({ id: s.nid++, x: ox, y: oy, vx: Math.cos(a) * w.speed, vy: Math.sin(a) * w.speed, life: w.range / w.speed, dmg: w.dmg, owner: p.id, pierce: w.pierce || 1, hit: [], kind: w.kind, w: p.weapon, aoe: w.aoe || 0, bounces: w.kind === 'saw' ? 4 : 0 });
+      const a = p.a + (Math.random() - 0.5) * w.spread * 2 * postureSpread(p), range = AIMED.has(w.kind) && p.input.ad ? Math.min(w.range, p.input.ad) : w.range;
+      s.bullets.push({ id: s.nid++, x: ox, y: oy, vx: Math.cos(a) * w.speed, vy: Math.sin(a) * w.speed, life: range / w.speed, dmg: w.dmg, owner: p.id, pierce: w.pierce, hit: [], kind: w.kind, w: p.weapon, aoe: w.aoe || 0, bounces: w.kind === 'saw' ? 4 : 0 });
     }
   }
   ctx.emit({ type: 'shot', id: p.id, w: p.weapon, x: ox, y: oy, a: p.a });
   if (am.mag <= 0 && am.res !== 0) startReload(p, ctx);
 }
+// posture : accroupi = précis, en l'air ou en mouvement = moins précis
+const postureSpread = p => (p.crouch ? 0.5 : 1) * (p.air > 0 ? 1.6 : 1) * (p.moving && !p.crouch ? 1.2 : 1);
+const AIMED = new Set(['b', 'sniper', 'bolt', 'cryo']);
 function startReload(p, ctx) {
   const w = wstat(p, p.weapon), am = p.ammo[p.weapon];
   if (w.melee) return;
@@ -620,8 +650,12 @@ function bossAI(s, z, tgt, best, dt, ctx) {
 
 // voitures et coffres à fouiller
 function freeSpot(s, r) { let x, y; for (let k = 0; k < 60; k++) { x = U.rand(120, W - 120); y = U.rand(120, H - 120); if (!s._map.obs.some(o => U.circleRect({ x, y, r }, o)) && U.dist(x, y, W / 2, H / 2) > 200) break; } return { x, y }; }
+function placeBarrels(s, n = 12) { // barils explosifs : tirez dessus (attention, ils blessent aussi les joueurs)
+  s.xb ||= [];
+  for (let k = s.xb.length; k < n; k++) { const p = freeSpot(s, 30); if (!s.xb.some(o => U.dist(o.x, o.y, p.x, p.y) < 60)) s.xb.push({ id: s.nid++, x: p.x, y: p.y, r: 16, hp: 60 }); }
+}
 function placeExtras(s) {
-  s.cars = []; s.chests = [];
+  s.cars = []; s.chests = []; s.xb = []; placeBarrels(s);
   for (let k = 0; k < 2; k++) { const p = freeSpot(s, 50); s.cars.push({ id: s.nid++, x: p.x, y: p.y, a: Math.random() * 6.28, v: 0, hp: 700, max: 700, driver: null, color: U.pick(['#dc2626', '#2563eb', '#16a34a', '#eab308']) }); }
   for (const p of (s._map.inside || []).slice(0, 5)) s.chests.push({ id: s.nid++, x: p.x, y: p.y, open: false, inside: true });
   for (let k = 0; k < 7; k++) { const p = freeSpot(s, 30); s.chests.push({ id: s.nid++, x: p.x, y: p.y, open: false }); }
@@ -728,6 +762,7 @@ module.exports = {
   category: 'Action', icon: '🧟', color: '#65a30d', order: 12, joinInProgress: true,
   tags: ['🤝 Coopération', '🔫 23 armes', '👹 9 boss'],
   rules: `<ul><li><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> bouger · souris viser · clic tirer · <kbd>R</kbd> recharger · molette / <kbd>1</kbd>–<kbd>9</kbd> armes</li>
+    <li><kbd>Maj</kbd> sprint (endurance) · <kbd>Espace</kbd> saut : franchit voitures, caisses, sacs de sable et esquive les ondes de choc et les flaques · <kbd>A</kbd> accroupi : tir bien plus précis · 🔥 barils rouges : tirez dessus pour les faire exploser (attention, ça blesse aussi) · armes améliorables jusqu’au niveau 5</li>
     <li><kbd>B</kbd> boutique · <kbd>G</kbd> grenade · <kbd>V</kbd> molotov · <kbd>X</kbd> mine · <kbd>T</kbd> tourelle · <kbd>F</kbd> barricade · <kbd>H</kbd> trousse de soin</li>
     <li><b>Campagne</b> : 9 chapitres sur 9 cartes (ville, forêt, labo, hôpital, base, village gelé, port, ville en flammes, zone zéro), chacun terminé par un boss. <b>Survie</b> : vagues infinies. <b>Ruée des boss</b> et <b>Roulette des armes</b> en plus.</li>
     <li>Améliorez vos armes (3 niveaux), achetez des atouts, ramassez les bonus et les largages. Relevez vos coéquipiers à terre !</li>
@@ -761,7 +796,7 @@ module.exports = {
       core: mode === 'defense' ? { x: W / 2, y: H / 2, r: 46, hp: 3000 + 800 * players.length, max: 3000 + 800 * players.length, core: true } : null, traps: [], lights: [], perChapter: o.perChapter || 4,
       players: players.map((p, i) => { const np = newPlayer(p, i, o.money || 0); np.prog = ctx.load?.(p.id) || { ps: 0, up: {}, best: 0, games: 0 }; np.guest = !!ctx.isGuest?.(p.id); applyLabo(np); return np; }),
       strikes: [], objective: null, cars: [], chests: [], survivor: null, objectives: o.objectives !== false,
-      zombies: [], bullets: [], eproj: [], nades: [], turrets: [], barricades: [], drops: [], hazards: [], rings: [], mines: [], drones: [], crate: null,
+      zombies: [], bullets: [], eproj: [], nades: [], turrets: [], barricades: [], drops: [], hazards: [], rings: [], mines: [], drones: [], xb: [], crate: null,
       wave: start * (o.perChapter || 4), phase: 'pause', timer: 8, queue: [], spawnT: 0, nid: 1, totalKills: 0, waveKills: 0, waveTotal: 0, time: 0, bossWave: null, bossId: null, modifier: null,
       diff: wkly ? DIFF.difficile : DIFF[o.difficulty] || DIFF.normal, difficulty: wkly ? 'difficile' : o.difficulty || 'normal', bossEvery: o.bossEvery || 5,
       light: o.light || 'cycle', pauseLen: o.pause || 20, revive: o.revive !== false, over: false, win: false,
@@ -842,11 +877,11 @@ module.exports = {
       case 'medkit': if (!able || p.medkits <= 0 || p.hp >= p.maxHp) return; p.medkits--; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.5); ctx.emit({ type: 'healed', id, x: p.x, y: p.y }); return;
       case 'turret': {
         if (!able || p.turrets <= 0) return;
-        if (s.turrets.filter(t => t.owner === id).length >= 3) return { error: '3 tourelles maximum' };
+        if (s.turrets.filter(t => t.owner === id).length >= 2) return { error: '2 tourelles maximum' };
         const pos = { x: p.x + Math.cos(p.a) * 40, y: p.y + Math.sin(p.a) * 40, r: 18 };
         if (s._map.obs.some(o => U.circleRect(pos, o))) return { error: 'Pas de place ici' };
         const eng = 1 + 0.5 * perk(p, 'ingenieur');
-        p.turrets--; s.turrets.push({ id: s.nid++, x: pos.x, y: pos.y, a: p.a, hp: 400 * eng, ammo: Math.round(400 * eng), maxAmmo: Math.round(400 * eng), dmgMul: eng, cd: 0, owner: p.id, color: p.color });
+        p.turrets--; addTurret(s, p, pos.x, pos.y, eng);
         ctx.emit({ type: 'place' }); return;
       }
       case 'barricade': {
@@ -936,10 +971,13 @@ module.exports = {
         if (p.downT <= 0) { p.down = false; p.alive = false; p.deaths++; ctx.emit({ type: 'dead', id: p.id, x: p.x, y: p.y }); }
         continue;
       }
-      const inp = p.input, mv = U.moveVec(inp), sp = speedOf(p);
+      const inp = p.input, mv = U.moveVec(inp);
+      moveState(p, inp, mv, dt);
+      const sp = speedOf(p) * moveMul(p);
       p.x += mv.x * sp * dt; p.y += mv.y * sp * dt; p.a = inp.a;
       p.x = U.clamp(p.x, p.r, W - p.r); p.y = U.clamp(p.y, p.r, H - p.r);
-      for (const o of s._map.obs) U.pushOutRect(p, o);
+      for (const o of s._map.obs) if (!(p.air > 0 && LOW.has(o.kind))) U.pushOutRect(p, o);
+      for (const o of s.xb) U.separate(o, p, true);
       for (const b of s.barricades) U.separate(b._c || (b._c = { x: b.x, y: b.y, r: 26 }), p, true);
       p.shotT -= dt;
       if (p.reloadT > 0) { p.reloadT -= dt; if (p.reloadT <= 0 && p.reloadW === p.weapon) { const w = wstat(p, p.weapon), am = p.ammo[p.weapon], take = am.res < 0 ? w.mag - am.mag : Math.min(w.mag - am.mag, am.res); am.mag += take; if (am.res > 0) am.res -= take; } }
@@ -1033,6 +1071,7 @@ module.exports = {
       if (!ignoreObs) for (const o of s._map.obs) U.pushOutRect(z, o);
       if (!z.under) {
         for (const b of s.barricades) { const c = b._c || (b._c = { x: b.x, y: b.y, r: 26 }); if (U.separate(c, z, true)) b.hp -= T.dmg * 1.5 * (T.shock ? 4 : 1) * dt; }
+        for (const o of s.xb) U.separate(o, z, true);
         for (const t of s.turrets) if (U.separate({ x: t.x, y: t.y, r: 18 }, z, true)) t.hp -= T.dmg * (T.shock ? 4 : 1) * dt;
         for (const l of s.lights) if (U.separate(l._c || (l._c = { x: l.x, y: l.y, r: 16 }), z, true)) l.hp -= T.dmg * dt;
         for (const tr of s.traps) if (U.dist(tr.x, tr.y, z.x, z.y) < z.r + 22) { damageZombie(s, z, 70 * dt * (1 + s.wave * 0.05), s.players.find(q => q.id === tr.owner), ctx, 'trap'); z.slowT = Math.max(z.slowT, 0.4); tr.life -= dt; }
@@ -1075,6 +1114,8 @@ module.exports = {
           else if (b.kind !== 'flame') ctx.emit({ type: 'spark', x: Math.round(b.x), y: Math.round(b.y) });
           b.life = 0; break;
         }
+        const xb = s.xb.find(o => o.hp > 0 && (o.x - b.x) ** 2 + (o.y - b.y) ** 2 < 324);
+        if (xb) { xb.hp -= b.dmg; xb.by = owner; if (b.kind !== 'flame' && b.kind !== 'saw') { b.life = 0; break; } }
         for (const z of s.zombies) {
           if (z.dead || z.under || b.hit.includes(z.id)) continue;
           if ((z.x - b.x) ** 2 + (z.y - b.y) ** 2 > (z.r + (b.kind === 'flame' ? 10 : b.kind === 'saw' ? 12 : 3)) ** 2) continue;
@@ -1113,13 +1154,13 @@ module.exports = {
     // ---- ondes de choc ----
     for (const r of s.rings) {
       r.r += r.sp * dt;
-      for (const p of targets) { const d = U.dist(r.x, r.y, p.x, p.y); if (!r.hit.includes(p.id) && Math.abs(d - r.r) < 22) { r.hit.push(p.id); hurtPlayer(s, p, r.dmg, ctx, r); if (r.ice) p.chill = 2.5; } }
+      for (const p of targets) { const d = U.dist(r.x, r.y, p.x, p.y); if (!r.hit.includes(p.id) && Math.abs(d - r.r) < 22 && !(p.air > 0)) { r.hit.push(p.id); hurtPlayer(s, p, r.dmg, ctx, r); if (r.ice) p.chill = 2.5; } }
     }
     s.rings = s.rings.filter(r => r.r < r.max);
     // ---- dangers au sol ----
     for (const hz of s.hazards) {
       hz.t -= dt;
-      if (hz.team === 'z') { for (const p of targets) if (U.dist(hz.x, hz.y, p.x, p.y) < hz.r) { if (p.inv <= 0) { p.hp -= hz.dps * dt * s.diff.dmg; if (p.hp <= 0) { p.hp = 0.01; hurtPlayer(s, p, 1, ctx, hz); } } } }
+      if (hz.team === 'z') { for (const p of targets) if (!(p.air > 0) && U.dist(hz.x, hz.y, p.x, p.y) < hz.r) { if (p.inv <= 0) { p.hp -= hz.dps * dt * s.diff.dmg; if (p.hp <= 0) { p.hp = 0.01; hurtPlayer(s, p, 1, ctx, hz); } } } }
       else for (const z of s.zombies) if (!z.dead && U.dist(hz.x, hz.y, z.x, z.y) < hz.r + z.r) { const acid = hz.kind === 'pacid'; if (!acid) { z.burn = Math.max(z.burn, 1); z.burnBy = hz.owner; } else z.slowT = Math.max(z.slowT, 0.3); damageZombie(s, z, hz.dps * dt, s.players.find(q => q.id === hz.owner), ctx, acid ? 'acid' : 'fire'); }
     }
     s.hazards = s.hazards.filter(hz => hz.t > 0);
@@ -1137,16 +1178,19 @@ module.exports = {
     // ---- mines ----
     for (const m of s.mines) { m.arm -= dt; if (m.arm > 0) continue; if (s.zombies.some(z => !z.dead && !z.under && U.dist(z.x, z.y, m.x, m.y) < z.r + 22)) { m.done = true; explode(s, m.x, m.y, 150, 320, s.players.find(p => p.id === m.owner), ctx, false); } }
     s.mines = s.mines.filter(m => !m.done);
+    // ---- barils explosifs (réaction en chaîne avec un petit délai) ----
+    for (const o of s.xb) if (o.hp <= 0 && !o.done) { o.fuse = (o.fuse ?? 0.12) - dt; if (o.fuse <= 0) { o.done = true; explode(s, o.x, o.y, 150, 180, o.by, ctx, true); } }
+    s.xb = s.xb.filter(o => !o.done);
     // ---- tourelles ----
     for (const t of s.turrets) {
       t.cd -= dt;
-      let tgt = null, best = 520;
+      let tgt = null, best = 430;
       for (const z of s.zombies) { if (z.under || z.dead) continue; const d = U.dist(t.x, t.y, z.x, z.y); if (d < best && U.los(t.x, t.y, z.x, z.y, s._map.obs)) { best = d; tgt = z; } }
       if (tgt) {
-        const want = Math.atan2(tgt.y - t.y, tgt.x - t.x); t.a += U.clamp(U.angDiff(t.a, want), -8 * dt, 8 * dt);
+        const want = Math.atan2(tgt.y - t.y, tgt.x - t.x); t.a += U.clamp(U.angDiff(t.a, want), -5 * dt, 5 * dt);
         if (t.cd <= 0 && Math.abs(U.angDiff(t.a, want)) < 0.2) {
-          t.cd = 0.12; t.ammo--;
-          s.bullets.push({ id: s.nid++, x: t.x + Math.cos(t.a) * 20, y: t.y + Math.sin(t.a) * 20, vx: Math.cos(t.a) * 1600, vy: Math.sin(t.a) * 1600, life: 0.4, dmg: (18 + s.wave * 1.5) * t.dmgMul, owner: t.owner, pierce: 1, hit: [], kind: 'b', w: 'turret' });
+          t.cd = 0.16; t.ammo--;
+          s.bullets.push({ id: s.nid++, x: t.x + Math.cos(t.a) * 20, y: t.y + Math.sin(t.a) * 20, vx: Math.cos(t.a) * 1600, vy: Math.sin(t.a) * 1600, life: 0.4, dmg: (12 + s.wave * 0.9) * t.dmgMul, owner: t.owner, pierce: 1, hit: [], kind: 'b', w: 'turret' });
           ctx.emit({ type: 'tshot', x: t.x, y: t.y, a: t.a });
         }
       }
@@ -1191,13 +1235,14 @@ module.exports = {
       fog: hasMod(s, 'brouillard'), mode: s.mode, chapter: s.chapter + 1, chapters: CHAPTERS.length, chapterName: s.mode === 'campagne' ? CHAPTERS[s.chapter].name : MAP_NAMES[s.mapKey],
       perChapter: s.perChapter, mapKey: s.mapKey, forced: s.forced && s.forced.map(k => ({ ...MODIFIERS[k], id: k })), weekly: s.weekly && { ends: s.weekly.ends, board: s.board || [] },
       core: s.core && { x: s.core.x, y: s.core.y, hp: Math.max(0, Math.round(s.core.hp)), max: s.core.max }, traps: s.traps.map(t => [t.id, Math.round(t.x), Math.round(t.y)]), lights: s.lights.map(l => [l.id, Math.round(l.x), Math.round(l.y), Math.round(l.hp / l.max * 100)]), modifier: s.modifier && { ...MODIFIERS[s.modifier], id: s.modifier }, totalKills: s.totalKills, difficulty: s.difficulty,
-      players: s.players.map(p => ({ id: p.id, name: p.name, color: p.color, x: U.r1(p.x), y: U.r1(p.y), a: U.r2(p.a), hp: Math.ceil(p.hp), maxHp: p.maxHp, armor: Math.round(p.armor), alive: p.alive, down: p.down, revive: U.r1(p.revive), downT: Math.ceil(p.downT), kills: p.kills, deaths: p.deaths, money: p.money, weapon: p.weapon, rage: p.rage > 0, inv: p.inv > 0, rapid: p.rapid > 0, chill: p.chill > 0, ready: !!p.ready, cls: p.cls, car: p.car })),
+      players: s.players.map(p => ({ id: p.id, name: p.name, color: p.color, x: U.r1(p.x), y: U.r1(p.y), a: U.r2(p.a), hp: Math.ceil(p.hp), maxHp: p.maxHp, armor: Math.round(p.armor), alive: p.alive, down: p.down, revive: U.r1(p.revive), downT: Math.ceil(p.downT), kills: p.kills, deaths: p.deaths, money: p.money, weapon: p.weapon, rage: p.rage > 0, inv: p.inv > 0, rapid: p.rapid > 0, chill: p.chill > 0, ready: !!p.ready, cls: p.cls, car: p.car, air: p.air > 0 ? U.r2(p.air) : 0, cr: p.crouch ? 1 : 0, run: p.run ? 1 : 0 })),
       zombies: s.zombies.map(z => [z.id, Math.round(z.x), Math.round(z.y), z.type, Math.round(z.hp / z.maxHp * 100), U.r2(z.a),
         (z.burn > 0 ? 1 : 0) | (z.charge > 0 ? 2 : 0) | (z.under ? 4 : 0) | (z.shield > 0 ? 8 : 0) | (z.frozen > 0 ? 16 : 0) | (z.buffT > 0 ? 32 : 0) | (z.elite ? 64 : 0) | (z.slowT > 0 ? 128 : 0) | (z.leapT > 0 ? 256 : 0) | (z.hid ? 512 : 0)]),
       bullets: s.bullets.map(b => [b.id, Math.round(b.x), Math.round(b.y), b.kind, U.r2(Math.atan2(b.vy, b.vx))]),
       eproj: s.eproj.map(e => [e.id, Math.round(e.x), Math.round(e.y), e.kind]),
       nades: s.nades.map(n => [n.id, Math.round(n.x), Math.round(n.y), U.r2(n.t), n.molotov ? 1 : 0]),
       hazards: s.hazards.map(h => [h.id, Math.round(h.x), Math.round(h.y), Math.round(h.r), h.kind, U.r1(h.t)]),
+      xb: (s.xb || []).map(o => [o.id, Math.round(o.x), Math.round(o.y)]),
       rings: s.rings.map(r => [r.id, Math.round(r.x), Math.round(r.y), Math.round(r.r), r.max, r.ice ? 1 : 0]),
       mines: s.mines.map(m => [m.id, Math.round(m.x), Math.round(m.y), m.arm <= 0 ? 1 : 0]),
       drones: s.drones.map(d => [d.id, Math.round(d.x), Math.round(d.y), U.r2(d.a), d.color, Math.round(d.hp / d.max * 100)]),
@@ -1206,7 +1251,7 @@ module.exports = {
       drops: s.drops.map(d => ({ id: d.id, kind: d.kind, x: Math.round(d.x), y: Math.round(d.y), t: d.t })),
       crate: s.crate && { x: s.crate.x, y: s.crate.y, fall: U.r1(s.crate.fall) },
       boss: boss && { name: ZTYPES[boss.type].name, type: boss.type, hp: Math.max(0, boss.hp), max: boss.maxHp, phase: boss.phase, shield: boss.shield > 0, bph: boss.bph || 1 },
-      me: me && { spd: Math.round(speedOf(me)), owned: me.owned, wl: me.wl, ammo: Object.fromEntries(Object.entries(me.ammo).map(([k, v]) => [k, { mag: v.mag, res: v.res, max: wstat(me, k).mag }])), reloadT: U.r2(Math.max(0, me.reloadT)),
+      me: me && { spd: Math.round(speedOf(me)), stam: U.r2(me.stam), tired: !!me.tired, owned: me.owned, wl: me.wl, ammo: Object.fromEntries(Object.entries(me.ammo).map(([k, v]) => [k, { mag: v.mag, res: v.res, max: wstat(me, k).mag }])), reloadT: U.r2(Math.max(0, me.reloadT)),
         reloadMax: WEAPONS[me.weapon].melee ? 1 : wstat(me, me.weapon).reload, perks: me.perks, grenades: me.grenades, molotovs: me.molotovs, mines: me.mines, medkits: me.medkits, turrets: me.turrets, barricades: me.barricades,
         reviveKit: me.reviveKit, drone: s.drones.some(d => d.owner === me.id), earned: me.earned,
         cls: me.cls, abT: U.r1(Math.max(0, me.abT)), abMax: me.cls ? CLASSES[me.cls].cd : 1, car: me.car, prog: me.prog, guest: me.guest, psGain: me.psGained ? me.psGain : null },
@@ -1218,7 +1263,7 @@ module.exports = {
     };
   },
   staticData(s) {
-    return { W, H, map: s._map, mapKey: s.mapKey, weapons: WEAPONS, order: WEAPON_ORDER, shop: SHOP, maxW: MAXW, upPrices: Object.fromEntries(WEAPON_ORDER.map(k => [k, [upPrice(k, 1), upPrice(k, 2)]])),
+    return { W, H, map: s._map, mapKey: s.mapKey, weapons: WEAPONS, order: WEAPON_ORDER, shop: SHOP, maxW: MAXW, upPrices: Object.fromEntries(WEAPON_ORDER.map(k => [k, Array.from({ length: MAXW - 1 }, (_, i) => upPrice(k, i + 1))])),
       classes: CLASSES, labo: Object.fromEntries(Object.entries(LABO).map(([k, l]) => [k, { ...l, costs: Array.from({ length: l.max }, (_, i) => l.cost(i + 1)) }])), ztypes: Object.fromEntries(Object.entries(ZTYPES).map(([k, t]) => [k, { name: t.name, r: t.r, boss: !!t.boss }])), chapters: CHAPTERS, mapNames: MAP_NAMES, build: BUILD, modifiers: MODIFIERS };
   },
 };

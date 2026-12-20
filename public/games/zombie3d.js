@@ -267,6 +267,23 @@ function buildWorld() {
     if (k === 'crane') { mesh(box(10, 300, 10), side, cx, 150, cy, world).castShadow = true; mesh(box(260, 10, 10), side, cx + 90, 300, cy, world).castShadow = true; }
     if (k === 'building' && o.w > 120 && o.h > 120) mesh(box(30, 18, 30), M('#52525b', { map: tex.metal }), cx + o.w * 0.2, h + 9, cy - o.h * 0.15, world); // clim sur le toit
   }
+  // petits objets de décor
+  for (const d of map.decor) if (d.kind === 'prop') {
+    const g = new THREE.Group(), sh = (m) => { m.castShadow = true; return m; };
+    switch (d.p) {
+      case 'bench': sh(mesh(box(52, 4, 16), M('#7c4a22', { map: tex.wood }), 0, 18, 0, g)); mesh(box(52, 14, 3), M('#7c4a22', { map: tex.wood }), 0, 30, -8, g); for (const x of [-22, 22]) mesh(box(3, 18, 14), M('#27272a', { metalness: 0.6 }), x, 9, 0, g); break;
+      case 'hydrant': sh(mesh(G('hyd', () => new THREE.CylinderGeometry(7, 8, 28, 10)), M('#dc2626', { metalness: 0.3 }), 0, 14, 0, g)); mesh(G('hydt', () => new THREE.SphereGeometry(7, 10, 6, 0, TAU, 0, Math.PI / 2)), M('#dc2626'), 0, 28, 0, g); mesh(box(24, 5, 5), M('#991b1b'), 0, 18, 0, g); break;
+      case 'bin': sh(mesh(box(22, 34, 22), M('#3f6212', { map: tex.metal, metalness: 0.4 }), 0, 17, 0, g)); mesh(box(24, 3, 24), M('#1a2e05'), 0, 35, 0, g); break;
+      case 'cone': sh(mesh(G('cone2', () => new THREE.ConeGeometry(9, 28, 12)), M('#f97316'), 0, 14, 0, g)); mesh(G('coneb', () => new THREE.CylinderGeometry(5.2, 6.4, 4, 12)), M('#f8fafc'), 0, 14, 0, g); break;
+      case 'tire': { const t = mesh(G('tire', () => new THREE.TorusGeometry(11, 5, 8, 16)), M('#18181b', { roughness: 0.9 }), 0, 5, 0, g); t.rotation.x = Math.PI / 2; sh(t); break; }
+      case 'pallet': sh(mesh(box(40, 10, 32), M('#a16207', { map: tex.wood }), 0, 5, 0, g)); if (d.x % 3 < 1) sh(mesh(box(34, 28, 28), M('#a0602a', { map: tex.wood }), 0, 24, 0, g)); break;
+      case 'chair': sh(mesh(box(18, 3, 18), M(th === 'hospital' ? '#94a3b8' : '#1e3a8a'), 0, 16, 0, g)); mesh(box(18, 18, 3), M('#334155'), 0, 26, -8, g); for (const [x, z] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) mesh(box(2, 16, 2), M('#27272a'), x, 8, z, g); break;
+      case 'bush': { const lm = M(th === 'snow' ? '#e2e8f0' : '#2f5a24', { map: tex.leaf }); for (let k = 0; k < 4; k++) sh(mesh(G('bush', () => new THREE.IcosahedronGeometry(12, 0)), lm, Math.cos(k * 1.6) * 8, 10 + (k % 2) * 4, Math.sin(k * 1.6) * 7, g)); break; }
+      case 'stump': sh(mesh(G('stump', () => new THREE.CylinderGeometry(11, 13, 16, 10)), M('#5b3a1e', { map: tex.wood }), 0, 8, 0, g)); break;
+      case 'snowman': { const sn = M('#f8fafc', { roughness: 0.8 }); sh(mesh(G('sn1', () => new THREE.SphereGeometry(14, 12, 10)), sn, 0, 13, 0, g)); sh(mesh(G('sn2', () => new THREE.SphereGeometry(10, 12, 10)), sn, 0, 33, 0, g)); mesh(G('sn3', () => new THREE.SphereGeometry(7, 10, 8)), sn, 0, 48, 0, g); const n = mesh(G('nose', () => new THREE.ConeGeometry(1.6, 8, 6)), M('#f97316'), 7, 48, 0, g); n.rotation.z = -Math.PI / 2; break; }
+    }
+    g.position.set(d.x, 0, d.y); g.rotation.y = -(d.a || 0); world.add(g);
+  }
   // lampadaires
   for (const d of map.decor) if (d.kind === 'lamp') { mesh(G('pole', () => new THREE.CylinderGeometry(2.5, 3.5, 150, 6)), M('#1f2937', { metalness: 0.6 }), d.x, 75, d.y, world); mesh(box(16, 5, 10), GLOW('#fef3c7'), d.x + 6, 150, d.y, world); }
   const t = THEME[th] || THEME.city; scene.userData.sky = t;
@@ -315,12 +332,15 @@ function updateWorld(dt, now, players, zs, meI) {
     const mine = p.id === E.api.myId, x = p.x, y = p.y;
     o.g.visible = p.alive && !p.car && (!mine || third); if (!o.g.visible) return;
     o.g.position.set(x, 0, y); o.g.rotation.y = -(mine ? yaw : p.a);
-    animWalk(o, x, y, dt); o.b.rotation.z = p.down ? Math.PI / 2 : 0; o.b.position.y = p.down ? 10 : 0;
+    animWalk(o, x, y, dt); o.b.rotation.z = p.down ? Math.PI / 2 : 0;
+    const air = mine ? jumpT : p.air || 0; o.b.position.y = p.down ? 10 : air ? Math.sin(Math.PI * (1 - air / 0.55)) * 30 : 0;
+    o.b.scale.y = (mine ? crouchK > 0.5 : p.cr) ? 0.72 : 1;
   });
   // balles (extrapolées entre deux images du serveur)
   if (S !== lastS) { for (const b of S.bullets) { const o = ents.bl?.get(b[0]); if (o) { const dtS = Math.max(0.016, (now - o.tl) / 1000); o.vx = (b[1] - o.lx) / dtS; o.vy = (b[2] - o.ly) / dtS; o.lx = b[1]; o.ly = b[2]; o.tl = now; } } }
   sync('bl', S.bullets, b => b[0], b => {
-    const k = b[3], g = new THREE.Group(), o = { g, lx: b[1], ly: b[2], tl: now, vx: 0, vy: 0, k };
+    const k = b[3], g = new THREE.Group(), o = { g, lx: b[1], ly: b[2], tl: now, vx: 0, vy: 0, k, ox: b[1], oy: b[2], slope: 0 };
+    const m = E.me; if (aim && m && Math.hypot(b[1] - m.x, b[2] - m.y) < 70) o.slope = clamp((aim.h - GUN_H) / Math.max(40, aim.d), -1.5, 1.5);
     if (k === 'flame') g.add(glowSprite('#f97316', 34));
     else if (k === 'plasma') g.add(glowSprite('#a78bfa', 40), mesh(G('pl', () => new THREE.SphereGeometry(4, 8, 6)), GLOW('#ede9fe')));
     else if (k === 'rocket') { mesh(box(22, 6, 6), M('#4d7c0f'), 0, 0, 0, g); g.add(glowSprite('#fb923c', 22)); }
@@ -330,11 +350,17 @@ function updateWorld(dt, now, players, zs, meI) {
     else mesh(box(k === 'sniper' ? 70 : 26, 1.2, 1.2), GLOW(k === 'sniper' ? '#bae6fd' : '#fde68a'), k === 'sniper' ? -35 : -13, 0, 0, g);
     return o;
   }, (o, b) => {
-    const e = Math.min(0.06, (now - o.tl) / 1000); o.g.position.set(o.lx + o.vx * e, GUN_H, o.ly + o.vy * e); o.g.rotation.y = -b[4];
+    const e = Math.min(0.06, (now - o.tl) / 1000); const bx = o.lx + o.vx * e, by = o.ly + o.vy * e; o.g.position.set(bx, Math.max(2, GUN_H + o.slope * Math.hypot(bx - o.ox, by - o.oy)), by); o.g.rotation.set(0, -b[4], Math.atan(o.slope));
     if (o.k === 'saw') o.g.rotation.z = 0; if (o.k === 'saw') o.g.children[0].rotation.y = t * 30;
     if (o.k === 'rocket' && Math.random() < 0.8) P.burst(o.g.position.x, o.g.position.z, { n: 1, color: ['#a8a29e', '#57534e'], speed: 15, life: 0.9, size: 7, grav: -30, h: GUN_H });
     if (o.k === 'flame' && Math.random() < 0.5) P.burst(o.g.position.x, o.g.position.z, { n: 1, color: ['#fde047', '#f97316', '#ef4444'], speed: 40, life: 0.4, size: 7, grav: -90, glow: true, h: GUN_H });
   });
+  // barils explosifs
+  sync('xb', S.xb, b => b[0], b => {
+    const g = new THREE.Group(), m = mesh(G('xbar', () => new THREE.CylinderGeometry(15, 15, 44, 16)), M('#b91c1c', { metalness: 0.5, roughness: 0.45, map: tex.metal }), 0, 22, 0, g); m.castShadow = true;
+    for (const y of [10, 34]) mesh(G('xband', () => new THREE.CylinderGeometry(15.6, 15.6, 3, 16)), M('#450a0a'), 0, y, 0, g);
+    mesh(box(14, 10, 0.5), GLOW('#facc15'), 0, 22, 15.4, g); return { g };
+  }, (o, b) => at(o, b[1], b[2]));
   // projectiles ennemis
   sync('ep', S.eproj, e => e[0], e => {
     const k = e[3], g = new THREE.Group(), o = { g, k };
@@ -404,6 +430,21 @@ function updateLights(dt, px, py, night) {
 }
 
 // ---------------- caméra & arme ----------------
+const ray = new THREE.Raycaster(), CENTER = new THREE.Vector2(), FAR = new THREE.Vector3();
+let aim = null, jumpT = 0, jcd = 0, crouchK = 0;
+// point réellement visé par le réticule : zombie, mur ou sol (sinon le ciel)
+function updateAim(pos) {
+  if (!pos || !world) { aim = null; return; }
+  camera.updateMatrixWorld(); ray.setFromCamera(CENTER, camera); ray.camera = camera; ray.far = 2600;
+  const zs = []; for (const [, o] of ents.z || []) if (o.g.visible) zs.push(o.g);
+  const h = ray.intersectObjects([world, ...zs], true).find(h => h.object.isMesh && !h.object.material.transparent);
+  const P = h ? h.point : ray.ray.at(2600, FAR), d = Math.hypot(P.x - pos.x, P.z - pos.y);
+  let ad = 0;
+  if (h) ad = d + (zs.some(g => isIn(h.object, g)) ? 45 : 10);
+  else if (ray.ray.direction.y > 0.08) ad = Math.max(60, (110 - camera.position.y) / ray.ray.direction.y * Math.hypot(ray.ray.direction.x, ray.ray.direction.z)); // vers le ciel : passe au-dessus des têtes
+  aim = { x: P.x, y: P.z, h: P.y, d, ad, a: d > 30 ? Math.atan2(P.z - pos.y, P.x - pos.x) : yaw };
+}
+const isIn = (o, g) => { for (; o; o = o.parent) if (o === g) return true; return false; };
 function aimPoint(pos) { const d = pitch < -0.04 ? clamp((third ? EYE + 40 : EYE) / Math.tan(-pitch), 40, 900) : 900; return { x: Math.round(pos.x + Math.cos(yaw) * d), y: Math.round(pos.y + Math.sin(yaw) * d) }; }
 function updateCamera(dt, now, meI) {
   const S = E.S, me = E.me, t = now / 1000;
@@ -421,7 +462,12 @@ function updateCamera(dt, now, meI) {
   }
   const x = meI.x, y = meI.y, moving = (E.input?.k.u || E.input?.k.d || E.input?.k.l || E.input?.k.r || E.input?.joy.x || E.input?.joy.y);
   if (moving) bob += dt * 9.5; const by = Math.sin(bob) * 1.6, bx = Math.cos(bob * 0.5) * 1.2;
-  const eye = me.down ? 16 : EYE;
+  const raw = E.input?.raw || {}; jcd -= dt; jumpT = Math.max(0, jumpT - dt);
+  if (raw.Space && jcd <= 0 && !jumpT && !me.down) { jumpT = 0.55; jcd = 0.85; }
+  crouchK += ((raw.KeyQ && !jumpT ? 1 : 0) - crouchK) * Math.min(1, dt * 12);
+  const run = (raw.ShiftLeft || raw.ShiftRight) && moving && !raw.KeyQ && !E.input?.mouse.down && !E.S.me?.tired;
+  if (run) bob += dt * 4;
+  const eye = me.down ? 16 : EYE - crouchK * 22 + Math.sin(Math.PI * (1 - jumpT / 0.55)) * (jumpT ? 30 : 0);
   if (third) { camera.position.set(x - Math.cos(yaw) * 140 + Math.sin(yaw) * 28, eye + 50 - pitch * 60, y - Math.sin(yaw) * 140 - Math.cos(yaw) * 28); }
   else camera.position.set(x, eye + by, y);
   camera.rotation.set(pitch + (Math.random() - 0.5) * sh * 0.02, -yaw - Math.PI / 2 + (Math.random() - 0.5) * sh * 0.02, me.down ? 0.4 : 0);
@@ -429,7 +475,7 @@ function updateCamera(dt, now, meI) {
   if (vmKey !== me.weapon) { if (vm) camera.remove(vm); vm = gunModel(me.weapon); vmKey = me.weapon; camera.add(vm); vm.userData.raise = 1; }
   vm.visible = !third && !me.down;
   // clic droit : viser (zoom, arme recentrée) ; lunette de précision = zoom fort
-  const ads = !!(E.input?.mouse.down2 && (locked || isTouch()) && !E.ST.weapons[me.weapon]?.melee), fov = ads ? (me.weapon === 'sniper' || me.weapon === 'railgun' ? 28 : 52) : 75;
+  const ads = !!(E.input?.mouse.down2 && (locked || isTouch()) && !E.ST.weapons[me.weapon]?.melee), fov = ads ? (me.weapon === 'sniper' || me.weapon === 'railgun' ? 28 : 52) : run ? 83 : 75;
   if (Math.abs(camera.fov - fov) > 0.1) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 14); camera.updateProjectionMatrix(); }
   vm.userData.ads = (vm.userData.ads || 0) + ((ads ? 1 : 0) - (vm.userData.ads || 0)) * Math.min(1, dt * 14);
   const rl = (E.S.me?.reloadT || 0) > 0 ? 1 : 0; vm.userData.rl = (vm.userData.rl || 0) + (rl - (vm.userData.rl || 0)) * Math.min(1, dt * 10);
@@ -444,7 +490,7 @@ function updateCamera(dt, now, meI) {
 function frame(dt, now, players, zs, meI) {
   if (!built) return;
   const S = E.S, me = E.me, night = clamp(S.night * (S.fog ? 1 : 0.92), 0, 1), sky = scene.userData.sky || THEME.city;
-  updateCamera(dt, now, meI);
+  updateCamera(dt, now, meI); updateAim(E.me?.alive && !E.me.car ? meI : null);
   updateWorld(dt, now, players, zs, meI); lastS = S;
   P.update(dt); F.update(dt);
   // ciel, brouillard, soleil / lune, lampe torche
@@ -602,8 +648,8 @@ const view = {
     if (E.me?.car) return { u: !!k.u || j.y < -0.35, d: !!k.d || j.y > 0.35, l: !!k.l || j.x < -0.35, r: !!k.r || j.x > 0.35, a: +yaw.toFixed(3), f: false, f2: false, x: ap.x, y: ap.y };
     const fw = (k.u ? 1 : 0) - (k.d ? 1 : 0) - j.y, sd = (k.r ? 1 : 0) - (k.l ? 1 : 0) + j.x, fx = Math.cos(yaw), fy = Math.sin(yaw);
     let mx = fx * fw - fy * sd, my = fy * fw + fx * sd; const L = Math.hypot(mx, my); if (L > 1) { mx /= L; my /= L; }
-    const fire = locked || isTouch();
-    return { u: false, d: false, l: false, r: false, mx: +mx.toFixed(3), my: +my.toFixed(3), a: +(((yaw % TAU) + TAU) % TAU).toFixed(3), f: fire && inp.mouse.down, f2: fire && inp.mouse.down2, x: ap.x, y: ap.y };
+    const fire = locked || isTouch(), A = aim ? aim.a : yaw;
+    return { u: false, d: false, l: false, r: false, mx: +mx.toFixed(3), my: +my.toFixed(3), a: +(((A % TAU) + TAU) % TAU).toFixed(3), f: fire && inp.mouse.down, f2: fire && inp.mouse.down2, x: aim ? Math.round(aim.x) : ap.x, y: aim ? Math.round(aim.y) : ap.y, ad: aim ? Math.round(aim.ad) : 0 };
   },
 };
 export default make3d(view);
