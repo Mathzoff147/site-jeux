@@ -7,7 +7,6 @@
 import { zsound as Z } from '../lib/zsound.js';
 import * as ZL from '../lib/zlevel.js';
 import { shell, endScreen, sfx, esc, css, Stage, Input, InputSender, Interp, Particles, Floaters, loop, D, hud, clamp } from '../lib/kit.js';
-import * as KB from '../lib/keybind.js';
 
 const ZCOL = {
   normal: ['#6b8f4e', '#3f5a2c'], rapide: ['#9fb84a', '#5d7024'], rampant: ['#7d6b4f', '#4a3d2a'], chien: ['#6b4f3a', '#3b2a1e'], brute: ['#4e6b3a', '#2a3b1f'],
@@ -37,8 +36,7 @@ const BCOL = ['#475569', '#57534e', '#52525b', '#4b5563', '#5b4a3a', '#3f4f5f'];
 const CARCOL = ['#b91c1c', '#1d4ed8', '#e5e7eb', '#111827', '#15803d', '#a16207', '#6b21a8'];
 const WLEN = { katana: 40, clouteuse: 28, doubleuzi: 22, acide: 32, railgun: 46, pistolet: 18, machette: 30, revolver: 22, smg: 24, pompe: 30, arbalete: 30, fusil: 34, pompeauto: 32, cryo: 32, sniper: 44, lanceflammes: 32, scie: 30, lancegrenades: 30, plasma: 34, tesla: 30, laser: 36, roquette: 40, minigun: 36 };
 const WCOL = { katana: '#e5e7eb', railgun: '#0f172a', acide: '#4d7c0f', machette: '#d4d4d8', lanceflammes: '#b45309', laser: '#0891b2', lancegrenades: '#4d7c0f', minigun: '#52525b', cryo: '#0ea5e9', plasma: '#7c3aed', tesla: '#ca8a04', roquette: '#3f6212', arbalete: '#78350f', scie: '#9ca3af', revolver: '#a8a29e' };
-const KEYS = () => [['KeyE', 'capacité'], ['KeyC', 'voiture'], ['KeyB', 'boutique'], ['KeyR', 'recharger'], ['KeyG', 'grenade'], ['KeyV', 'molotov'], ['KeyX', 'mine'], ['KeyT', 'tourelle'],
-  ['KeyF', 'barricade'], ['KeyH', 'soin'], ['ShiftLeft', 'sprint'], ['Space', 'saut'], ['KeyQ', 'accroupi']].map(([c, t]) => `<kbd>${esc(KB.kn(c))}</kbd> ${t}`).join(' · ') + ' · <kbd>1-9</kbd> armes · <kbd>⌨️</kbd> changer les touches';
+const KEYS = '<kbd>E</kbd> capacité · <kbd>C</kbd> voiture · <kbd>B</kbd> boutique · <kbd>R</kbd> recharger · <kbd>G</kbd> grenade · <kbd>V</kbd> molotov · <kbd>X</kbd> mine · <kbd>T</kbd> tourelle · <kbd>F</kbd> barricade · <kbd>H</kbd> soin · <kbd>Maj</kbd> sprint · <kbd>Espace</kbd> saut · <kbd>A</kbd> accroupi · <kbd>1-9</kbd> armes';
 
 css('zs-css', `
 .zs-hud .tl { position:absolute; left:14px; top:62px; max-width:320px; } .zs-hud .tr { position:absolute; right:14px; top:62px; display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
@@ -951,7 +949,7 @@ const game = {
     zint = new Interp(110); pint = new Interp(110);
     sender = new InputSender(api);
     ui.hud = hud(sh.main, `<div class="zs-vig"></div><div class="zs-frost"></div><div class="tl"></div><div class="tr"></div><div class="bl"></div><div class="br"></div><div class="zs-boss" style="display:none"></div><div class="zs-center"></div>
-      <canvas class="zs-mini" width="208" height="144"></canvas><div class="zs-keys">${KEYS()}</div>
+      <canvas class="zs-mini" width="208" height="144"></canvas><div class="zs-keys">${KEYS}</div>
       <div class="zs-shop pe" style="display:none"></div><div class="zs-ab" style="display:none"></div><div class="zs-objw"></div><div class="zs-pickw"></div>`);
     ui.hud.classList.add('zs-hud');
     for (const k of ['tl', 'tr', 'bl', 'br']) ui[k] = ui.hud.querySelector('.' + k);
@@ -980,7 +978,6 @@ const game = {
       onWheel: d => api.send({ type: 'weapon', dir: d }),
     });
     window.addEventListener('keydown', ui.tabBlock = e => { if (e.code === 'Tab') e.preventDefault(); });
-    window.addEventListener('kb-change', ui.kbc = () => { const k = r.querySelector('.zs-keys'); if (k) k.innerHTML = KEYS(); });
     // tactile : boutons saut / accroupi / sprint (maintenus = touche enfoncée)
     if (input.pad) [['⤒', 'Space', 140], ['⤓', 'KeyQ', 200], ['»', 'ShiftLeft', 260]].forEach(([lbl, code, b]) => {
       const el = document.createElement('div'); el.textContent = lbl;
@@ -1106,7 +1103,7 @@ const game = {
       case 'end': break;
     }
   },
-  unmount() { Z.stopAmbience(); stop?.(); input?.destroy(); stage?.destroy(); V3 = null; window.removeEventListener('keydown', ui.tabBlock); window.removeEventListener('kb-change', ui.kbc); S = null; ui = {}; ground = null; },
+  unmount() { Z.stopAmbience(); stop?.(); input?.destroy(); stage?.destroy(); V3 = null; window.removeEventListener('keydown', ui.tabBlock); S = null; ui = {}; ground = null; },
 };
 export default game;
 // Zombie 3D : même client (HUD, boutique, sons…), mais la carte est rendue par une vue 3D

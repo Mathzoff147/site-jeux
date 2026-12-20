@@ -13,7 +13,6 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { endScreen } from './kit.js';
-import * as KB from './keybind.js';
 
 const NEON = { cyan: 0x22d3ee, magenta: 0xe879f9, yellow: 0xfacc15, lime: 0xa3e635 };
 const TEAMCOL = ['#ef4444', '#3b82f6'], TEAMNAME = ['Rouges', 'Bleus'];
@@ -152,7 +151,7 @@ let weapon = 'rifle', ammo = { rifle: 30, shotgun: 6, rail: 5, smg: 40, rocket: 
 let crouching = false, crouchK = 0, sprinting = false, kickAcc = 0; // accroupi, sprint, recul à rattraper
 let jumps = 1, jumpPressed = false, slidePressed = false, slideT = 0, droneMeshes = new Map(), flagMeshes = [], hillMesh = null, orbMeshes = [];
 let lastSpawnN = -1, lastCorrN = -1, lastSend = 0, lastPing = 0, rtt = 80, bob = 0, recoil = 0, shake = 0;
-let quality = localStorage.getItem('ar-q') || 'high';
+let sens = +(localStorage.getItem('ar-sens') || 1), quality = localStorage.getItem('ar-q') || 'high';
 const fx = []; // effets temporaires { obj, life, max, update }
 let viewModels = {}, muzzleLight, muzzleFlash, vmRoot;
 const listeners = [];
@@ -713,7 +712,7 @@ function buildHud() {
       <p>Cliquez pour jouer · <span class="goal">premier à <b class="fl"></b> éliminations</span></p>
       <p><kbd>ZQSD</kbd>/<kbd>WASD</kbd> bouger · <kbd>Espace</kbd> sauter · <kbd>Maj</kbd> sprint · <kbd>C</kbd> accroupi · <kbd>Clic</kbd> tirer · <kbd>Clic droit</kbd> viser<br>
       <kbd>R</kbd> recharger · <kbd>1</kbd>–<kbd>5</kbd>/molette armes · <kbd>Tab</kbd> scores · <kbd>Échap</kbd> pause</p>
-      <button class="ghost kbb" style="margin:6px 0">⌨️ Touches et sensibilité</button>
+      <label>Sensibilité <input type="range" min="0.2" max="3" step="0.05" class="sens"><span class="sensv"></span></label>
       <label><input type="checkbox" class="q"> Haute qualité (lueurs néon, ombres)</label>
       <div style="display:flex;gap:10px;margin-top:14px"><button class="play" style="flex:1">▶ Jouer</button><button class="ghost quit">Quitter</button></div>
     </div>`;
@@ -724,7 +723,9 @@ function buildHud() {
     feed: q('.ar-feed'), msg: q('.ar-msg'), pop: q('.ar-pop'), hp: q('.ar-hp'), hpb: q('.hpb'), arb: q('.arb'), wname: q('.ar-wname'), ammo: q('.ar-ammo'),
     slots: q('.ar-slots'), board: q('.ar-board'), cap: q('.ar-cap'), ab: q('.ar-ab'), agents: q('.ar-agents'), end: q('.ar-end'), pause: q('.ar-pause'), scope: q('.ar-scope'), reload: q('.ar-reload'),
   });
-  q('.kbb').onclick = e => { e.stopPropagation(); KB.openPanel(); };
+  const sl = q('.sens'), sv = q('.sensv');
+  sl.value = sens; sv.textContent = sens.toFixed(2);
+  sl.oninput = () => { sens = +sl.value; sv.textContent = sens.toFixed(2); localStorage.setItem('ar-sens', sens); };
   const qc = q('.q'); qc.checked = quality === 'high';
   qc.onchange = () => {
     quality = qc.checked ? 'high' : 'low'; localStorage.setItem('ar-q', quality);
@@ -810,7 +811,7 @@ function bindInput() {
   });
   on(document, 'mousemove', e => {
     if (document.pointerLockElement !== cv) return;
-    const k = 0.0022 * KB.sens() * (zoom ? (weapon === 'rail' ? 0.3 : 0.65) : 1);
+    const k = 0.0022 * sens * (zoom ? (weapon === 'rail' ? 0.3 : 0.65) : 1);
     me.yaw -= e.movementX * k; me.pitch = Math.max(-1.55, Math.min(1.55, me.pitch - e.movementY * k));
   });
   on(document, 'mousedown', e => {

@@ -11,7 +11,6 @@ import * as THREE from 'three';
 import { make3d } from './zombie.js';
 import * as ZL from '../lib/zlevel.js';
 import { css, clamp } from '../lib/kit.js';
-import * as KB from '../lib/keybind.js';
 
 const EYE = 58, GUN_H = 44, TAU = Math.PI * 2;
 css('z3-css', `
@@ -654,7 +653,7 @@ const view = {
     const on = (t, ev, f, o) => { t.addEventListener(ev, f, o); L.push([t, ev, f, o]); };
     on(cv, 'click', () => { if (!isTouch() && !E.shopOpen && !E.picking) cv.requestPointerLock?.(); });
     on(document, 'pointerlockchange', () => { locked = document.pointerLockElement === cv; });
-    on(document, 'mousemove', e => { if (!locked) return; const k = 0.0024 * KB.sens(); yaw += e.movementX * k; pitch = clamp(pitch - e.movementY * k, -1.55, 1.55); });
+    on(document, 'mousemove', e => { if (!locked) return; yaw += e.movementX * 0.0024; pitch = clamp(pitch - e.movementY * 0.0024, -1.55, 1.55); });
     on(window, 'keydown', e => { if (e.code === 'KeyP' && !e.target.closest?.('input,textarea')) third = !third; });
     let tid = null, tx = 0, ty = 0;
     on(cv, 'touchstart', e => { for (const t of e.changedTouches) if (t.clientX > innerWidth * 0.45 && tid == null) { tid = t.identifier; tx = t.clientX; ty = t.clientY; } }, { passive: true });
