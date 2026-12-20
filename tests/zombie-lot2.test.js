@@ -26,8 +26,8 @@ test('nouveaux zombies et boss : capacités', () => {
   G._t.damage(s, d, 1e6, p, c, 'b');
   assert.strictEqual(s.zombies.filter(z => z.type === 'rampant' && !z.dead).length, before + 3);
   // le bouclier bloque les balles de face, pas de dos
-  s._map.obs = []; // terrain dégagé : le bouclier fait face au joueur
-  const b = G._t.spawn(s, 'bouclier', { x: 2000, y: 1500 }); G.tick(s, 1 / 30, c);
+  s._map.obs = s._obs0 = s._obs1 = s._obsHi = []; s.xb = []; s.bx = []; // terrain dégagé : le bouclier fait face au joueur
+  const b = G._t.spawn(s, 'bouclier', { x: p.x + 400, y: p.y + 300 }); G.tick(s, 1 / 30, c);
   const fa = b.a;
   s.bullets.push({ id: 9999, x: b.x + Math.cos(fa) * 40, y: b.y + Math.sin(fa) * 40, vx: -Math.cos(fa) * 1500, vy: -Math.sin(fa) * 1500, life: 1, dmg: 100, owner: 'a', pierce: 1, hit: [], kind: 'b', w: 'pistolet', aoe: 0, bounces: 0 });
   const hp0 = b.hp; G.tick(s, 1 / 30, c); assert.ok(hp0 - b.hp > 0 && hp0 - b.hp < 20, 'tir de face réduit');

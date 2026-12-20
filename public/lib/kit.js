@@ -6,6 +6,7 @@
 //    interpolation, particules, textes flottants
 // =====================================================================
 import { ico } from '../icons.js';
+import * as KB from './keybind.js';
 export const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -22,6 +23,7 @@ export function shell(root, api, { title, icon = '🎮', overlay = false } = {})
       <div class="gk-bar"></div>
       <div class="gk-actions">
         ${api.rules ? `<button class="gk-btn ghost gk-ib" data-help title="Comment jouer" aria-label="Comment jouer">${ico('help', 18)}</button>` : ''}
+        ${KB.has() ? `<button class="gk-btn ghost gk-ib" data-kb title="Touches et sensibilité" aria-label="Touches et sensibilité">⌨️</button>` : ''}
         <button class="gk-btn ghost gk-ib" data-music title="Musique" aria-label="Musique"></button>
         <button class="gk-btn ghost gk-ib" data-sound title="Bruitages" aria-label="Bruitages"></button>
         ${document.fullscreenEnabled ? `<button class="gk-btn ghost gk-ib gk-fs" data-fs title="Plein écran" aria-label="Plein écran">${ico('expand', 18)}</button>` : ''}
@@ -37,6 +39,7 @@ export function shell(root, api, { title, icon = '🎮', overlay = false } = {})
     const m = h(`<div class="gk-end gk-help"><div class="gk-end-box"><h1>Comment jouer</h1><div class="gk-rules">${api.rules}</div><div class="gk-end-actions"><button class="gk-btn primary" data-ok>Compris</button></div></div></div>`);
     m.onclick = e => { if (e.target === m || e.target.closest('[data-ok]')) m.remove(); }; el.appendChild(m);
   });
+  el.querySelector('[data-kb]')?.addEventListener('click', () => KB.openPanel());
   el.querySelector('[data-fs]')?.addEventListener('click', () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); });
   const sb = el.querySelector('[data-sound]'), mb = el.querySelector('[data-music]');
   const upd = () => { sb.innerHTML = ico(sfx.muted ? 'volumeOff' : 'volume', 18); mb.innerHTML = ico(music.on ? 'music' : 'musicOff', 18); };

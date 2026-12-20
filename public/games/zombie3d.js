@@ -8,9 +8,10 @@
 //  Repère : (x, y) du jeu 2D → (x, hauteur, y) en 3D, 1 unité = 1 px.
 // =====================================================================
 import * as THREE from 'three';
-import { make3d } from './zombie.js';
+import { make3d, VSIZE, zskin } from './zombie.js';
 import * as ZL from '../lib/zlevel.js';
 import { css, clamp } from '../lib/kit.js';
+import * as KB from '../lib/keybind.js';
 
 const EYE = 58, GUN_H = 44, TAU = Math.PI * 2;
 css('z3-css', `
@@ -129,8 +130,10 @@ const ZSHAPE = {
   invocateur: { robe: 1, glow: '#a855f7' }, necro: { robe: 1, glow: '#a855f7' }, faucheur: { robe: 1, scythe: 1 }, soigneur: { glow: '#34d399' }, hurleur: { glow: '#f472b6' },
   abomination: { spikes: 1 }, mastodonte: { armor: 1, spikes: 1 }, yeti: { spikes: 1 }, geant: {}, reine: { glow: '#a3e635' }, leviathan: { glow: '#2dd4bf' }, patient: {},
 };
-function zombieModel(type) {
-  const [c1, c2] = E.ZCOL[type] || ['#6b8f4e', '#3f5a2c'], T = E.ST.ztypes[type] || { r: 16 }, S = ZSHAPE[type] || {};
+function zombieModel(type, id = 0) {
+  const sk = zskin(type, id);
+  let [c1, c2] = E.ZCOL[type] || ['#6b8f4e', '#3f5a2c']; if (sk) { c1 = sk.skin || c1; c2 = sk.shirt || c2; }
+  const T = E.ST.ztypes[type] || { r: 16 }, S = ZSHAPE[type] || {};
   const g = new THREE.Group(), b = new THREE.Group(); g.add(b);
   const skin = new THREE.MeshStandardMaterial({ color: c1, roughness: 0.9, transparent: !!S.ghost, opacity: S.ghost ? 0.45 : 1, emissive: S.glow || (S.ghost ? '#6366f1' : '#000'), emissiveIntensity: S.glow ? 0.35 : S.ghost ? 0.6 : 0 });
   const cloth = new THREE.MeshStandardMaterial({ color: S.dark ? '#020617' : c2, roughness: 0.95, metalness: S.armor ? 0.6 : 0, transparent: !!S.ghost, opacity: S.ghost ? 0.4 : 1 });
@@ -139,11 +142,23 @@ function zombieModel(type) {
     mesh(box(34, 14, 14), cloth, 0, 20, 0, b).castShadow = true; mesh(box(14, 12, 12), skin, 20, 26, 0, b); mesh(box(3, 3, 2), eye, 27, 28, 3.5, b); mesh(box(3, 3, 2), eye, 27, 28, -3.5, b);
     for (const [lx, lz] of [[12, 5], [12, -5], [-12, 5], [-12, -5]]) { const l = new THREE.Group(); l.position.set(lx, 16, lz); mesh(box(5, 16, 5), skin, 0, -8, 0, l); b.add(l); o.legs.push(l); }
   } else {
-    for (const sd of [1, -1]) { const l = new THREE.Group(); l.position.set(0, 32, sd * 5.5); mesh(box(9, 32, 9), cloth, 0, -16, 0, l); b.add(l); o.legs.push(l); }
+    const pants = sk?.pants ? M(sk.pants) : cloth;
+    for (const sd of [1, -1]) { const l = new THREE.Group(); l.position.set(0, 32, sd * 5.5); mesh(box(9, 32, 9), pants, 0, -16, 0, l); b.add(l); o.legs.push(l); }
     const torso = mesh(S.robe ? G('robe', () => new THREE.CylinderGeometry(9, 18, 40, 8)) : box(13, 28, 22), cloth, 0, S.robe ? 40 : 46, 0, b); torso.castShadow = true;
     const head = mesh(box(15, 15, 15), skin, 1, 68, 0, b); head.castShadow = true;
     mesh(box(2, 3, 3), eye, 8.6, 70, 3.5, b); mesh(box(2, 3, 3), eye, 8.6, 70, -3.5, b);
     for (const sd of [1, -1]) { const a = new THREE.Group(); a.position.set(0, 58, sd * 14); mesh(box(7, 26, 7), skin, 0, -13, 0, a); a.rotation.z = 1.3; b.add(a); o.arms.push(a); }
+    if (sk) { // tenue : chapeau, cravate, tache de sang…
+      const hc = sk.hatC && M(sk.hatC, { roughness: 0.7 });
+      if (sk.hat === 'helmet') { mesh(G('helm', () => new THREE.SphereGeometry(9.5, 12, 8, 0, TAU, 0, Math.PI / 2)), hc, 1, 74, 0, b); if (sk.extra === 'lamp') mesh(box(3, 4, 4), GLOW('#fef9c3'), 10, 77, 0, b); }
+      if (sk.hat === 'cap') { mesh(box(16, 4, 16), hc, 1, 77, 0, b); mesh(box(9, 2, 14), hc, 11, 75.5, 0, b); }
+      if (sk.hat === 'toque') mesh(G('toque', () => new THREE.CylinderGeometry(8, 7, 15, 10)), hc, 1, 83, 0, b);
+      if (sk.hat === 'mohawk') mesh(box(15, 7, 3), hc, 1, 79, 0, b);
+      if (sk.hat === 'band') mesh(box(16, 3, 16), hc, 1, 72, 0, b);
+      if (sk.hat === 'straw') { mesh(G('brim', () => new THREE.CylinderGeometry(15, 15, 1.5, 14)), hc, 1, 76, 0, b); mesh(G('crown', () => new THREE.CylinderGeometry(8, 8.5, 6, 12)), hc, 1, 79, 0, b); }
+      if (sk.extra === 'tie') mesh(box(1, 16, 3.5), M('#b91c1c'), 7, 47, 0, b);
+      if (sk.extra === 'blood') { mesh(box(1, 10, 9), M('#991b1b'), 7, 50, 4, b); mesh(box(1, 6, 6), M('#7f1d1d'), 7, 38, -5, b); }
+    }
     if (S.armor) { const pm = M('#64748b', { metalness: 0.8, roughness: 0.35 }); mesh(box(15, 18, 24), pm, 0, 48, 0, b); mesh(box(16, 6, 16), pm, 1, 77, 0, b); }
     if (S.shield) mesh(box(3, 46, 34), M('#71717a', { metalness: 0.9, roughness: 0.3 }), 16, 44, 0, b);
     if (S.bulb) { const m = mesh(G('bulb', () => new THREE.SphereGeometry(9, 10, 8)), GLOW(S.bulb), 8, 44, 0, b); o.bulb = m; }
@@ -253,6 +268,13 @@ function buildWorld() {
     }
     if (k === 'tank' && o.w <= 80) { const m = mesh(G('tube', () => new THREE.CylinderGeometry(1, 1, 1, 18)), new THREE.MeshStandardMaterial({ color: th === 'zero' ? '#4ade80' : '#7dd3fc', transparent: true, opacity: 0.55, emissive: th === 'zero' ? '#16a34a' : '#0369a1', emissiveIntensity: 0.8, roughness: 0.1 }), cx, 55, cy, world); m.scale.set(o.w / 2, 110, o.w / 2); continue; }
     if (k === 'tank') { const g = new THREE.Group(), m = M('#4d5a32', { metalness: 0.4 }); mesh(box(o.w, 30, o.h), m, 0, 18, 0, g).castShadow = true; mesh(G('turret', () => new THREE.CylinderGeometry(20, 22, 18, 12)), m, -6, 42, 0, g); const br = mesh(box(62, 8, 8), m, 30, 44, 0, g); br.castShadow = true; g.position.set(cx, 0, cy); world.add(g); continue; }
+    if (k === 'furn') { // meubles du rez-de-chaussée des bâtiments à étage
+      const g = new THREE.Group(), wood = M(['#7c4a22', '#5b3a1e', '#8b5a2b', '#6b4423'][o.hue % 4], { map: tex.wood }), sh = m => { m.castShadow = m.receiveShadow = true; return m; };
+      if (o.p === 'shelf') { sh(mesh(box(o.w, 70, o.h), wood, 0, 35, 0, g)); for (let r = 0; r < 3; r++) for (let b = 0; b < 7; b++) mesh(box(11, 16, o.h - 6), M(['#b91c1c', '#1d4ed8', '#ca8a04', '#15803d'][(b + r) % 4]), -o.w / 2 + 12 + b * 15, 12 + r * 22, 4, g); }
+      else if (o.p === 'table') { sh(mesh(box(o.w, 4, o.h), wood, 0, 30, 0, g)); for (const [lx, lz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) mesh(box(4, 28, 4), wood, lx * (o.w / 2 - 5), 14, lz * (o.h / 2 - 5), g); mesh(G('mug', () => new THREE.CylinderGeometry(3, 3, 7, 8)), M('#e5e7eb'), -10, 35, 0, g); }
+      else { const c = M(['#7f1d1d', '#1e3a8a', '#365314', '#57534e'][o.hue % 4], { map: tex.leaf }); sh(mesh(box(o.w, 18, o.h), c, 0, 9, 0, g)); sh(mesh(box(9, 38, o.h), c, o.w / 2 - 4.5, 19, 0, g)); for (const z of [-1, 1]) mesh(box(o.w, 26, 8), c, 0, 13, z * (o.h / 2 - 4), g); }
+      g.position.set(cx, 0, cy); world.add(g); continue;
+    }
     let h = OBH[k] ?? 60, side = M('#8a8a8a', { map: tex.concrete });
     if (k === 'building') { h = 140 + ((o.w * 7 + o.h * 3) % 90); side = new THREE.MeshStandardMaterial({ color: th === 'fire' ? '#4a403a' : BCOL[hue % BCOL.length], map: tex.facade, emissiveMap: tex.facadeE, emissive: '#ffd98a', emissiveIntensity: 0, roughness: 0.9 }); side.userData.night = 1; }
     else if (k === 'cabin') side = M(['#7a5030', '#6a4228', '#8a6038'][hue % 3], { map: tex.wood });
@@ -279,6 +301,10 @@ function buildWorld() {
     const lint = M('#7d746a', { map: tex.brick }); mesh(box(86, F + 34 - 82, T), lint, tw.x + 150 + 43, 82 + (F + 34 - 82) / 2, tw.y + tw.h - T / 2, world);
     mesh(box(46, 30, 36), M('#52525b', { map: tex.metal, metalness: 0.5 }), tw.x + tw.w - 58, F + 15, tw.y + tw.h - 52, world).castShadow = true; // clim
     const lamp = mesh(box(10, 4, 10), GLOW('#fef3c7'), tw.x + tw.w / 2, F - 10, tw.y + tw.h / 2, world); lamp.userData.lamp = 1;
+    // mât + drapeau sur la terrasse : on repère les bâtiments à étage de loin
+    const fx = tw.x + tw.w - 30, fy = tw.y + 30, fc = ['#f59e0b', '#ef4444', '#22c55e', '#3b82f6', '#a855f7', '#eab308'][tw.hue % 6];
+    mesh(G('fpole', () => new THREE.CylinderGeometry(2, 2.5, 190, 6)), M('#d4d4d8', { metalness: 0.7 }), fx, F + 95, fy, world);
+    mesh(box(2, 34, 56), M(fc, { side: THREE.DoubleSide }), fx, F + 172, fy - 29, world);
   }
   // petits objets de décor
   for (const d of map.decor) if (d.kind === 'prop') {
@@ -323,7 +349,7 @@ const lerpTo = (o, x, y, h, k) => { const p = o.g.position; if (o.fresh === unde
 function updateWorld(dt, now, players, zs, meI) {
   const S = E.S, t = now / 1000, kk = 1 - Math.exp(-dt * 14);
   // zombies
-  sync('z', zs, z => z[0], z => { const o = zombieModel(z[3]); o.onGone = () => { if (dying.length > 40) return false; o.dieT = 0; dying.push(o); return true; }; return o; }, (o, z) => {
+  sync('z', zs, z => z[0], z => { const o = zombieModel(z[3], z[0]); o.onGone = () => { if (dying.length > 40) return false; o.dieT = 0; dying.push(o); return true; }; return o; }, (o, z) => {
     const [, x, y, type, hp, a, fl] = z, T = E.ST.ztypes[type] || {};
     o.g.visible = !(fl & 4) && !(fl & 512); o.hp = hp; o.x = x; o.y = y;
     const lift = (fl & 256 ? 26 : 0) + (z[7] || 0); o.g.position.set(x, o.g.position.y + (lift - o.g.position.y) * kk, y); o.g.rotation.y = -a;
@@ -423,7 +449,7 @@ function updateWorld(dt, now, players, zs, meI) {
   // largage
   sync('cr', S.crate ? [S.crate] : [], () => 1, () => { const g = new THREE.Group(); mesh(box(40, 40, 40), M('#3f6212', { map: tex.wood }), 0, 20, 0, g).castShadow = true; const chute = mesh(G('chute', () => new THREE.SphereGeometry(45, 16, 8, 0, TAU, 0, Math.PI / 2)), M('#ef4444', { side: THREE.DoubleSide }), 0, 110, 0, g); return { g, chute }; }, (o, c) => { at(o, c.x, c.y, c.fall * 300); o.chute.visible = c.fall > 0; if (!c.fall && Math.random() < 0.3) P.burst(c.x, c.y, { n: 1, color: '#4ade80', speed: 20, life: 1.5, size: 8, grav: -60, glow: true, h: 40 }); });
   // voitures conduisibles
-  sync('car', S.cars, c => c[0], c => { const g = new THREE.Group(); mesh(box(88, 26, 44), M(c[6], { metalness: 0.65, roughness: 0.3 }), 0, 21, 0, g).castShadow = true; mesh(box(46, 20, 38), M('#0f172a', { metalness: 0.8, roughness: 0.1 }), -6, 43, 0, g); for (const [wx, wz] of [[28, 22], [28, -22], [-28, 22], [-28, -22]]) { const w = mesh(G('wheel', () => new THREE.CylinderGeometry(9, 9, 6, 12)), M('#111'), wx, 9, wz, g); w.rotation.x = Math.PI / 2; } for (const sd of [1, -1]) mesh(box(2, 6, 9), GLOW('#fef9c3'), 44, 24, sd * 13, g); return { g }; }, (o, c) => { lerpTo(o, c[1], c[2], 0, kk); o.g.rotation.y = -c[3]; o.g.visible = c[4] > 0; if (c[4] < 35 && Math.random() < 0.3) P.burst(c[1], c[2], { n: 1, color: ['#57534e', '#f97316'], speed: 20, life: 1, size: 9, grav: -60, h: 40 }); });
+  sync('car', S.cars, c => c[0], c => carModel(c[7], c[6]), (o, c) => { lerpTo(o, c[1], c[2], 0, kk); o.g.rotation.y = -c[3]; o.g.visible = c[4] > 0; if (c[4] < 35 && Math.random() < 0.3) P.burst(c[1], c[2], { n: 1, color: ['#57534e', '#f97316'], speed: 20, life: 1, size: 9, grav: -60, h: 40 }); });
   // drones
   sync('dn', S.drones, d => d[0], d => { const g = new THREE.Group(); mesh(box(16, 6, 16), M('#1f2937', { metalness: 0.7 }), 0, 0, 0, g); mesh(box(17, 1.5, 17), GLOW(d[4]), 0, 3.5, 0, g); const rot = []; for (const [x, z] of [[-12, -12], [12, -12], [-12, 12], [12, 12]]) rot.push(mesh(box(14, 0.8, 2), M('#e5e7eb'), x, 4, z, g)); return { g, rot }; }, (o, d) => { lerpTo(o, d[1], d[2], 90 + Math.sin(t * 3 + d[0]) * 4, kk); o.g.rotation.y = -d[3]; o.rot.forEach(r => { r.rotation.y = t * 40; }); });
   // défense : générateur, pièges, projecteurs
@@ -475,6 +501,33 @@ function updateAim(pos) {
   aim = { x: P.x, y: P.z, h: P.y, d, ad, a: d > 30 ? Math.atan2(P.z - pos.y, P.x - pos.x) : yaw, dir: ray.ray.direction.clone(), t3: h ? h.distance : 2600 };
 }
 const TWS = () => E.ST?.map?.towers || [];
+// modèles 3D des véhicules (avant = +x)
+function carModel(type, col) {
+  const g = new THREE.Group(), [L, Wd] = VSIZE[type] || VSIZE.voiture, l = L / 2, w = Wd / 2, paint = M(col, { metalness: 0.65, roughness: 0.3 }), glass = M('#0f172a', { metalness: 0.8, roughness: 0.1 }), dark = M('#27272a', { metalness: 0.5 });
+  const wheel = (x, z, r, t) => { const m = mesh(G('wh' + r + t, () => new THREE.CylinderGeometry(r, r, t, 14)), M('#111'), x, r, z, g); m.rotation.x = Math.PI / 2; };
+  const sh = m => { m.castShadow = true; return m; };
+  if (type === 'quad') {
+    sh(mesh(box(L - 14, 14, Wd - 16), paint, 0, 24, 0, g)); sh(mesh(box(20, 8, 16), dark, -4, 35, 0, g)); mesh(box(4, 16, 4), dark, l - 12, 38, 0, g); mesh(box(4, 3, Wd - 8), dark, l - 12, 46, 0, g);
+    for (const [x, z] of [[l - 10, w - 4], [l - 10, -w + 4], [-l + 10, w - 4], [-l + 10, -w + 4]]) wheel(x, z, 12, 9);
+    for (const sd of [1, -1]) mesh(box(2, 4, 6), GLOW('#fef9c3'), l - 6, 28, sd * 7, g);
+  } else if (type === 'pickup') {
+    sh(mesh(box(L, 24, Wd), paint, 0, 22, 0, g)); sh(mesh(box(34, 22, Wd - 6), paint, 8, 45, 0, g)); mesh(box(30, 16, Wd - 4), glass, 8, 46, 0, g);
+    mesh(box(L * 0.42, 4, Wd - 8), dark, -l + L * 0.23, 35, 0, g); for (const z of [w - 2, -w + 2]) mesh(box(L * 0.44, 12, 3), paint, -l + L * 0.23, 40, z, g);
+    for (const [x, z] of [[l - 22, w], [l - 22, -w], [-l + 22, w], [-l + 22, -w]]) wheel(x, z, 11, 8);
+    for (const sd of [1, -1]) mesh(box(2, 6, 10), GLOW('#fef9c3'), l, 26, sd * 15, g);
+  } else if (type === 'camion') {
+    const arm = M('#4b5563', { map: tex.metal, metalness: 0.6, roughness: 0.5 });
+    sh(mesh(box(L * 0.68, 52, Wd), arm, -l + L * 0.34, 44, 0, g)); mesh(box(L * 0.68 + 1, 8, Wd + 1), paint, -l + L * 0.34, 52, 0, g);
+    sh(mesh(box(L * 0.3, 40, Wd - 4), arm, l - L * 0.15, 38, 0, g)); mesh(box(4, 16, Wd - 10), glass, l - 1, 46, 0, g); mesh(box(6, 10, Wd + 2), dark, l + 2, 18, 0, g); // pare-chocs
+    for (const x of [l - 20, -l + 22, -l + 50]) for (const z of [w, -w]) wheel(x, z, 14, 10);
+    for (const sd of [1, -1]) mesh(box(2, 6, 10), GLOW('#fef9c3'), l + 1, 30, sd * 18, g);
+  } else {
+    sh(mesh(box(88, 26, 44), paint, 0, 21, 0, g)); mesh(box(46, 20, 38), glass, -6, 43, 0, g);
+    for (const [x, z] of [[28, 22], [28, -22], [-28, 22], [-28, -22]]) wheel(x, z, 9, 6);
+    for (const sd of [1, -1]) mesh(box(2, 6, 9), GLOW('#fef9c3'), 44, 24, sd * 13, g);
+  }
+  return { g };
+}
 const myH = () => E.pred ? ZL.heightOf(E.pred, TWS()) : 0;
 const pH = p => p.id === E.api.myId ? myH() : ZL.heightOf(p, TWS());
 const isIn = (o, g) => { for (; o; o = o.parent) if (o === g) return true; return false; };
@@ -653,7 +706,7 @@ const view = {
     const on = (t, ev, f, o) => { t.addEventListener(ev, f, o); L.push([t, ev, f, o]); };
     on(cv, 'click', () => { if (!isTouch() && !E.shopOpen && !E.picking) cv.requestPointerLock?.(); });
     on(document, 'pointerlockchange', () => { locked = document.pointerLockElement === cv; });
-    on(document, 'mousemove', e => { if (!locked) return; yaw += e.movementX * 0.0024; pitch = clamp(pitch - e.movementY * 0.0024, -1.55, 1.55); });
+    on(document, 'mousemove', e => { if (!locked) return; const k = 0.0024 * KB.sens(); yaw += e.movementX * k; pitch = clamp(pitch - e.movementY * k, -1.55, 1.55); });
     on(window, 'keydown', e => { if (e.code === 'KeyP' && !e.target.closest?.('input,textarea')) third = !third; });
     let tid = null, tx = 0, ty = 0;
     on(cv, 'touchstart', e => { for (const t of e.changedTouches) if (t.clientX > innerWidth * 0.45 && tid == null) { tid = t.identifier; tx = t.clientX; ty = t.clientY; } }, { passive: true });
@@ -684,7 +737,7 @@ const view = {
     const fw = (k.u ? 1 : 0) - (k.d ? 1 : 0) - j.y, sd = (k.r ? 1 : 0) - (k.l ? 1 : 0) + j.x, fx = Math.cos(yaw), fy = Math.sin(yaw);
     let mx = fx * fw - fy * sd, my = fy * fw + fx * sd; const L = Math.hypot(mx, my); if (L > 1) { mx /= L; my /= L; }
     const fire = locked || isTouch(), A = aim ? aim.a : yaw;
-    return { u: false, d: false, l: false, r: false, mx: +mx.toFixed(3), my: +my.toFixed(3), a: +(((A % TAU) + TAU) % TAU).toFixed(3), f: fire && inp.mouse.down, f2: fire && inp.mouse.down2, x: aim ? Math.round(aim.x) : ap.x, y: aim ? Math.round(aim.y) : ap.y, ad: aim ? Math.round(aim.ad) : 0 };
+    return { u: false, d: false, l: false, r: false, mx: +mx.toFixed(3), my: +my.toFixed(3), a: +(((A % TAU) + TAU) % TAU).toFixed(3), f: fire && inp.mouse.down, f2: fire && inp.mouse.down2, x: aim ? Math.round(aim.x) : ap.x, y: aim ? Math.round(aim.y) : ap.y, ad: aim ? Math.round(aim.ad) : 0, ah: aim && aim.d < 900 ? Math.max(0, Math.round(aim.h)) : 0 };
   },
 };
 export default make3d(view);

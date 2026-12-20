@@ -7,6 +7,7 @@
 import { zsound as Z } from '../lib/zsound.js';
 import * as ZL from '../lib/zlevel.js';
 import { shell, endScreen, sfx, esc, css, Stage, Input, InputSender, Interp, Particles, Floaters, loop, D, hud, clamp } from '../lib/kit.js';
+import * as KB from '../lib/keybind.js';
 
 const ZCOL = {
   normal: ['#6b8f4e', '#3f5a2c'], rapide: ['#9fb84a', '#5d7024'], rampant: ['#7d6b4f', '#4a3d2a'], chien: ['#6b4f3a', '#3b2a1e'], brute: ['#4e6b3a', '#2a3b1f'],
@@ -36,7 +37,8 @@ const BCOL = ['#475569', '#57534e', '#52525b', '#4b5563', '#5b4a3a', '#3f4f5f'];
 const CARCOL = ['#b91c1c', '#1d4ed8', '#e5e7eb', '#111827', '#15803d', '#a16207', '#6b21a8'];
 const WLEN = { katana: 40, clouteuse: 28, doubleuzi: 22, acide: 32, railgun: 46, pistolet: 18, machette: 30, revolver: 22, smg: 24, pompe: 30, arbalete: 30, fusil: 34, pompeauto: 32, cryo: 32, sniper: 44, lanceflammes: 32, scie: 30, lancegrenades: 30, plasma: 34, tesla: 30, laser: 36, roquette: 40, minigun: 36 };
 const WCOL = { katana: '#e5e7eb', railgun: '#0f172a', acide: '#4d7c0f', machette: '#d4d4d8', lanceflammes: '#b45309', laser: '#0891b2', lancegrenades: '#4d7c0f', minigun: '#52525b', cryo: '#0ea5e9', plasma: '#7c3aed', tesla: '#ca8a04', roquette: '#3f6212', arbalete: '#78350f', scie: '#9ca3af', revolver: '#a8a29e' };
-const KEYS = '<kbd>E</kbd> capacité · <kbd>C</kbd> voiture · <kbd>B</kbd> boutique · <kbd>R</kbd> recharger · <kbd>G</kbd> grenade · <kbd>V</kbd> molotov · <kbd>X</kbd> mine · <kbd>T</kbd> tourelle · <kbd>F</kbd> barricade · <kbd>H</kbd> soin · <kbd>Maj</kbd> sprint · <kbd>Espace</kbd> saut · <kbd>A</kbd> accroupi · <kbd>1-9</kbd> armes';
+const KEYS = () => [['KeyE', 'capacité'], ['KeyC', 'véhicule'], ['KeyB', 'boutique'], ['KeyR', 'recharger'], ['KeyG', 'grenade'], ['KeyV', 'molotov'], ['KeyX', 'mine'], ['KeyT', 'tourelle'],
+  ['KeyF', 'barricade'], ['KeyH', 'soin'], ['ShiftLeft', 'sprint'], ['Space', 'saut'], ['KeyQ', 'accroupi']].map(([c, t]) => `<kbd>${esc(KB.kn(c))}</kbd> ${t}`).join(' · ') + ' · <kbd>1-9</kbd> armes · <kbd>⌨️</kbd> changer les touches';
 
 css('zs-css', `
 .zs-hud .tl { position:absolute; left:14px; top:62px; max-width:320px; } .zs-hud .tr { position:absolute; right:14px; top:62px; display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
@@ -82,6 +84,7 @@ css('zs-css', `
 .zs-pick .box { background:rgba(12,14,20,.97); border:1px solid #3f3f46; border-radius:20px; padding:20px; width:min(980px,96vw); max-height:90vh; overflow:auto; }
 .zs-pick .cls { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px; margin:12px 0; }
 .zs-keys { position:absolute; left:50%; bottom:14px; transform:translateX(-50%); font-size:12px; color:#cbd5e1; background:rgba(0,0,0,.5); padding:6px 12px; border-radius:14px; max-width:min(760px, calc(100% - 640px)); text-align:center; line-height:1.9; }
+.zs-near { position:absolute; left:50%; bottom:112px; transform:translateX(-50%); background:rgba(0,0,0,.6); color:#f4f4f5; padding:6px 12px; border-radius:10px; font-size:14px; font-weight:600; pointer-events:none; white-space:nowrap; } .zs-near:empty { display:none; }
 .zs-mini { position:absolute; right:14px; bottom:130px; border-radius:10px; border:1px solid rgba(255,255,255,.2); background:rgba(0,0,0,.5); }
 .zs-ready { pointer-events:auto; margin-top:10px; }
 .zs-vig { position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at center, transparent 50%, rgba(200,0,0,.55)); opacity:0; transition:opacity .3s; }
@@ -186,6 +189,13 @@ function drawObstacle(g, o, theme) {
       g.strokeStyle = '#2d1a0b'; g.lineWidth = 6; g.strokeRect(o.x + 3, o.y + 3, o.w - 6, o.h - 6); g.beginPath(); g.moveTo(o.x, cy); g.lineTo(o.x + o.w, cy); g.stroke();
       D.rrect(g, o.x + o.w * 0.7, o.y + 12, 18, 18, 2, '#44403c'); break;
     }
+    case 'furn': {
+      const wood = ['#7c4a22', '#5b3a1e', '#8b5a2b', '#6b4423'][o.hue % 4];
+      if (o.p === 'shelf') { D.rrect(g, o.x, o.y, o.w, o.h, 2, wood, '#2a1a0d', 2); for (let k = 0; k < 8; k++) { g.fillStyle = ['#b91c1c', '#1d4ed8', '#ca8a04', '#15803d'][k % 4]; g.fillRect(o.x + 6 + k * 14, o.y + 4, 9, o.h - 8); } }
+      else if (o.p === 'table') { D.shadow(g, o.x + o.w / 2 + 3, o.y + o.h / 2 + 4, o.w / 2, o.h / 2); D.rrect(g, o.x, o.y, o.w, o.h, 4, wood, '#2a1a0d', 2); D.circle(g, o.x + o.w * 0.3, o.y + o.h / 2, 5, '#e5e7eb', '#0005', 1); }
+      else { const c = ['#7f1d1d', '#1e3a8a', '#365314', '#57534e'][o.hue % 4]; D.rrect(g, o.x, o.y, o.w, o.h, 6, c, '#0008', 2); D.rrect(g, o.x + o.w - 10, o.y + 2, 8, o.h - 4, 3, '#0003'); }
+      break;
+    }
     case 'bed': { D.rrect(g, o.x, o.y, o.w, o.h, 6, '#94a3b8', '#334155', 2); D.rrect(g, o.x + 4, o.y + 4, o.w - 8, o.h - 8, 5, '#f1f5f9'); D.rrect(g, o.x + 8, o.y + 6, o.w - 16, 20, 6, '#fff', '#cbd5e1', 1); if (Math.random() < 0.5) blob(g, cx, cy + 10, 14, 'rgba(127,29,29,.6)', 6); D.rrect(g, o.x + 4, o.y + 34, o.w - 8, o.h - 40, 4, Math.random() < 0.5 ? '#5eead4' : '#93c5fd'); break; }
     case 'container': {
       const c = ['#b91c1c', '#1d4ed8', '#15803d', '#c2410c', '#0f766e', '#a16207'][o.hue % 6], horiz = o.w > o.h;
@@ -238,6 +248,7 @@ function drawStairs(g, st, a) {
 }
 // terrasses des bâtiments à étage (transparentes quand on est au rez-de-chaussée dessous)
 const TWS = () => ST.map.towers || [];
+export const VSIZE = { voiture: [88, 44], quad: [56, 36], pickup: [104, 50], camion: [128, 58] }, VNAME = { voiture: 'Voiture', quad: 'Quad', pickup: 'Pick-up', camion: 'Camion blindé' };
 const hOf = p => ZL.heightOf(p.id === api.myId && pred ? pred : p, TWS());
 function drawRoofs(g, t) {
   const mine = pred && ZL.heightOf(pred, TWS()) < 55 ? ZL.inTower(pred.x, pred.y, TWS()) : -1;
@@ -461,6 +472,38 @@ function drawPlayer(g, p, t) {
   }
 }
 
+// apparences des zombies de base : choisies d'après l'id (identiques pour tous les joueurs)
+export const ZSKINS = [
+  { name: 'Classique' },
+  { name: 'Ouvrier', shirt: '#ea580c', pants: '#1e3a8a', hat: 'helmet', hatC: '#facc15' },
+  { name: 'Policier', shirt: '#1e3a8a', pants: '#0f172a', hat: 'cap', hatC: '#0f172a' },
+  { name: 'Infirmier', shirt: '#e2e8f0', pants: '#cbd5e1', extra: 'blood' },
+  { name: 'Cuisinier', shirt: '#f5f5f4', pants: '#27272a', hat: 'toque', hatC: '#ffffff' },
+  { name: 'Soldat', shirt: '#4d5a32', pants: '#3f4a28', hat: 'helmet', hatC: '#3f4a28' },
+  { name: 'Punk', shirt: '#18181b', pants: '#334155', hat: 'mohawk', hatC: '#ec4899', skin: '#8fb06c' },
+  { name: 'Employé', shirt: '#3f3f46', pants: '#18181b', extra: 'tie' },
+  { name: 'Joggeur', shirt: '#dc2626', pants: '#111827', hat: 'band', hatC: '#ffffff' },
+  { name: 'Pompier', shirt: '#92400e', pants: '#78350f', hat: 'helmet', hatC: '#b91c1c' },
+  { name: 'Écolier', shirt: '#2563eb', pants: '#475569', hat: 'cap', hatC: '#dc2626', skin: '#86a466' },
+  { name: 'Fermier', shirt: '#1d4ed8', pants: '#1e3a8a', hat: 'straw', hatC: '#d6b45a', skin: '#789857' },
+  { name: 'Touriste', shirt: '#f472b6', pants: '#e7e5e4', hat: 'cap', hatC: '#facc15', skin: '#9ab872' },
+  { name: 'Mineur', shirt: '#57534e', pants: '#292524', hat: 'helmet', hatC: '#fbbf24', extra: 'lamp' },
+];
+const SKIN_TYPES = new Set(['normal', 'rapide', 'brute']);
+export const zskin = (type, id) => SKIN_TYPES.has(type) ? ZSKINS[(id * 7919 + 13) % ZSKINS.length] : null;
+function drawHat(g, r, sk) {
+  const hx = r * 0.1, hr = r * 0.62, c = sk.hatC;
+  if (sk.extra === 'blood') { D.circle(g, -r * 0.3, r * 0.4, r * 0.28, '#991b1b'); D.circle(g, -r * 0.05, -r * 0.45, r * 0.18, '#b91c1c'); }
+  if (sk.extra === 'tie') { g.fillStyle = '#b91c1c'; g.fillRect(-r * 0.6, -r * 0.08, r * 0.55, r * 0.16); }
+  switch (sk.hat) {
+    case 'helmet': D.circle(g, hx, 0, hr * 1.05, c, 'rgba(0,0,0,.45)', 1.5); if (sk.extra === 'lamp') D.circle(g, hx + hr * 0.8, 0, r * 0.16, '#fef9c3'); break;
+    case 'cap': D.circle(g, hx - 1, 0, hr * 0.95, c, 'rgba(0,0,0,.4)', 1.5); g.fillStyle = c; g.fillRect(hx + hr * 0.5, -hr * 0.6, hr * 0.7, hr * 1.2); break;
+    case 'toque': D.circle(g, hx - 1, 0, hr * 1.1, c, '#d4d4d8', 2); break;
+    case 'mohawk': g.fillStyle = c; g.fillRect(hx - hr, -r * 0.1, hr * 2, r * 0.2); break;
+    case 'band': g.strokeStyle = c; g.lineWidth = r * 0.14; g.beginPath(); g.arc(hx, 0, hr * 0.85, 0, 7); g.stroke(); break;
+    case 'straw': D.circle(g, hx, 0, hr * 1.55, c, '#a16207', 1.5); D.circle(g, hx, 0, hr * 0.8, '#b8923a'); break;
+  }
+}
 function zBody(g, r, c1, c2, t, id, armK = 1.3) {
   const arm = r * armK;
   for (const s of [-1, 1]) { g.strokeStyle = c2; g.lineWidth = r * 0.42; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, s * r * 0.6); g.lineTo(arm + Math.sin(t * 9 + id + s) * 3, s * r * 0.45); g.stroke(); D.circle(g, arm + Math.sin(t * 9 + id + s) * 3, s * r * 0.45, r * 0.24, c1); }
@@ -600,8 +643,11 @@ function drawZombie(g, z, t) {
       zBody(g, r, '#f97316', '#7c2d12', t, id, 1.1);
       for (let k = 0; k < 8; k++) D.circle(g, -r * 0.2 + Math.cos(k * 1.9 + t * 3) * r * 0.5, Math.sin(k * 2.3 + t * 2) * r * 0.6, r * 0.15, k % 2 ? '#fde047' : '#ef4444');
       eyes(g, r, '#fff7ae'); break;
-    default:
-      zBody(g, r, c1, c2, t, id, type === 'brute' ? 1.1 : type === 'rapide' ? 1.45 : 1.3);
+    default: {
+      const sk = zskin(type, id);
+      zBody(g, r, sk?.skin || c1, sk?.shirt || c2, t, id, type === 'brute' ? 1.1 : type === 'rapide' ? 1.45 : 1.3);
+      if (sk) drawHat(g, r, sk);
+    }
       if (type === 'blinde') { g.fillStyle = '#94a3b8'; g.fillRect(r * 0.9, -r * 0.95, r * 0.3, r * 1.9); g.strokeStyle = '#1e293b'; g.lineWidth = 2; g.strokeRect(r * 0.9, -r * 0.95, r * 0.3, r * 1.9); D.circle(g, r * 0.1, 0, r * 0.62, '#475569', '#0f172a', 2); g.fillStyle = '#0f172a'; g.fillRect(r * 0.4, -r * 0.35, r * 0.2, r * 0.7); }
       if (type === 'kamikaze') { g.fillStyle = '#fbbf24'; g.fillRect(-r * 0.7, -r * 0.5, r * 0.5, r); D.circle(g, -r * 0.45, 0, 3, Math.sin(t * 20) > 0 ? '#ef4444' : '#7f1d1d'); }
       if (type === 'invocateur') { g.strokeStyle = `rgba(192,132,252,${0.5 + Math.sin(t * 5) * 0.3})`; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, r * 1.5, 0, 7); g.stroke(); }
@@ -742,7 +788,12 @@ function frame(dt, now) {
   }
   if (S.survivor) { const sv = S.survivor; D.shadow(g, sv.x + 3, sv.y + 8, 14, 8); D.circle(g, sv.x, sv.y, 14, '#f59e0b', '#78350f', 2); D.circle(g, sv.x, sv.y - 2, 7, '#fde68a'); D.bar(g, sv.x - 18, sv.y - 26, 36, 4, sv.hp / 100, '#4ade80'); D.text(g, '🧑 Survivant', sv.x, sv.y - 36, { size: 11 }); D.circle(g, ST.W / 2, ST.H / 2, 140, null, 'rgba(74,222,128,.5)', 3); }
   // voitures
-  for (const [, x, y, a, hpk, dr, col] of S.cars || []) { if (!visible(x, y) || hpk <= 0) continue; D.shadow(g, x + 5, y + 8, 46, 24); g.save(); g.translate(x, y); g.rotate(a); D.rrect(g, -44, -22, 88, 44, 12, col, '#000', 2); D.rrect(g, -6, -18, 30, 36, 6, 'rgba(15,23,42,.85)'); D.rrect(g, -34, -18, 22, 36, 6, 'rgba(15,23,42,.6)'); g.fillStyle = '#fef9c3'; g.fillRect(40, -18, 5, 9); g.fillRect(40, 9, 5, 9); g.restore(); if (hpk < 100) D.bar(g, x - 30, y - 36, 60, 5, hpk / 100, hpk > 40 ? '#4ade80' : '#ef4444'); if (!dr && me && Math.hypot(me.x - x, me.y - y) < 90) D.text(g, 'C : conduire', x, y - 46, { size: 12, color: '#fde047' }); if (hpk < 35 && Math.random() < 0.3) parts.burst(x, y, { n: 1, color: ['#57534e', '#f97316'], speed: 30, life: 0.8, size: 8, grav: -50 }); }
+  for (const [, x, y, a, hpk, dr, col, type] of S.cars || []) { if (!visible(x, y) || hpk <= 0) continue; const [L, Wd] = VSIZE[type] || VSIZE.voiture, l = L / 2, w = Wd / 2; D.shadow(g, x + 5, y + 8, l + 2, w + 2); g.save(); g.translate(x, y); g.rotate(a);
+    if (type === 'quad') { for (const [wx, wy] of [[l - 8, -w], [l - 8, w - 8], [-l + 2, -w], [-l + 2, w - 8]]) D.rrect(g, wx - 4, wy, 12, 8, 3, '#111'); D.rrect(g, -l + 6, -w + 6, L - 12, Wd - 12, 8, col, '#000', 2); D.rrect(g, -6, -5, 18, 10, 4, '#1f2937'); g.fillStyle = '#d4d4d8'; g.fillRect(l - 10, -w + 4, 4, Wd - 8); }
+    else if (type === 'pickup') { D.rrect(g, -l, -w, L, Wd, 10, col, '#000', 2); D.rrect(g, -l + 6, -w + 6, L * 0.48, Wd - 12, 4, 'rgba(0,0,0,.35)'); D.rrect(g, 4, -w + 5, 26, Wd - 10, 6, 'rgba(15,23,42,.85)'); }
+    else if (type === 'camion') { D.rrect(g, -l, -w, L, Wd, 6, '#4b5563', '#000', 2); D.rrect(g, -l + 4, -w + 4, L * 0.66, Wd - 8, 3, col); for (let k = 0; k < 4; k++) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(-l + 10 + k * 20, -w + 4, 3, Wd - 8); } D.rrect(g, l - 36, -w + 6, 26, Wd - 12, 5, 'rgba(15,23,42,.9)'); g.fillStyle = '#9ca3af'; g.fillRect(l - 4, -w + 2, 5, Wd - 4); }
+    else { D.rrect(g, -l, -w, L, Wd, 12, col, '#000', 2); D.rrect(g, -6, -18, 30, 36, 6, 'rgba(15,23,42,.85)'); D.rrect(g, -34, -18, 22, 36, 6, 'rgba(15,23,42,.6)'); }
+    g.fillStyle = '#fef9c3'; g.fillRect(l - 4, -w + 4, 5, 9); g.fillRect(l - 4, w - 13, 5, 9); g.restore(); if (hpk < 100) D.bar(g, x - 30, y - 36, 60, 5, hpk / 100, hpk > 40 ? '#4ade80' : '#ef4444'); if (!dr && me && Math.hypot(me.x - x, me.y - y) < 90) D.text(g, `C : conduire (${VNAME[type] || 'Voiture'})`, x, y - w - 24, { size: 12, color: '#fde047' }); if (hpk < 35 && Math.random() < 0.3) parts.burst(x, y, { n: 1, color: ['#57534e', '#f97316'], speed: 30, life: 0.8, size: 8, grav: -50 }); }
   // frappes aériennes (cibles)
   for (const [x, y, tt] of S.strikes || []) { D.circle(g, x, y, 130, 'rgba(239,68,68,.08)', `rgba(239,68,68,${0.5 + Math.sin(t * 20) * 0.4})`, 3); D.text(g, '🎯', x, y, { size: 20, stroke: false }); }
   for (const z of zs) if (!(z[7] > 55)) drawZombie(g, z, t);
@@ -827,8 +878,25 @@ function frame(dt, now) {
   drawMini();
 }
 
+// Message d'aide quand on est près d'un objet avec lequel on peut interagir
+function nearHint() {
+  if (!pred || !me?.alive || me.down || !S) return '';
+  const tw = TWS(), up = ZL.levelOf(pred, tw) === 1, d = (x, y) => Math.hypot(pred.x - x, pred.y - y);
+  for (const [, x, y, kind, cd, , lv] of S.sup || []) if (!!lv === up && d(x, y) < 70) {
+    const what = kind === 'ammo' ? 'de munitions' : 'de soin';
+    return cd ? `⏳ Station ${what} : prête dans ${cd} s` : `${kind === 'ammo' ? '🔫' : '➕'} Reste sur la station ${what} pour l’utiliser`;
+  }
+  if (pred.onSt != null) return '🪜 Escalier : monte vers la terrasse ou redescends';
+  if (up) return '🏢 Terrasse : les zombies doivent prendre l’escalier pour t’atteindre';
+  for (const t of tw) if (d(t.st.x + t.st.w / 2, t.st.y + t.st.h) < 90) return '🪜 Escalier : avance tout droit pour monter sur la terrasse';
+  if (ZL.inTower(pred.x, pred.y, tw) >= 0) return '🏠 Rez-de-chaussée : l’escalier mène à la terrasse et à une station';
+  for (const b of S.xb || []) if (d(b[1], b[2]) < 110) return '🛢️ Baril explosif : tire dessus quand les zombies l’entourent';
+  for (const b of S.bx || []) if (d(b[1], b[2]) < 80) return '📦 Caisse : casse-la (tir ou coup) pour peut-être trouver un bonus';
+  return '';
+}
 function renderHud() {
   if (!me) return;
+  { const h = nearHint(); if (ui.near && ui.near._h !== h) { ui.near._h = h; ui.near.textContent = h; } }
   const W = ST.weapons, w = W[me.weapon], am = S.me?.ammo[me.weapon], lvl = S.me?.wl[me.weapon] || 1;
   // vague / chapitre
   const phase = S.phase === 'pause' ? (S.wave ? `Prochaine vague dans <b>${Math.ceil(S.timer)}</b> s` : `Préparez-vous… <b>${Math.ceil(S.timer)}</b> s`) : `🧟 ${S.left} zombies restants`;
@@ -893,9 +961,10 @@ const set = (k, html) => { const el = ui[k]; if (el._h !== html) { el._h = html;
 
 function drawMini() {
   const c = ui.mini, g = c.getContext('2d'), k = c.width / ST.W;
-  if (!ui.miniBg) { ui.miniBg = document.createElement('canvas'); ui.miniBg.width = c.width; ui.miniBg.height = c.height; const mg = ui.miniBg.getContext('2d'); mg.fillStyle = '#1f2937'; mg.fillRect(0, 0, c.width, c.height); mg.fillStyle = '#4b5563'; for (const o of ST.map.obs) mg.fillRect(o.x * k, o.y * k, Math.max(1, o.w * k), Math.max(1, o.h * k)); }
+  if (!ui.miniBg) { ui.miniBg = document.createElement('canvas'); ui.miniBg.width = c.width; ui.miniBg.height = c.height; const mg = ui.miniBg.getContext('2d'); mg.fillStyle = '#1f2937'; mg.fillRect(0, 0, c.width, c.height); mg.fillStyle = '#4b5563'; for (const o of ST.map.obs) mg.fillRect(o.x * k, o.y * k, Math.max(1, o.w * k), Math.max(1, o.h * k)); mg.fillStyle = 'rgba(245,158,11,.45)'; mg.strokeStyle = '#f59e0b'; for (const t of TWS()) { mg.fillRect(t.x * k, t.y * k, t.w * k, t.h * k); mg.strokeRect(t.x * k + .5, t.y * k + .5, t.w * k, t.h * k); } }
   g.drawImage(ui.miniBg, 0, 0);
   for (const z of S.zombies) { const boss = ST.ztypes[z[3]]?.boss; g.fillStyle = boss ? '#f0abfc' : z[6] & 64 ? '#fbbf24' : '#ef4444'; const s = boss ? 6 : 2; g.fillRect(z[1] * k - s / 2, z[2] * k - s / 2, s, s); }
+  for (const [, x, y, kind, cd] of S.sup || []) { g.fillStyle = cd ? '#52525b' : kind === 'ammo' ? '#fb923c' : '#22c55e'; g.fillRect(x * k - 2, y * k - 2, 4, 4); }
   if (S.crate) { g.fillStyle = '#4ade80'; g.fillRect(S.crate.x * k - 3, S.crate.y * k - 3, 6, 6); }
   for (const d of S.drops) { g.fillStyle = '#fde047'; g.fillRect(d.x * k - 1, d.y * k - 1, 2, 2); }
   for (const p of S.players) if (p.alive) { g.fillStyle = p.color; g.beginPath(); g.arc(p.x * k, p.y * k, p.id === api.myId ? 3.5 : 2.5, 0, 7); g.fill(); }
@@ -949,11 +1018,11 @@ const game = {
     zint = new Interp(110); pint = new Interp(110);
     sender = new InputSender(api);
     ui.hud = hud(sh.main, `<div class="zs-vig"></div><div class="zs-frost"></div><div class="tl"></div><div class="tr"></div><div class="bl"></div><div class="br"></div><div class="zs-boss" style="display:none"></div><div class="zs-center"></div>
-      <canvas class="zs-mini" width="208" height="144"></canvas><div class="zs-keys">${KEYS}</div>
+      <canvas class="zs-mini" width="208" height="144"></canvas><div class="zs-keys">${KEYS()}</div><div class="zs-near"></div>
       <div class="zs-shop pe" style="display:none"></div><div class="zs-ab" style="display:none"></div><div class="zs-objw"></div><div class="zs-pickw"></div>`);
     ui.hud.classList.add('zs-hud');
     for (const k of ['tl', 'tr', 'bl', 'br']) ui[k] = ui.hud.querySelector('.' + k);
-    Object.assign(ui, { center: ui.hud.querySelector('.zs-center'), shop: ui.hud.querySelector('.zs-shop'), vig: ui.hud.querySelector('.zs-vig'), frost: ui.hud.querySelector('.zs-frost'), mini: ui.hud.querySelector('.zs-mini'), boss: ui.hud.querySelector('.zs-boss'), ab: ui.hud.querySelector('.zs-ab'), obj: ui.hud.querySelector('.zs-objw'), pick: ui.hud.querySelector('.zs-pickw') });
+    Object.assign(ui, { center: ui.hud.querySelector('.zs-center'), shop: ui.hud.querySelector('.zs-shop'), vig: ui.hud.querySelector('.zs-vig'), frost: ui.hud.querySelector('.zs-frost'), near: ui.hud.querySelector('.zs-near'), mini: ui.hud.querySelector('.zs-mini'), boss: ui.hud.querySelector('.zs-boss'), ab: ui.hud.querySelector('.zs-ab'), obj: ui.hud.querySelector('.zs-objw'), pick: ui.hud.querySelector('.zs-pickw') });
     ui.ab.onclick = () => { const w = input.world(); api.send({ type: 'ability', x: w.x, y: w.y }); };
     renderGround();
     input = new Input(stage, {
@@ -978,6 +1047,7 @@ const game = {
       onWheel: d => api.send({ type: 'weapon', dir: d }),
     });
     window.addEventListener('keydown', ui.tabBlock = e => { if (e.code === 'Tab') e.preventDefault(); });
+    window.addEventListener('kb-change', ui.kbc = () => { const k = r.querySelector('.zs-keys'); if (k) k.innerHTML = KEYS(); });
     // tactile : boutons saut / accroupi / sprint (maintenus = touche enfoncée)
     if (input.pad) [['⤒', 'Space', 140], ['⤓', 'KeyQ', 200], ['»', 'ShiftLeft', 260]].forEach(([lbl, code, b]) => {
       const el = document.createElement('div'); el.textContent = lbl;
@@ -1103,7 +1173,7 @@ const game = {
       case 'end': break;
     }
   },
-  unmount() { Z.stopAmbience(); stop?.(); input?.destroy(); stage?.destroy(); V3 = null; window.removeEventListener('keydown', ui.tabBlock); S = null; ui = {}; ground = null; },
+  unmount() { Z.stopAmbience(); stop?.(); input?.destroy(); stage?.destroy(); V3 = null; window.removeEventListener('keydown', ui.tabBlock); window.removeEventListener('kb-change', ui.kbc); S = null; ui = {}; ground = null; },
 };
 export default game;
 // Zombie 3D : même client (HUD, boutique, sons…), mais la carte est rendue par une vue 3D

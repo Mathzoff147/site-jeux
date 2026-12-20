@@ -7,7 +7,7 @@
 // =====================================================================
 const U = require('./lib/util');
 const ZL = require('../public/lib/zlevel.js'); // étages (partagé avec le client)
-const W = 3200, H = 2200, CELL = 40, TICK = 30;
+const W = 4000, H = 2800, CELL = 40, TICK = 30;
 
 // ---------------- Armes ----------------
 // dmg, rate (s), mag, reload (s), spread, pellets, speed, range, pierce, aoe, reserve (-1 = infini)
@@ -202,7 +202,7 @@ function mapCity(theme) {
     } else if (roll < 0.8) { decor.push({ kind: 'park', x: x0, y: y0, w: bw, h: bh }); for (let k = 0; k < 4; k++) obs.push({ x: x0 + U.rand(20, bw - 60), y: y0 + U.rand(20, bh - 60), w: 40, h: 40, kind: 'tree' }); }
     else decor.push({ kind: 'lot', x: x0, y: y0, w: bw, h: bh });
   }
-  for (let k = 0; k < 34; k++) {
+  for (let k = 0; k < 52; k++) {
     const horiz = Math.random() < 0.5, o = horiz ? { w: 84, h: 42 } : { w: 42, h: 84 };
     o.x = U.rand(40, W - 120); o.y = U.rand(40, H - 120); o.kind = Math.random() < 0.75 ? 'car' : 'crate'; o.hue = U.randInt(0, 6);
     if (o.kind === 'crate') { o.w = o.h = 40; }
@@ -217,10 +217,10 @@ function mapCity(theme) {
 }
 function mapForest(theme) {
   const obs = [], decor = [], snow = theme === 'snow';
-  for (let k = 0; k < 7; k++) { const o = { x: U.rand(100, W - 300), y: U.rand(100, H - 260), w: U.rand(130, 200), h: U.rand(100, 150), kind: 'cabin', hue: U.randInt(0, 2) }; if (!safeZone.some(z => U.circleRect(z, o)) && freeOf(obs, o, 80)) obs.push(o); }
+  for (let k = 0; k < 10; k++) { const o = { x: U.rand(100, W - 300), y: U.rand(100, H - 260), w: U.rand(130, 200), h: U.rand(100, 150), kind: 'cabin', hue: U.randInt(0, 2) }; if (!safeZone.some(z => U.circleRect(z, o)) && freeOf(obs, o, 80)) obs.push(o); }
   for (let k = 0; k < 6; k++) decor.push({ kind: 'pond', x: U.rand(150, W - 150), y: U.rand(150, H - 150), r: U.rand(60, 130) });
-  for (let k = 0; k < 260; k++) { const s = U.rand(34, 60); const o = { x: U.rand(20, W - 60), y: U.rand(20, H - 60), w: s, h: s, kind: Math.random() < 0.85 ? 'tree' : 'rock' }; if (!safeZone.some(z => U.circleRect(z, o)) && freeOf(obs, o, 34)) obs.push(o); }
-  for (let k = 0; k < 18; k++) { const horiz = Math.random() < 0.5, o = { x: U.rand(50, W - 200), y: U.rand(50, H - 200), w: horiz ? 130 : 30, h: horiz ? 30 : 130, kind: 'log' }; if (!safeZone.some(z => U.circleRect(z, o)) && freeOf(obs, o, 30)) obs.push(o); }
+  for (let k = 0; k < 400; k++) { const s = U.rand(34, 60); const o = { x: U.rand(20, W - 60), y: U.rand(20, H - 60), w: s, h: s, kind: Math.random() < 0.85 ? 'tree' : 'rock' }; if (!safeZone.some(z => U.circleRect(z, o)) && freeOf(obs, o, 34)) obs.push(o); }
+  for (let k = 0; k < 28; k++) { const horiz = Math.random() < 0.5, o = { x: U.rand(50, W - 200), y: U.rand(50, H - 200), w: horiz ? 130 : 30, h: horiz ? 30 : 130, kind: 'log' }; if (!safeZone.some(z => U.circleRect(z, o)) && freeOf(obs, o, 30)) obs.push(o); }
   for (let k = 0; k < 120; k++) decor.push({ kind: U.pick(snow ? ['drift', 'drift', 'bones', 'ice'] : ['grass', 'grass', 'mushroom', 'flower', 'bones']), x: U.rand(0, W), y: U.rand(0, H), r: U.rand(8, 30), a: U.rand(0, 6.28) });
   if (!snow) for (let k = 0; k < 10; k++) decor.push({ kind: 'firefly', x: U.rand(0, W), y: U.rand(0, H) });
   else for (let x = 300; x < W; x += 600) for (let y = 300; y < H; y += 500) decor.push({ kind: 'lamp', x, y });
@@ -239,7 +239,7 @@ function mapLab(theme) {
     obs.push({ x, y: gy * RY - T / 2, w: door - 60, h: T, kind: 'wall' }, { x: x + door + 60, y: gy * RY - T / 2, w: RX - door - 60, h: T, kind: 'wall' });
   }
   for (let i = obs.length - 1; i >= 0; i--) { const o = obs[i]; if (o.w <= 4 || o.h <= 4 || safeZone.some(z => U.circleRect({ ...z, r: 200 }, o))) obs.splice(i, 1); }
-  for (let k = 0; k < 40; k++) { const kind = U.pick(theme === 'hospital' ? ['bed', 'bed', 'bed', 'labtable', 'server'] : ['labtable', 'labtable', 'tank', 'barrel', 'server']); const o = { x: U.rand(60, W - 160), y: U.rand(60, H - 120), w: kind === 'labtable' ? 110 : kind === 'server' ? 50 : kind === 'bed' ? 56 : 44, h: kind === 'labtable' ? 50 : kind === 'server' ? 90 : kind === 'bed' ? 100 : 44, kind }; if (!safeZone.some(z => U.circleRect(z, o)) && freeOf(obs, o, 34)) obs.push(o); }
+  for (let k = 0; k < 62; k++) { const kind = U.pick(theme === 'hospital' ? ['bed', 'bed', 'bed', 'labtable', 'server'] : ['labtable', 'labtable', 'tank', 'barrel', 'server']); const o = { x: U.rand(60, W - 160), y: U.rand(60, H - 120), w: kind === 'labtable' ? 110 : kind === 'server' ? 50 : kind === 'bed' ? 56 : 44, h: kind === 'labtable' ? 50 : kind === 'server' ? 90 : kind === 'bed' ? 100 : 44, kind }; if (!safeZone.some(z => U.circleRect(z, o)) && freeOf(obs, o, 34)) obs.push(o); }
   for (let k = 0; k < 30; k++) decor.push({ kind: U.pick(['goo', 'stripes', 'vent', 'papers', 'blood']), x: U.rand(0, W), y: U.rand(0, H), r: U.rand(12, 40), a: U.rand(0, 6.28) });
   for (let x = 260; x < W; x += 520) for (let y = 225; y < H; y += 450) decor.push({ kind: 'lamp', x, y });
   return { obs, decor, theme: theme || 'lab' };
@@ -252,28 +252,28 @@ function mapPort() {
     const horiz = Math.random() < 0.7, o = { x, y, w: horiz ? 190 : 70, h: horiz ? 70 : 170, kind: 'container', hue: U.randInt(0, 5) };
     if (!safeZone.some(z => U.circleRect({ ...z, r: 320 }, o)) && freeOf(obs, o, 50)) obs.push(o);
   }
-  for (let k = 0; k < 4; k++) { const o = { x: U.rand(100, W - 200), y: U.rand(100, H - 200), w: 90, h: 90, kind: 'crane' }; if (!safeZone.some(z => U.circleRect(z, o)) && freeOf(obs, o, 60)) obs.push(o); }
-  for (let k = 0; k < 30; k++) { const o = { x: U.rand(50, W - 100), y: U.rand(50, H - 100), w: 44, h: 44, kind: Math.random() < 0.5 ? 'crate' : 'barrel' }; if (!safeZone.some(z => U.circleRect(z, o)) && freeOf(obs, o, 30)) obs.push(o); }
+  for (let k = 0; k < 6; k++) { const o = { x: U.rand(100, W - 200), y: U.rand(100, H - 200), w: 90, h: 90, kind: 'crane' }; if (!safeZone.some(z => U.circleRect(z, o)) && freeOf(obs, o, 60)) obs.push(o); }
+  for (let k = 0; k < 46; k++) { const o = { x: U.rand(50, W - 100), y: U.rand(50, H - 100), w: 44, h: 44, kind: Math.random() < 0.5 ? 'crate' : 'barrel' }; if (!safeZone.some(z => U.circleRect(z, o)) && freeOf(obs, o, 30)) obs.push(o); }
   for (let k = 0; k < 40; k++) decor.push({ kind: U.pick(['oil', 'crack', 'stripes', 'puddle', 'rope']), x: U.rand(0, W), y: U.rand(0, H), r: U.rand(14, 40), a: U.rand(0, 6.28) });
   for (let x = 200; x < W; x += 520) for (let y = 200; y < H; y += 450) decor.push({ kind: 'lamp', x, y });
   return { obs, decor, theme: 'port' };
 }
 function mapMilitary() {
   const obs = [], decor = [];
-  for (let k = 0; k < 8; k++) { const o = { x: U.rand(80, W - 320), y: U.rand(80, H - 240), w: U.rand(180, 260), h: U.rand(120, 170), kind: 'bunker' }; if (!safeZone.some(z => U.circleRect(z, o)) && freeOf(obs, o, 120)) obs.push(o); }
-  for (let k = 0; k < 6; k++) { const o = { x: U.rand(80, W - 200), y: U.rand(80, H - 140), w: 120, h: 64, kind: 'tank' }; if (!safeZone.some(z => U.circleRect(z, o)) && freeOf(obs, o, 60)) obs.push(o); }
-  for (let k = 0; k < 40; k++) { const horiz = Math.random() < 0.5, o = { x: U.rand(50, W - 200), y: U.rand(50, H - 200), w: horiz ? U.rand(90, 160) : 30, h: horiz ? 30 : U.rand(90, 160), kind: 'sandbag' }; if (!safeZone.some(z => U.circleRect(z, o)) && freeOf(obs, o, 40)) obs.push(o); }
-  for (let k = 0; k < 30; k++) { const o = { x: U.rand(50, W - 100), y: U.rand(50, H - 100), w: 46, h: 46, kind: Math.random() < 0.5 ? 'crate' : 'barrel' }; if (!safeZone.some(z => U.circleRect(z, o)) && freeOf(obs, o, 30)) obs.push(o); }
+  for (let k = 0; k < 12; k++) { const o = { x: U.rand(80, W - 320), y: U.rand(80, H - 240), w: U.rand(180, 260), h: U.rand(120, 170), kind: 'bunker' }; if (!safeZone.some(z => U.circleRect(z, o)) && freeOf(obs, o, 120)) obs.push(o); }
+  for (let k = 0; k < 9; k++) { const o = { x: U.rand(80, W - 200), y: U.rand(80, H - 140), w: 120, h: 64, kind: 'tank' }; if (!safeZone.some(z => U.circleRect(z, o)) && freeOf(obs, o, 60)) obs.push(o); }
+  for (let k = 0; k < 60; k++) { const horiz = Math.random() < 0.5, o = { x: U.rand(50, W - 200), y: U.rand(50, H - 200), w: horiz ? U.rand(90, 160) : 30, h: horiz ? 30 : U.rand(90, 160), kind: 'sandbag' }; if (!safeZone.some(z => U.circleRect(z, o)) && freeOf(obs, o, 40)) obs.push(o); }
+  for (let k = 0; k < 46; k++) { const o = { x: U.rand(50, W - 100), y: U.rand(50, H - 100), w: 46, h: 46, kind: Math.random() < 0.5 ? 'crate' : 'barrel' }; if (!safeZone.some(z => U.circleRect(z, o)) && freeOf(obs, o, 30)) obs.push(o); }
   decor.push({ kind: 'helipad', x: W / 2, y: H / 2, r: 120 });
   for (let k = 0; k < 40; k++) decor.push({ kind: U.pick(['tracks', 'crater', 'crack', 'oil']), x: U.rand(0, W), y: U.rand(0, H), r: U.rand(16, 50), a: U.rand(0, 6.28) });
-  for (let k = 0; k < 14; k++) decor.push({ kind: 'lamp', x: U.rand(100, W - 100), y: U.rand(100, H - 100) });
+  for (let k = 0; k < 22; k++) decor.push({ kind: 'lamp', x: U.rand(100, W - 100), y: U.rand(100, H - 100) });
   return { obs, decor, theme: 'military' };
 }
 // petits objets de décor (non bloquants), selon le thème
 const PROPS = { city: ['bench', 'hydrant', 'bin', 'cone', 'bin'], fire: ['bin', 'cone', 'tire', 'hydrant'], forest: ['bush', 'bush', 'stump', 'stump'], snow: ['bush', 'stump', 'snowman'], lab: ['chair', 'bin', 'cone'], zero: ['bin', 'tire', 'cone'], hospital: ['chair', 'chair', 'bin'], port: ['tire', 'pallet', 'pallet', 'cone'], military: ['tire', 'pallet', 'cone'] };
 function addProps(m) {
   const kinds = PROPS[m.theme] || PROPS.city;
-  for (let k = 0, n = 0; k < 200 && n < 55; k++) {
+  for (let k = 0, n = 0; k < 300 && n < 85; k++) {
     const x = U.rand(40, W - 40), y = U.rand(40, H - 40);
     if (m.obs.some(o => U.circleRect({ x, y, r: 26 }, o)) || U.dist(x, y, W / 2, H / 2) < 120) continue;
     m.decor.push({ kind: 'prop', p: U.pick(kinds), x: Math.round(x), y: Math.round(y), a: U.r2(U.rand(0, 6.28)) }); n++;
@@ -286,7 +286,7 @@ function addTowers(m, n) {
   m.towers = [];
   for (let k = 0; k < 400 && m.towers.length < n; k++) {
     const w = 290, h = 270, x = Math.round(U.rand(110, W - 110 - w)), y = Math.round(U.rand(110, H - 110 - h)), R = { x: x - 30, y: y - 30, w: w + 60, h: h + 60 };
-    if (U.dist(x + w / 2, y + h / 2, W / 2, H / 2) < 560 || m.towers.some(t => U.dist(t.x, t.y, x, y) < 650)) continue;
+    if (U.dist(x + w / 2, y + h / 2, W / 2, H / 2) < 400 || m.towers.some(t => U.dist(t.x, t.y, x, y) < 480)) continue;
     const hit = m.obs.filter(o => o.x < R.x + R.w && o.x + o.w > R.x && o.y < R.y + R.h && o.y + o.h > R.y);
     if (hit.some(o => !SMALL.has(o.kind))) continue;
     m.obs = m.obs.filter(o => !hit.includes(o));
@@ -296,15 +296,17 @@ function addTowers(m, n) {
     m.towers.push({ x, y, w, h, st, hue: U.randInt(0, 5) });
     for (const o of [{ x, y, w, h: T }, { x, y: y + T, w: T, h: h - 2 * T }, { x: x + w - T, y: y + T, w: T, h: h - 2 * T }, { x, y: y + h - T, w: dx - x, h: T }, { x: dx + 86, y: y + h - T, w: x + w - dx - 86, h: T }]) m.obs.push({ ...o, kind: 'twall', lv: 0, tw: i });
     m.decor.push({ kind: 'floor', x: x + T, y: y + T, w: w - 2 * T, h: h - 2 * T, hue: 1 });
+    // intérieur meublé du rez-de-chaussée (bloque seulement le rez-de-chaussée ; passage libre porte → escalier)
+    for (const f of [{ x: x + 96, y: y + T, w: 120, h: 22, p: 'shelf' }, { x: x + 110, y: y + 96, w: 62, h: 40, p: 'table' }, { x: x + w - T - 30, y: y + 130, w: 30, h: 70, p: 'sofa' }]) m.obs.push({ ...f, kind: 'furn', lv: 0, tw: i, hue: U.randInt(0, 3) });
     (m.inside ||= []).push({ x: x + w - 70, y: y + 70 });
   }
   return m;
 }
-const TOWERS = { city: 4, fire: 4, forest: 4, snow: 4, port: 4, military: 4, lab: 2, hospital: 2, zero: 2 };
+const TOWERS = { city: 9, fire: 9, forest: 9, snow: 9, port: 9, military: 9, lab: 6, hospital: 6, zero: 6 };
 function makeMap(key) { const m = makeMap0(key); return addProps(addTowers(m, TOWERS[m.theme] ?? 3)); }
 function setupMap(s, map) {
   s._map = map; s._towers = map.towers || [];
-  s._obs0 = map.obs.filter(o => ZL.blocks(o, 0)); s._obs1 = map.obs.filter(o => ZL.blocks(o, 1));
+  s._obs0 = map.obs.filter(o => ZL.blocks(o, 0)); s._obs1 = map.obs.filter(o => ZL.blocks(o, 1)); s._obsHi = s._obs1.filter(o => o.kind !== 'twall');
   s._gridObs = [...s._obs0, ...s._towers.map(t => ({ x: t.st.x, y: t.st.y, w: t.st.w, h: t.st.h * 0.75 }))];
   s._grid = buildGrid(s._gridObs);
 }
@@ -357,7 +359,7 @@ function flowDir(s, x, y, G0) {
   if (!bx && !by) return null;
   return { x: (cx + bx) * CELL + CELL / 2 - x, y: (cy + by) * CELL + CELL / 2 - y };
 }
-const inObs = (s, x, y, lv) => (lv === 0 ? s._obs0 : s._obs1).some(o => x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h);
+const inObs = (s, x, y, lv, hi) => (hi ? s._obsHi : lv === 0 ? s._obs0 : s._obs1).some(o => x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h);
 
 // ---------------- Joueurs ----------------
 function newPlayer(p, i, money) {
@@ -490,9 +492,10 @@ function spawnZombie(s, type, at, elite) {
   const T = ZTYPES[type], n = s.wave;
   let x, y;
   if (at) { at = ZL.groundPoint(at, s._towers); x = U.clamp(at.x + U.rand(-40, 40), 20, W - 20); y = U.clamp(at.y + U.rand(-40, 40), 20, H - 20); }
-  else for (let k = 0; k < 30; k++) {
-    const side = U.randInt(0, 3);
-    x = side === 0 ? 20 : side === 1 ? W - 20 : U.rand(20, W - 20); y = side === 2 ? 20 : side === 3 ? H - 20 : U.rand(20, H - 20);
+  else for (let k = 0; k < 40; k++) {
+    const side = U.randInt(0, 3), ref = k < 30 && U.pick(s.players.filter(p => p.alive));
+    if (ref) { const a = Math.random() * 6.283, d = U.rand(650, 1100); x = U.clamp(ref.x + Math.cos(a) * d, 20, W - 20); y = U.clamp(ref.y + Math.sin(a) * d, 20, H - 20); if (ZL.inTower(x, y, s._towers) >= 0) continue; }
+    else { x = side === 0 ? 20 : side === 1 ? W - 20 : U.rand(20, W - 20); y = side === 2 ? 20 : side === 3 ? H - 20 : U.rand(20, H - 20); }
     if (!s._map.obs.some(o => U.circleRect({ x, y, r: T.r + 4 }, o)) && s.players.every(p => U.dist(p.x, p.y, x, y) > 500)) break;
   }
   if (elite === undefined) elite = !T.boss && n >= 6 && Math.random() < (hasMod(s, 'elite') ? 0.25 : 0.04);
@@ -552,6 +555,8 @@ function fire(s, p, ctx) {
   const w = wstat(p, p.weapon), am = p.ammo[p.weapon];
   if (p.reloadT > 0 || p.shotT > 0) return;
   const lv = lvOf(s, p);
+  // vue 3D : visée vers un toit depuis le sol → le tir passe au-dessus des murs et touche l'étage
+  const hi = lv === 0 && (p.input.ah || 0) >= ZL.FLOOR - 20 && (w.beam || AIMED.has(w.kind));
   if (w.melee) {
     p.shotT = w.rate;
     for (const o of s.bx) if (o.hp > 0 && U.dist(p.x, p.y, o.x, o.y) < w.range + 18) o.hp -= w.dmg;
@@ -565,8 +570,8 @@ function fire(s, p, ctx) {
   if (w.beam) {
     const dx = Math.cos(p.a), dy = Math.sin(p.a);
     let len = p.input.ad && !w.rail ? Math.min(w.range, p.input.ad) : w.range;
-    if (!w.rail) for (const o of lv ? s._obs1 : s._obs0) len = Math.min(len, U.rayRect(ox, oy, dx, dy, o));
-    for (const z of s.zombies) { const t = U.rayCircle(ox, oy, dx, dy, z.x, z.y, z.r); if (t < len && canHit(s, lv, z)) { damageZombie(s, z, w.dmg, p, ctx, 'laser'); z.slowT = 0.3; } }
+    if (!w.rail) for (const o of hi ? s._obsHi : lv ? s._obs1 : s._obs0) len = Math.min(len, U.rayRect(ox, oy, dx, dy, o));
+    for (const z of s.zombies) { const t = U.rayCircle(ox, oy, dx, dy, z.x, z.y, z.r); if (t < len && (hi ? lvOf(s, z) === 1 : canHit(s, lv, z))) { damageZombie(s, z, w.dmg, p, ctx, 'laser'); z.slowT = 0.3; } }
     ctx.emit({ type: 'beam', id: p.id, x: ox, y: oy, x2: ox + dx * len, y2: oy + dy * len, rail: !!w.rail });
   } else if (w.tesla) {
     const chain = []; let cur = { x: p.x, y: p.y };
@@ -577,7 +582,7 @@ function fire(s, p, ctx) {
   } else {
     for (let k = 0; k < w.pellets; k++) {
       const a = p.a + (Math.random() - 0.5) * w.spread * 2 * postureSpread(p), range = AIMED.has(w.kind) && p.input.ad ? Math.min(w.range, p.input.ad) : w.range;
-      s.bullets.push({ id: s.nid++, x: ox, y: oy, vx: Math.cos(a) * w.speed, vy: Math.sin(a) * w.speed, life: range / w.speed, dmg: w.dmg, owner: p.id, pierce: w.pierce, hit: [], lv, kind: w.kind, w: p.weapon, aoe: w.aoe || 0, bounces: w.kind === 'saw' ? 4 : 0 });
+      s.bullets.push({ id: s.nid++, x: ox, y: oy, vx: Math.cos(a) * w.speed, vy: Math.sin(a) * w.speed, life: range / w.speed, dmg: w.dmg, owner: p.id, pierce: w.pierce, hit: [], lv: hi ? 1 : lv, hi, kind: w.kind, w: p.weapon, aoe: w.aoe || 0, bounces: w.kind === 'saw' ? 4 : 0 });
     }
   }
   ctx.emit({ type: 'shot', id: p.id, w: p.weapon, x: ox, y: oy, a: p.a });
@@ -685,12 +690,12 @@ function bossAI(s, z, tgt, best, dt, ctx) {
 
 // voitures et coffres à fouiller
 function freeSpot(s, r) { let x, y; for (let k = 0; k < 60; k++) { x = U.rand(120, W - 120); y = U.rand(120, H - 120); if (!s._map.obs.some(o => U.circleRect({ x, y, r }, o)) && !(s._towers || []).some(t => U.circleRect({ x, y, r: r + 24 }, t)) && U.dist(x, y, W / 2, H / 2) > 200) break; } return { x, y }; }
-function placeBarrels(s, n = 12) { // barils explosifs : tirez dessus (attention, ils blessent aussi les joueurs)
+function placeBarrels(s, n = 16) { // barils explosifs : tirez dessus (attention, ils blessent aussi les joueurs)
   s.xb ||= [];
   for (let k = s.xb.length; k < n; k++) { const p = freeSpot(s, 30); if (!s.xb.some(o => U.dist(o.x, o.y, p.x, p.y) < 60)) s.xb.push({ id: s.nid++, x: p.x, y: p.y, r: 16, hp: 60 }); }
   // caisses en bois cassables (tir, mêlée, explosion) : parfois un bonus dedans
   s.bx ||= [];
-  for (let k = s.bx.length; k < 16; k++) { const p = freeSpot(s, 30); if (!s.bx.some(o => U.dist(o.x, o.y, p.x, p.y) < 50)) s.bx.push({ id: s.nid++, x: p.x, y: p.y, r: 18, hp: 70 }); }
+  for (let k = s.bx.length; k < 24; k++) { const p = freeSpot(s, 30); if (!s.bx.some(o => U.dist(o.x, o.y, p.x, p.y) < 50)) s.bx.push({ id: s.nid++, x: p.x, y: p.y, r: 18, hp: 70 }); }
 }
 // postes de ravitaillement : restez 1,5 s dessus (munitions ou soins), puis 45 s de recharge
 function placeStations(s) {
@@ -716,11 +721,19 @@ function propsTick(s, dt, ctx) {
     }
   }
 }
+// véhicules (touche C) : chacun son style de conduite
+const VEHICLES = {
+  voiture: { name: 'Voiture', hp: 700, vmax: 460, acc: 430, turn: 2.6, r: 30, ram: 0.45, armor: 1 },
+  quad:    { name: 'Quad', hp: 380, vmax: 590, acc: 620, turn: 3.4, r: 22, ram: 0.32, armor: 1.2 },
+  pickup:  { name: 'Pick-up', hp: 1000, vmax: 420, acc: 380, turn: 2.3, r: 34, ram: 0.55, armor: 0.85 },
+  camion:  { name: 'Camion blindé', hp: 1700, vmax: 320, acc: 270, turn: 1.8, r: 42, ram: 0.85, armor: 0.5 },
+};
+const VT = c => VEHICLES[c.type] || VEHICLES.voiture;
 function placeExtras(s) {
   s.cars = []; s.chests = []; s.xb = []; s.bx = []; placeBarrels(s); placeStations(s);
-  for (let k = 0; k < 2; k++) { const p = freeSpot(s, 50); s.cars.push({ id: s.nid++, x: p.x, y: p.y, a: Math.random() * 6.28, v: 0, hp: 700, max: 700, driver: null, color: U.pick(['#dc2626', '#2563eb', '#16a34a', '#eab308']) }); }
+  for (const type of U.shuffle(Object.keys(VEHICLES))) { const V = VEHICLES[type], p = freeSpot(s, V.r + 20); s.cars.push({ id: s.nid++, type, x: p.x, y: p.y, a: Math.random() * 6.28, v: 0, hp: V.hp, max: V.hp, driver: null, color: U.pick(['#dc2626', '#2563eb', '#16a34a', '#eab308']) }); }
   for (const p of (s._map.inside || []).slice(0, 5)) s.chests.push({ id: s.nid++, x: p.x, y: p.y, open: false, inside: true });
-  for (let k = 0; k < 7; k++) { const p = freeSpot(s, 30); s.chests.push({ id: s.nid++, x: p.x, y: p.y, open: false }); }
+  for (let k = 0; k < 9; k++) { const p = freeSpot(s, 30); s.chests.push({ id: s.nid++, x: p.x, y: p.y, open: false }); }
 }
 function startObjective(s, ctx) {
   s.objective = null; s.survivor = null;
@@ -773,20 +786,20 @@ function extrasTick(s, dt, ctx) {
     const d = s.players.find(p => p.id === c.driver && p.alive && !p.down);
     if (!d) { c.driver = null; c.v *= Math.pow(0.2, dt); }
     else {
-      const inp = d.input || {};
-      c.v += ((inp.u ? 430 : 0) - (inp.d ? 260 : 0)) * dt * 1.6 - c.v * 0.9 * dt;
-      c.v = U.clamp(c.v, -220, 460);
-      c.a += ((inp.r ? 1 : 0) - (inp.l ? 1 : 0)) * 2.6 * dt * U.clamp(c.v / 200, -1, 1);
+      const inp = d.input || {}, V = VT(c);
+      c.v += ((inp.u ? V.acc : 0) - (inp.d ? V.acc * 0.6 : 0)) * dt * 1.6 - c.v * 0.9 * dt;
+      c.v = U.clamp(c.v, -V.vmax * 0.48, V.vmax);
+      c.a += ((inp.r ? 1 : 0) - (inp.l ? 1 : 0)) * V.turn * dt * U.clamp(c.v / 200, -1, 1);
     }
     c.x += Math.cos(c.a) * c.v * dt; c.y += Math.sin(c.a) * c.v * dt;
     c.x = U.clamp(c.x, 40, W - 40); c.y = U.clamp(c.y, 40, H - 40);
-    const body = { x: c.x, y: c.y, r: 30 };
+    const V = VT(c), body = { x: c.x, y: c.y, r: V.r };
     for (const o of s._map.obs) if (U.pushOutRect(body, o)) { c.hp -= Math.abs(c.v) * 0.05; c.v *= -0.3; }
     c.x = body.x; c.y = body.y;
     for (const z of s.zombies) {
-      if (z.dead || z.under || U.dist(z.x, z.y, c.x, c.y) > z.r + 30) continue;
-      if (Math.abs(c.v) > 110) { const a = Math.atan2(z.y - c.y, z.x - c.x); damageZombie(s, z, Math.abs(c.v) * 0.45 * (ZTYPES[z.type].boss ? 0.3 : 1), d, ctx, 'car', true); z.x += Math.cos(a) * 40; z.y += Math.sin(a) * 40; z.stun = 0.4; c.v *= 0.93; ctx.emit({ type: 'blood', x: Math.round(z.x), y: Math.round(z.y), a }); }
-      c.hp -= ZTYPES[z.type].dmg * dt * 1.2;
+      if (z.dead || z.under || U.dist(z.x, z.y, c.x, c.y) > z.r + V.r) continue;
+      if (Math.abs(c.v) > 110) { const a = Math.atan2(z.y - c.y, z.x - c.x); damageZombie(s, z, Math.abs(c.v) * V.ram * (ZTYPES[z.type].boss ? 0.3 : 1), d, ctx, 'car', true); z.x += Math.cos(a) * 40; z.y += Math.sin(a) * 40; z.stun = 0.4; c.v *= 0.93; ctx.emit({ type: 'blood', x: Math.round(z.x), y: Math.round(z.y), a }); }
+      c.hp -= ZTYPES[z.type].dmg * dt * 1.2 * V.armor;
     }
     if (d) { d.x = c.x; d.y = c.y; }
     if (c.hp <= 0) { if (d) { d.car = null; hurtPlayer(s, d, 30, ctx, c); } c.driver = null; explode(s, c.x, c.y, 140, 200, d, ctx, false); }
@@ -828,7 +841,8 @@ module.exports = {
     <li><kbd>B</kbd> boutique · <kbd>G</kbd> grenade · <kbd>V</kbd> molotov · <kbd>X</kbd> mine · <kbd>T</kbd> tourelle · <kbd>F</kbd> barricade · <kbd>H</kbd> trousse de soin</li>
     <li><b>Campagne</b> : 9 chapitres sur 9 cartes (ville, forêt, labo, hôpital, base, village gelé, port, ville en flammes, zone zéro), chacun terminé par un boss. <b>Survie</b> : vagues infinies. <b>Ruée des boss</b> et <b>Roulette des armes</b> en plus.</li>
     <li>Améliorez vos armes (3 niveaux), achetez des atouts, ramassez les bonus et les largages. Relevez vos coéquipiers à terre !</li>
-    <li><b>5 classes</b> (Soldat, Médecin, Ingénieur, Éclaireur, Pyromane) avec une capacité spéciale sur <kbd>E</kbd>. <kbd>C</kbd> monter / descendre d’une voiture pour écraser les zombies.</li>
+    <li><b>5 classes</b> (Soldat, Médecin, Ingénieur, Éclaireur, Pyromane) avec une capacité spéciale sur <kbd>E</kbd>. <kbd>C</kbd> monter / descendre d’un véhicule pour écraser les zombies : voiture, quad (rapide mais fragile), pick-up, camion blindé (lent mais très solide).</li>
+    <li><b>Bâtiments à étage</b> meublés : escalier vers la terrasse, station de ravitaillement sur le toit. En vue 3D, visez un zombie sur un toit pour tirer au-dessus des murs.</li>
     <li><b>Défense de la base</b> : protégez le générateur, construisez murs <kbd>N</kbd>, pièges <kbd>K</kbd>, projecteurs <kbd>L</kbd>, réparez <kbd>U</kbd>. <b>Défi de la semaine</b> : carte et modificateurs imposés, classement commun.</li>
     <li>Les boss ont <b>3 phases</b> et un <b>point faible</b> lumineux dans le dos (dégâts ×2,2). Certains bâtiments sont ouverts : fouillez-les !</li>
     <li>Fouillez les <b>coffres</b>, remplissez les <b>objectifs</b> de vague, et gagnez des <b>points de survie</b> pour des améliorations permanentes (sauvegardées dans votre compte).</li></ul>`,
@@ -970,8 +984,8 @@ module.exports = {
       }
       case 'car': {
         if (!able) return;
-        if (p.car) { const c = s.cars.find(c => c.id === p.car); p.car = null; if (c) { c.driver = null; p.x = c.x + Math.cos(c.a + Math.PI / 2) * 50; p.y = c.y + Math.sin(c.a + Math.PI / 2) * 50; } return; }
-        if (!onGround(p)) return; const c = s.cars.find(c => !c.driver && c.hp > 0 && U.dist(c.x, c.y, p.x, p.y) < 80); if (!c) return;
+        if (p.car) { const c = s.cars.find(c => c.id === p.car); p.car = null; if (c) { c.driver = null; p.x = c.x + Math.cos(c.a + Math.PI / 2) * (VT(c).r + 22); p.y = c.y + Math.sin(c.a + Math.PI / 2) * (VT(c).r + 22); } return; }
+        if (!onGround(p)) return; const c = s.cars.find(c => !c.driver && c.hp > 0 && U.dist(c.x, c.y, p.x, p.y) < VT(c).r + 55); if (!c) return;
         c.driver = id; p.car = c.id; ctx.emit({ type: 'engine', id }); return;
       }
       case 'build': {
@@ -1176,7 +1190,7 @@ module.exports = {
         b.x += b.vx * dt / steps; b.y += b.vy * dt / steps;
         if (b.kind === 'flame') { b.vx *= 0.985; b.vy *= 0.985; }
         if (b.kind === 'saw') { b.rot = (b.rot || 0) + dt * 20; }
-        const hitWall = b.x < 0 || b.y < 0 || b.x > W || b.y > H || inObs(s, b.x, b.y, b.lv);
+        const hitWall = b.x < 0 || b.y < 0 || b.x > W || b.y > H || inObs(s, b.x, b.y, b.lv, b.hi);
         if (hitWall) {
           if (b.kind === 'saw' && b.bounces-- > 0) { // rebond
             if (b.x < 0 || b.x > W || inObs(s, b.x, py, b.lv)) b.vx *= -1; if (b.y < 0 || b.y > H || inObs(s, px, b.y, b.lv)) b.vy *= -1;
@@ -1188,13 +1202,13 @@ module.exports = {
           else if (b.kind !== 'flame') ctx.emit({ type: 'spark', x: Math.round(b.x), y: Math.round(b.y) });
           b.life = 0; break;
         }
-        const xb = s.xb.find(o => o.hp > 0 && (o.x - b.x) ** 2 + (o.y - b.y) ** 2 < 324);
+        const xb = !b.hi && s.xb.find(o => o.hp > 0 && (o.x - b.x) ** 2 + (o.y - b.y) ** 2 < 324);
         if (xb) { xb.hp -= b.dmg; xb.by = owner; if (b.kind !== 'flame' && b.kind !== 'saw') { b.life = 0; break; } }
-        const bx = s.bx.find(o => o.hp > 0 && (o.x - b.x) ** 2 + (o.y - b.y) ** 2 < 400);
+        const bx = !b.hi && s.bx.find(o => o.hp > 0 && (o.x - b.x) ** 2 + (o.y - b.y) ** 2 < 400);
         if (bx) { bx.hp -= b.dmg; if (b.kind !== 'flame' && b.kind !== 'saw') { ctx.emit({ type: 'spark', x: Math.round(b.x), y: Math.round(b.y) }); b.life = 0; break; } }
         for (const z of s.zombies) {
           if (z.dead || z.under || b.hit.includes(z.id)) continue;
-          if ((z.x - b.x) ** 2 + (z.y - b.y) ** 2 > (z.r + (b.kind === 'flame' ? 10 : b.kind === 'saw' ? 12 : 3)) ** 2 || !canHit(s, b.lv, z)) continue;
+          if ((z.x - b.x) ** 2 + (z.y - b.y) ** 2 > (z.r + (b.kind === 'flame' ? 10 : b.kind === 'saw' ? 12 : 3)) ** 2 || !(b.hi ? lvOf(s, z) === 1 : canHit(s, b.lv, z))) continue;
           b.hit.push(z.id);
           if (b.kind === 'gl' || b.kind === 'rocket') { explode(s, b.x, b.y, b.aoe, b.dmg, owner, ctx, false, b.lv); b.life = 0; break; }
           if (b.kind === 'acidb') { damageZombie(s, z, b.dmg, owner, ctx, 'acid'); acidPool(s, b, ctx); b.life = 0; break; }
@@ -1333,7 +1347,7 @@ module.exports = {
         reloadMax: WEAPONS[me.weapon].melee ? 1 : wstat(me, me.weapon).reload, perks: me.perks, grenades: me.grenades, molotovs: me.molotovs, mines: me.mines, medkits: me.medkits, turrets: me.turrets, barricades: me.barricades,
         reviveKit: me.reviveKit, drone: s.drones.some(d => d.owner === me.id), earned: me.earned,
         cls: me.cls, abT: U.r1(Math.max(0, me.abT)), abMax: me.cls ? CLASSES[me.cls].cd : 1, car: me.car, prog: me.prog, guest: me.guest, psGain: me.psGained ? me.psGain : null },
-      cars: s.cars.map(c => [c.id, Math.round(c.x), Math.round(c.y), U.r2(c.a), Math.round(c.hp / c.max * 100), c.driver ? 1 : 0, c.color]),
+      cars: s.cars.map(c => [c.id, Math.round(c.x), Math.round(c.y), U.r2(c.a), Math.round(c.hp / c.max * 100), c.driver ? 1 : 0, c.color, c.type]),
       chests: s.chests.map(c => [c.id, Math.round(c.x), Math.round(c.y), c.open ? 1 : 0]),
       strikes: s.strikes.map(st => [Math.round(st.x), Math.round(st.y), U.r2(st.t)]),
       objective: s.objective && { kind: s.objective.kind, name: OBJECTIVES[s.objective.kind].name, desc: OBJECTIVES[s.objective.kind].desc, x: Math.round(s.objective.x), y: Math.round(s.objective.y), r: s.objective.r, prog: U.r1(s.objective.prog), need: s.objective.need, done: s.objective.done, failed: !!s.objective.failed, items: s.objective.items?.map(i => [Math.round(i.x), Math.round(i.y), i.taken ? 1 : 0]) },
