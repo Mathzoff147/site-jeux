@@ -5,6 +5,7 @@
 // =====================================================================
 import { shell, sfx, esc, css, Stage, Input, Particles, Floaters, Interp, loop, D, clamp } from '../lib/kit.js';
 import { create as create3d } from './mmo3d.js';
+import * as KB from '../lib/keybind.js';
 
 css('mmo-css', `
 .mo { position:absolute; inset:0; overflow:hidden; background:#0e0d0b; color:#efe9de; user-select:none; }
@@ -243,7 +244,7 @@ function buildUI() {
   // clic = cibler ; glisser (ou clic droit) = tourner la caméra
   let drag = null; const cv = stage.canvas;
   cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, yaw: r3.yaw, moved: e.button === 2, id: e.pointerId }; cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 6) drag.moved = true; if (drag.moved) r3.yaw = drag.yaw - dx * 0.008; });
+  cv.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 6) drag.moved = true; if (drag.moved) r3.yaw = drag.yaw - dx * 0.008 * KB.sens(); });
   cv.addEventListener('pointerup', e => { if (drag && !drag.moved && e.button === 0) onClickWorld(e); drag = null; });
   stopLoop = loop(frame); renderLog();
 }

@@ -9,6 +9,7 @@
 // =====================================================================
 import { ico, iconify } from './icons.js';
 import { music, GAME_MOOD } from './lib/kit.js';
+import * as KB from './lib/keybind.js';
 import { renderPage, ART, avatarHTML, nameHTML } from './pages.js';
 import { Voice } from './voice.js';
 import { patch } from './lib/delta.js';
@@ -408,6 +409,7 @@ async function startGame(m) {
   show('game');
   const root = $('#game'); root.innerHTML = '';
   chatHandlers = [];
+  KB.setGame(m.game);
   game.mount(root, {
     myId: hub.myId, room: hub.room, settings: { ...(hub.room.settings || {}) }, static: m.static,
     send: a => sendRaw({ t: 'action', a }), leave: () => sendRaw({ t: 'leave' }), backToLobby: () => sendRaw({ t: 'lobby' }),
@@ -422,7 +424,7 @@ function unmountGame() {
   if (!game) return;
   try { game.unmount(); } catch (e) { console.error(e); }
   music.stop();
-  game = null; pendingState = null; chatHandlers = []; $('#game').innerHTML = '';
+  game = null; pendingState = null; chatHandlers = []; $('#game').innerHTML = ''; KB.setGame(null); document.querySelector('.kb-panel')?.remove();
   document.body.classList.remove('in-game'); voiceFab();
 }
 

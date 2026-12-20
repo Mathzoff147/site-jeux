@@ -5,7 +5,9 @@
 //  dessinés, effets de tir, boutique avec améliorations et bestiaire.
 // =====================================================================
 import { zsound as Z } from '../lib/zsound.js';
+import * as ZL from '../lib/zlevel.js';
 import { shell, endScreen, sfx, esc, css, Stage, Input, InputSender, Interp, Particles, Floaters, loop, D, hud, clamp } from '../lib/kit.js';
+import * as KB from '../lib/keybind.js';
 
 const ZCOL = {
   normal: ['#6b8f4e', '#3f5a2c'], rapide: ['#9fb84a', '#5d7024'], rampant: ['#7d6b4f', '#4a3d2a'], chien: ['#6b4f3a', '#3b2a1e'], brute: ['#4e6b3a', '#2a3b1f'],
@@ -35,7 +37,8 @@ const BCOL = ['#475569', '#57534e', '#52525b', '#4b5563', '#5b4a3a', '#3f4f5f'];
 const CARCOL = ['#b91c1c', '#1d4ed8', '#e5e7eb', '#111827', '#15803d', '#a16207', '#6b21a8'];
 const WLEN = { katana: 40, clouteuse: 28, doubleuzi: 22, acide: 32, railgun: 46, pistolet: 18, machette: 30, revolver: 22, smg: 24, pompe: 30, arbalete: 30, fusil: 34, pompeauto: 32, cryo: 32, sniper: 44, lanceflammes: 32, scie: 30, lancegrenades: 30, plasma: 34, tesla: 30, laser: 36, roquette: 40, minigun: 36 };
 const WCOL = { katana: '#e5e7eb', railgun: '#0f172a', acide: '#4d7c0f', machette: '#d4d4d8', lanceflammes: '#b45309', laser: '#0891b2', lancegrenades: '#4d7c0f', minigun: '#52525b', cryo: '#0ea5e9', plasma: '#7c3aed', tesla: '#ca8a04', roquette: '#3f6212', arbalete: '#78350f', scie: '#9ca3af', revolver: '#a8a29e' };
-const KEYS = '<kbd>E</kbd> capacité · <kbd>C</kbd> voiture · <kbd>B</kbd> boutique · <kbd>R</kbd> recharger · <kbd>G</kbd> grenade · <kbd>V</kbd> molotov · <kbd>X</kbd> mine · <kbd>T</kbd> tourelle · <kbd>F</kbd> barricade · <kbd>H</kbd> soin · <kbd>Maj</kbd> sprint · <kbd>Espace</kbd> saut · <kbd>A</kbd> accroupi · <kbd>1-9</kbd> armes';
+const KEYS = () => [['KeyE', 'capacité'], ['KeyC', 'voiture'], ['KeyB', 'boutique'], ['KeyR', 'recharger'], ['KeyG', 'grenade'], ['KeyV', 'molotov'], ['KeyX', 'mine'], ['KeyT', 'tourelle'],
+  ['KeyF', 'barricade'], ['KeyH', 'soin'], ['ShiftLeft', 'sprint'], ['Space', 'saut'], ['KeyQ', 'accroupi']].map(([c, t]) => `<kbd>${esc(KB.kn(c))}</kbd> ${t}`).join(' · ') + ' · <kbd>1-9</kbd> armes · <kbd>⌨️</kbd> changer les touches';
 
 css('zs-css', `
 .zs-hud .tl { position:absolute; left:14px; top:62px; max-width:320px; } .zs-hud .tr { position:absolute; right:14px; top:62px; display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
@@ -148,7 +151,7 @@ function drawObstacle(g, o, theme) {
   const cx = o.x + o.w / 2, cy = o.y + o.h / 2;
   if (o.kind !== 'tree') { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(o.x + 10, o.y + 12, o.w, o.h); }
   switch (o.kind) {
-    case 'iwall': noiseFill(g, o.x, o.y, o.w, o.h, theme === 'fire' ? '#3a2f2a' : '#57534e', 0.15, o.w * o.h / 30); g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 2; g.strokeRect(o.x + 1, o.y + 1, o.w - 2, o.h - 2); break;
+    case 'twall': case 'iwall': noiseFill(g, o.x, o.y, o.w, o.h, theme === 'fire' ? '#3a2f2a' : '#57534e', 0.15, o.w * o.h / 30); g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 2; g.strokeRect(o.x + 1, o.y + 1, o.w - 2, o.h - 2); break;
     case 'building': {
       const c = theme === 'fire' ? ['#3f3a36', '#33302e', '#4a3f38'][o.hue % 3] : BCOL[o.hue];
       noiseFill(g, o.x, o.y, o.w, o.h, c, 0.15, o.w * o.h / 60);
@@ -228,6 +231,51 @@ function drawProp(g, d, theme) {
   }
   g.restore();
 }
+// escalier vu de dessus (marches qui s'éclaircissent en montant)
+function drawStairs(g, st, a) {
+  const n = 9;
+  for (let k = 0; k < n; k++) { const y = st.y + st.h - (k + 1) * st.h / n, c = 70 + k * 12; g.fillStyle = `rgba(${c},${c - 6},${c - 14},${a})`; g.fillRect(st.x, y, st.w, st.h / n - 1.5); }
+  g.strokeStyle = `rgba(20,16,12,${a})`; g.lineWidth = 3; g.strokeRect(st.x, st.y, st.w, st.h);
+  g.fillStyle = `rgba(250,204,21,${0.7 * a})`; g.beginPath(); g.moveTo(st.x + st.w / 2, st.y + 8); g.lineTo(st.x + st.w / 2 - 9, st.y + 22); g.lineTo(st.x + st.w / 2 + 9, st.y + 22); g.fill();
+}
+// terrasses des bâtiments à étage (transparentes quand on est au rez-de-chaussée dessous)
+const TWS = () => ST.map.towers || [];
+const hOf = p => ZL.heightOf(p.id === api.myId && pred ? pred : p, TWS());
+function drawRoofs(g, t) {
+  const mine = pred && ZL.heightOf(pred, TWS()) < 55 ? ZL.inTower(pred.x, pred.y, TWS()) : -1;
+  TWS().forEach((tw, i) => {
+    if (!visible(tw.x + tw.w / 2, tw.y + tw.h / 2, 300)) return;
+    g.save(); g.globalAlpha = mine === i ? 0.16 : 1;
+    D.shadow(g, tw.x + tw.w / 2 + 14, tw.y + tw.h / 2 + 18, tw.w * 0.55, tw.h * 0.55, 0.35);
+    g.fillStyle = ['#6b6f76', '#7a6f63', '#5f6b75', '#6d6a60', '#71665c', '#5d646c'][tw.hue || 0]; g.fillRect(tw.x, tw.y, tw.w, tw.h);
+    g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 1; for (let x = tw.x + 30; x < tw.x + tw.w; x += 30) { g.beginPath(); g.moveTo(x, tw.y); g.lineTo(x, tw.y + tw.h); g.stroke(); }
+    g.strokeStyle = '#3f3a36'; g.lineWidth = 12; g.strokeRect(tw.x + 6, tw.y + 6, tw.w - 12, tw.h - 12);
+    g.strokeStyle = 'rgba(255,255,255,.15)'; g.lineWidth = 2; g.strokeRect(tw.x + 12, tw.y + 12, tw.w - 24, tw.h - 24);
+    D.rrect(g, tw.x + tw.w - 80, tw.y + tw.h - 70, 44, 34, 4, '#52525b', '#27272a', 2);
+    drawStairs(g, tw.st, 1);
+    g.restore();
+  });
+}
+function drawDrops(g, t, up) {
+  for (const d of S.drops) {
+    if (!!d.h !== up) continue;
+    const [ic, col] = DROP[d.kind] || ['❓', '#fff'], by = Math.sin(t * 4 + d.id) * 4;
+    if (d.t < 5 && Math.sin(t * 20) > 0) continue;
+    const gr = g.createRadialGradient(d.x, d.y, 0, d.x, d.y, 28); gr.addColorStop(0, col + 'aa'); gr.addColorStop(1, col + '00'); g.fillStyle = gr; g.beginPath(); g.arc(d.x, d.y, 28, 0, 7); g.fill();
+    D.text(g, ic, d.x, d.y + by, { size: 24, stroke: false });
+  }
+}
+function drawSup(g, o, t, up) {
+  for (const [, x, y, kind, cd, prog, lv] of S.sup || []) {
+    if (!!lv !== up || !visible(x, y)) continue;
+    const col = kind === 'ammo' ? '#f59e0b' : '#22c55e';
+    D.circle(g, x, y, 30, cd ? 'rgba(39,39,42,.75)' : col + '33', cd ? '#52525b' : col, 3);
+    D.text(g, kind === 'ammo' ? '🔫' : '➕', x, y, { size: 20, stroke: false });
+    if (cd) D.text(g, cd + ' s', x, y + 42, { size: 11, color: '#a1a1aa' });
+    else if (prog > 0) { g.strokeStyle = '#fde047'; g.lineWidth = 4; g.beginPath(); g.arc(x, y, 36, -Math.PI / 2, -Math.PI / 2 + prog / 1.5 * 6.283); g.stroke(); }
+    else D.circle(g, x, y, 34 + Math.sin(t * 4) * 3, null, col + '88', 2);
+  }
+}
 function renderGround() {
   const { W, H, map } = ST, theme = map.theme || 'city';
   ground = document.createElement('canvas'); ground.width = W; ground.height = H;
@@ -263,6 +311,7 @@ function renderGround() {
   for (const o of map.obs) drawObstacle(g, o, theme);
   for (const d of map.decor) if (d.kind === 'lamp') { g.fillStyle = '#1f2937'; g.beginPath(); g.arc(d.x, d.y, 7, 0, 7); g.fill(); g.fillStyle = '#fef3c7'; g.beginPath(); g.arc(d.x, d.y, 3, 0, 7); g.fill(); }
   decals = document.createElement('canvas'); decals.width = W / 2; decals.height = H / 2; dctx = decals.getContext('2d');
+  for (const tw of map.towers || []) drawStairs(g, tw.st, 1);
   ST.fires = [...map.decor.filter(d => d.kind === 'blaze'), ...map.obs.filter(o => o.burning).map(o => ({ x: o.x + o.w / 2, y: o.y + o.h / 2, r: 26 }))];
   ST.flies = map.decor.filter(d => d.kind === 'firefly');
   ui.miniBg = null;
@@ -287,20 +336,23 @@ function autoQuality(dt) {
   if (lo !== lowFx) { lowFx = lo; parts.q = lo ? 0.4 : 1; parts.max = lo ? 500 : 1500; }
 }
 const posture = st => { const r = input?.raw || {}; return { ...st, sp: !!(r.ShiftLeft || r.ShiftRight), cr: !!r.KeyQ, j: !!r.Space }; };
-const LOW = new Set(['car', 'crate', 'barrel', 'log', 'sandbag', 'rock', 'bed', 'labtable']);
+const LOW = ZL.LOW; let lvMis = 0;
 function predict(dt, now, players) {
   if (!me || !me.alive || me.down || me.car || !S.me?.spd) { pred = null; phist = []; return; }
-  if (!pred) pred = { x: me.x, y: me.y, r: 16 };
+  if (!pred) pred = { x: me.x, y: me.y, r: 16, lv: me.lv || 0, onSt: me.onSt ?? null, tw: me.tw ?? null };
   const st = shopOpen ? null : posture(V3 ? V3.input(pred) : input.state(pred.x, pred.y));
   if (st) {
     let mx = (st.r ? 1 : 0) - (st.l ? 1 : 0), my = (st.d ? 1 : 0) - (st.u ? 1 : 0); const L = st.mx != null ? 1 : Math.hypot(mx, my) || 1;
     if (st.mx != null) { mx = st.mx; my = st.my; }
     const air = (me.air || 0) > 0, mul = st.cr && !air ? 0.55 : st.sp && !st.f && !S.me.tired && (mx || my) ? 1.4 : 1;
     pred.x = clamp(pred.x + mx / L * S.me.spd * mul * dt, 16, ST.W - 16); pred.y = clamp(pred.y + my / L * S.me.spd * mul * dt, 16, ST.H - 16);
-    for (const o of ST.map.obs) if (!(air && LOW.has(o.kind))) pushOut(pred, o);
-    for (const [, x, y] of S.xb || []) { const dx = pred.x - x, dy = pred.y - y, d = Math.hypot(dx, dy) || 1; if (d < 32) { pred.x = x + dx / d * 32; pred.y = y + dy / d * 32; } }
+    if (!pred.lv && pred.onSt == null) {
+      for (const o of ST.map.obs) if (ZL.blocks(o, 0) && !(air && LOW.has(o.kind))) pushOut(pred, o);
+      for (const [, x, y, rr] of [...(S.xb || []).map(b => [0, b[1], b[2], 32]), ...(S.bx || []).map(b => [0, b[1], b[2], 34])]) { const dx = pred.x - x, dy = pred.y - y, d = Math.hypot(dx, dy) || 1; if (d < rr) { pred.x = x + dx / d * rr; pred.y = y + dy / d * rr; } }
+    }
+    ZL.stepLevel(pred, TWS());
   }
-  phist.push({ t: now, x: pred.x, y: pred.y }); while (phist.length && phist[0].t < now - 1500) phist.shift();
+  phist.push({ t: now, x: pred.x, y: pred.y, lv: pred.lv, onSt: pred.onSt }); while (phist.length && phist[0].t < now - 1500) phist.shift();
   const i = players.findIndex(p => p.id === api.myId);
   if (i >= 0) players[i] = { ...players[i], x: pred.x, y: pred.y, a: st ? st.a : players[i].a };
 }
@@ -309,7 +361,8 @@ function reconcile(s) {
   const sp = s.players.find(p => p.id === api.myId); if (!pred || !sp) return;
   const T = performance.now() - rtt - 20, h = phist.find(e => e.t >= T) || phist[phist.length - 1]; if (!h) return;
   const ex = sp.x - h.x, ey = sp.y - h.y;
-  if (Math.hypot(ex, ey) > 110) { pred.x = sp.x; pred.y = sp.y; phist = []; return; } // recul, téléportation…
+  lvMis = (h.lv || 0) !== (sp.lv || 0) || (h.onSt ?? null) !== (sp.onSt ?? null) ? lvMis + 1 : 0; // étage différent du serveur plusieurs fois de suite : on se recale
+  if (Math.hypot(ex, ey) > 110 || lvMis > 3) { Object.assign(pred, { x: sp.x, y: sp.y, lv: sp.lv || 0, onSt: sp.onSt ?? null, tw: sp.tw ?? null }); phist = []; lvMis = 0; return; } // recul, téléportation…
   const k = 0.18; pred.x += ex * k; pred.y += ey * k; for (const e of phist) { e.x += ex * k; e.y += ey * k; }
 }
 function pushOut(c, o) {
@@ -673,13 +726,9 @@ function frame(dt, now) {
     else { const gr = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, 60); gr.addColorStop(0, 'rgba(34,197,94,.5)'); gr.addColorStop(1, 'rgba(34,197,94,0)'); g.fillStyle = gr; g.beginPath(); g.arc(c.x, c.y, 60, 0, 7); g.fill(); if (Math.random() < 0.3) parts.burst(c.x, c.y - 10, { n: 1, color: '#4ade80', speed: 40, life: 1.2, size: 6, grav: -60 }); }
     D.rrect(g, c.x - 20, c.y - 20 - h, 40, 40, 4, '#3f6212', '#1a2e05', 3); D.text(g, '🎁', c.x, c.y - h, { size: 20, stroke: false });
   }
-  // bonus
-  for (const d of S.drops) {
-    const [ic, col] = DROP[d.kind] || ['❓', '#fff'], by = Math.sin(t * 4 + d.id) * 4;
-    if (d.t < 5 && Math.sin(t * 20) > 0) continue;
-    const gr = g.createRadialGradient(d.x, d.y, 0, d.x, d.y, 28); gr.addColorStop(0, col + 'aa'); gr.addColorStop(1, col + '00'); g.fillStyle = gr; g.beginPath(); g.arc(d.x, d.y, 28, 0, 7); g.fill();
-    D.text(g, ic, d.x, d.y + by, { size: 24, stroke: false });
-  }
+  // bonus, postes de ravitaillement, caisses cassables
+  drawDrops(g, t, false); drawSup(g, null, t, false);
+  for (const [, x, y] of S.bx || []) { if (!visible(x, y)) continue; D.shadow(g, x + 4, y + 6, 20, 12); D.rrect(g, x - 17, y - 17, 34, 34, 3, '#b7791f', '#713f12', 2.5); g.strokeStyle = '#713f12'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 14, y - 14); g.lineTo(x + 14, y + 14); g.moveTo(x + 14, y - 14); g.lineTo(x - 14, y + 14); g.stroke(); }
   // tourelles
   for (const tu of S.turrets) { D.shadow(g, tu.x + 3, tu.y + 5, 20, 12); D.circle(g, tu.x, tu.y, 18, '#374151', tu.color, 3); g.save(); g.translate(tu.x, tu.y); g.rotate(tu.a); D.rrect(g, 0, -4, 28, 8, 3, '#111827'); D.rrect(g, -8, -9, 18, 18, 5, '#4b5563'); g.restore(); D.bar(g, tu.x - 18, tu.y - 28, 36, 4, tu.ammo, '#38bdf8'); }
   // barils explosifs
@@ -698,8 +747,11 @@ function frame(dt, now) {
   for (const [, x, y, a, hpk, dr, col] of S.cars || []) { if (!visible(x, y) || hpk <= 0) continue; D.shadow(g, x + 5, y + 8, 46, 24); g.save(); g.translate(x, y); g.rotate(a); D.rrect(g, -44, -22, 88, 44, 12, col, '#000', 2); D.rrect(g, -6, -18, 30, 36, 6, 'rgba(15,23,42,.85)'); D.rrect(g, -34, -18, 22, 36, 6, 'rgba(15,23,42,.6)'); g.fillStyle = '#fef9c3'; g.fillRect(40, -18, 5, 9); g.fillRect(40, 9, 5, 9); g.restore(); if (hpk < 100) D.bar(g, x - 30, y - 36, 60, 5, hpk / 100, hpk > 40 ? '#4ade80' : '#ef4444'); if (!dr && me && Math.hypot(me.x - x, me.y - y) < 90) D.text(g, 'C : conduire', x, y - 46, { size: 12, color: '#fde047' }); if (hpk < 35 && Math.random() < 0.3) parts.burst(x, y, { n: 1, color: ['#57534e', '#f97316'], speed: 30, life: 0.8, size: 8, grav: -50 }); }
   // frappes aériennes (cibles)
   for (const [x, y, tt] of S.strikes || []) { D.circle(g, x, y, 130, 'rgba(239,68,68,.08)', `rgba(239,68,68,${0.5 + Math.sin(t * 20) * 0.4})`, 3); D.text(g, '🎯', x, y, { size: 20, stroke: false }); }
-  for (const z of zs) drawZombie(g, z, t);
-  for (const p of players) drawPlayer(g, p, t);
+  for (const z of zs) if (!(z[7] > 55)) drawZombie(g, z, t);
+  for (const p of players) if (hOf(p) <= 55) drawPlayer(g, p, t);
+  drawRoofs(g, t); drawDrops(g, t, true); drawSup(g, null, t, true);
+  for (const z of zs) if (z[7] > 55) drawZombie(g, z, t);
+  for (const p of players) if (hOf(p) > 55) drawPlayer(g, p, t);
   // drones
   for (const [, x, y, a, color, hpk] of S.drones) {
     D.shadow(g, x + 8, y + 18, 14, 6, 0.25);
@@ -899,7 +951,7 @@ const game = {
     zint = new Interp(110); pint = new Interp(110);
     sender = new InputSender(api);
     ui.hud = hud(sh.main, `<div class="zs-vig"></div><div class="zs-frost"></div><div class="tl"></div><div class="tr"></div><div class="bl"></div><div class="br"></div><div class="zs-boss" style="display:none"></div><div class="zs-center"></div>
-      <canvas class="zs-mini" width="208" height="144"></canvas><div class="zs-keys">${KEYS}</div>
+      <canvas class="zs-mini" width="208" height="144"></canvas><div class="zs-keys">${KEYS()}</div>
       <div class="zs-shop pe" style="display:none"></div><div class="zs-ab" style="display:none"></div><div class="zs-objw"></div><div class="zs-pickw"></div>`);
     ui.hud.classList.add('zs-hud');
     for (const k of ['tl', 'tr', 'bl', 'br']) ui[k] = ui.hud.querySelector('.' + k);
@@ -928,6 +980,7 @@ const game = {
       onWheel: d => api.send({ type: 'weapon', dir: d }),
     });
     window.addEventListener('keydown', ui.tabBlock = e => { if (e.code === 'Tab') e.preventDefault(); });
+    window.addEventListener('kb-change', ui.kbc = () => { const k = r.querySelector('.zs-keys'); if (k) k.innerHTML = KEYS(); });
     // tactile : boutons saut / accroupi / sprint (maintenus = touche enfoncée)
     if (input.pad) [['⤒', 'Space', 140], ['⤓', 'KeyQ', 200], ['»', 'ShiftLeft', 260]].forEach(([lbl, code, b]) => {
       const el = document.createElement('div'); el.textContent = lbl;
@@ -972,6 +1025,7 @@ const game = {
       case 'beam': Z.gun(e.rail ? 'railgun' : 'laser', near(e.x, e.y) * 0.6, pan(e.x, e.y)); addFx({ kind: 'beam', x: e.x, y: e.y, x2: e.x2, y2: e.y2, rail: e.rail, t: e.rail ? 0.35 : 0.12, max: e.rail ? 0.35 : 0.12 }); if (e.rail) stage.shake(6); parts.burst(e.x2, e.y2, { n: 3, color: ['#67e8f9', '#e0f2fe'], speed: 120, life: 0.25, size: 4, glow: true }); break;
       case 'zapA': Z.gun('tesla', near(e.x, e.y) * 0.6, pan(e.x, e.y)); if (e.pts.length > 1) addFx({ kind: 'zap', pts: e.pts, t: 0.2, max: 0.2 }); else addFx({ kind: 'zap', pts: [[e.x, e.y], [e.x + Math.cos(e.a) * 120, e.y + Math.sin(e.a) * 120]], t: 0.12, max: 0.12 }); for (const [x, y] of e.pts.slice(1)) parts.burst(x, y, { n: 4, color: ['#fef08a', '#fff'], speed: 150, life: 0.2, size: 3, glow: true }); break;
       case 'zap': addFx({ kind: 'zap', pts: e.pts, t: 0.3, max: 0.3 }); Z.gun('tesla', 0.5); break;
+      case 'boxBreak': parts.burst(e.x, e.y, { n: 16, color: ['#b7791f', '#713f12', '#fcd34d'], speed: 190, life: 0.7, size: 5, grav: 260 }); Z.play('dirt', near(e.x, e.y) * 0.6, pan(e.x, e.y)); break;
       case 'spark': parts.burst(e.x, e.y, { n: 4, color: '#fde68a', speed: 160, life: 0.2, size: 2 }); break;
       case 'blood': if (performance.now() - fleshT > 45) { fleshT = performance.now(); Z.play('flesh', near(e.x, e.y) * 0.35, pan(e.x, e.y)); } parts.burst(e.x, e.y, { n: 6, color: ['#7f1d1d', '#b91c1c'], speed: 160, life: 0.4, size: 3, dir: e.a, spread: 1 }); splat(e.x + Math.cos(e.a) * 14, e.y + Math.sin(e.a) * 14, 14, 'rgba(110,10,10,.5)', 3); break;
       case 'crit': floats.add(e.x, e.y - 24, 'CRITIQUE !', '#fb923c', 14); sfx.play('hit', 0.5); break;
@@ -1052,11 +1106,11 @@ const game = {
       case 'end': break;
     }
   },
-  unmount() { Z.stopAmbience(); stop?.(); input?.destroy(); stage?.destroy(); V3 = null; window.removeEventListener('keydown', ui.tabBlock); S = null; ui = {}; ground = null; },
+  unmount() { Z.stopAmbience(); stop?.(); input?.destroy(); stage?.destroy(); V3 = null; window.removeEventListener('keydown', ui.tabBlock); window.removeEventListener('kb-change', ui.kbc); S = null; ui = {}; ground = null; },
 };
 export default game;
 // Zombie 3D : même client (HUD, boutique, sons…), mais la carte est rendue par une vue 3D
 export function make3d(view) { return { ...game, mount(r, a) { V3 = view; game.mount(r, a); } }; }
 // ce que la vue 3D lit de l'état du jeu
-const ENV = { get S() { return S; }, get ST() { return ST; }, get me() { return me; }, get api() { return api; }, get ground() { return ground; }, get decals() { return decals; }, get input() { return input; }, get shopOpen() { return shopOpen; }, get picking() { return !!ui.pick?._open; }, ZCOL, WLEN, WCOL, DROP, CARCOL };
+const ENV = { get S() { return S; }, get ST() { return ST; }, get me() { return me; }, get api() { return api; }, get ground() { return ground; }, get decals() { return decals; }, get input() { return input; }, get shopOpen() { return shopOpen; }, get picking() { return !!ui.pick?._open; }, get pred() { return pred; }, ZCOL, WLEN, WCOL, DROP, CARCOL };
 export const _drawGun = drawGun; // utilisé par le test visuel des armes
