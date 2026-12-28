@@ -60,6 +60,12 @@ function aethoriaAssets(D) {
   for (const m of D.MOUNTS) add(`mounts/${m.id}`, 'monster', 'monster', { clips: ['idle', 'walk', 'run'], priority: 2, desc: `Monture ${m.name}` });
   for (const w of Object.keys(D.WEAPONS)) add(`weapons/${w}`, 'weapon', 'weapon', { priority: 1, desc: `Arme de base : ${D.WEAPONS[w]} (chargement en jeu à brancher quand le fichier existe)` });
   for (const L of D.LEGENDARY) add(`weapons/leg_${L.id}`, 'weapon', 'weapon', { priority: 3, desc: `Arme légendaire ${L.name} : silhouette unique + effet lumineux (chargement à brancher)` });
+  const X = require(path.join(ROOT, 'games', 'aethoria', 'ext.js')), RU = require(path.join(ROOT, 'public', 'games', 'aethoria', 'rules.mjs'));
+  for (const [id, q] of Object.entries(X.PETS)) add(`monsters/pet_${id}`, 'monster', 'monster', { clips: CLIPS.monster, priority: 2, desc: `Invocation ${q.name}` });
+  for (const [id, o] of Object.entries(RU.ORES)) add(`props/ore_${id}`, 'environment', 'effect', { priority: 2, desc: `Gisement de ${o.name} (rocher + cristaux, couleur ${o.color})` });
+  add('props/torche', 'weapon', 'weapon', { priority: 2, desc: 'Torche tenue en main (la flamme et la lumière restent gérées par le jeu)' });
+  add('props/sac_butin', 'environment', 'effect', { priority: 2, desc: 'Sac de butin posé au sol' });
+  for (const k of ['zone', 'wall']) add(`fx/${k}`, 'effect', 'effect', { priority: 3, desc: k === 'wall' ? 'Mur de sort (glace, flammes, terre)' : 'Zone de sort au sol (blizzard, tempête…)' });
   for (const r of require(path.join(ROOT, 'public', 'games', 'aethoria', 'world.mjs')).REGIONS) add(`environments/${r.id}`, 'environment', 'environment', { priority: ['aube', 'valoria'].includes(r.id) ? 1 : 2, desc: `Kit de décor « ${r.name} » : arbres, buissons, rochers, bâtiments de la région` });
   return out;
 }

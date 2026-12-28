@@ -130,6 +130,9 @@ function makeCtx(room) {
     save: (id, data) => { const uid = room.players.get(id)?.uid; return uid ? P.writeSave(uid, GAMES[room.gameId]?.saveKey || room.gameId, data) : false; },
     isGuest: id => !room.players.get(id)?.uid,
     uid: id => room.players.get(id)?.uid || null,
+    // outils développeur : le jeu vérifie ce droit côté serveur à chaque commande (jamais le navigateur)
+    isDev: id => { const uid = room.players.get(id)?.uid; return !!uid && A.can(uid, 'admin'); },
+    devLog: (id, action, detail) => { const uid = room.players.get(id)?.uid; try { A.log(uid || 0, 'dev:' + room.gameId + ':' + action, room.code, detail); } catch { } },
     // données partagées entre toutes les parties d'un même jeu (hôtel des ventes, classements hebdo…)
     shared: key => sharedGet(room.gameId + ':' + key),
     saveShared: key => sharedSave(room.gameId + ':' + key),

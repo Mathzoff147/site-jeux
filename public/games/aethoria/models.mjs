@@ -21,8 +21,8 @@ const GEO = {
 };
 function P(geo, m, sx, sy, sz, x = 0, y = 0, z = 0, parent) { const o = new THREE.Mesh(GEO[geo] || geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.castShadow = true; parent?.add(o); return o; }
 const G = (x = 0, y = 0, z = 0, parent) => { const g = new THREE.Group(); g.position.set(x, y, z); parent?.add(g); return g; };
-const RCOL = { commun: '#9ca3af', inhabituel: '#4ade80', rare: '#60a5fa', epique: '#c084fc', legendaire: '#f59e0b', mythique: '#f43f5e' };
-const RLEV = { commun: 0, inhabituel: 1, rare: 2, epique: 3, legendaire: 4, mythique: 5 };
+const RCOL = { commun: '#9ca3af', inhabituel: '#4ade80', rare: '#60a5fa', epique: '#c084fc', legendaire: '#f59e0b', mythique: '#f43f5e', divin: '#fef08a', unique: '#22d3ee' };
+const RLEV = { commun: 0, inhabituel: 1, rare: 2, epique: 3, legendaire: 4, mythique: 5, divin: 6, unique: 6 };
 
 // ---------------------------------------------------------------- armes
 function blade(len, w, col) { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(-w / 2, len * 0.85); s.lineTo(0, len); s.lineTo(w / 2, len * 0.85); s.lineTo(w / 2, 0); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1 }); g.translate(0, 0, -0.01); return new THREE.Mesh(g, metal(col)); }
@@ -43,12 +43,16 @@ export function weapon(type, it) {
     case 'sceptre': P('cyl', trim, 0.028, 0.6, 0.028, 0, 0.2, 0, g); P('sph', glow(fx || '#fef9c3', 1.8), 0.08, 0.08, 0.08, 0, 0.58, 0, g); for (const s of [-1, 1]) { const w = P('box', metal(steel), 0.16, 0.05, 0.015, s * 0.1, 0.56, 0, g); w.rotation.z = s * 0.6; } break;
     case 'baton_nature': { for (let i = 0; i < 6; i++) { const b = P('cyl', wood, 0.035, 0.3, 0.035, Math.sin(i * 1.3) * 0.02, 0.15 + i * 0.26, 0, g); b.rotation.z = Math.sin(i * 1.3) * 0.15; } for (let i = 0; i < 5; i++) P('sph', mat('#4d7c0f'), 0.06, 0.03, 0.09, Math.cos(i) * 0.09, 1.55 + i * 0.03, Math.sin(i) * 0.09, g); P('sph', glow(fx || '#86efac', 1.6), 0.06, 0.06, 0.06, 0, 1.62, 0, g); break; }
     case 'lance': P('cyl', wood, 0.028, 2.1, 0.028, 0, 0.6, 0, g); P('cone', metal(steel), 0.06, 0.38, 0.03, 0, 1.84, 0, g); P('tor', glow(fx || '#38bdf8', 1.4), 0.05, 0.05, 0.05, 0, 1.6, 0, g); break;
+    case 'baguette': P('cyl', lv >= 2 ? trim : wood, 0.014, 0.42, 0.014, 0, 0.16, 0, g); P('cyl', mat('#3b2618'), 0.02, 0.1, 0.02, 0, -0.02, 0, g); P('sph', glow(fx || '#e9d5ff', 2.2), 0.025, 0.025, 0.025, 0, 0.38, 0, g); break;
+    case 'grimoire': { const b = G(0, 0.05, 0.06, g); P('box', mat(lv >= 3 ? RCOL[it.r] : '#6b2a1a', { roughness: 0.8 }), 0.2, 0.26, 0.06, 0, 0, 0, b); P('box', mat('#f5f0e1'), 0.18, 0.24, 0.045, 0.012, 0, 0, b); P('box', trim, 0.04, 0.04, 0.065, 0, 0, 0, b); P('sph', glow(fx || '#a78bfa', 1.5), 0.02, 0.02, 0.02, 0, 0, 0.035, b); b.rotation.x = -Math.PI / 2; break; }
+    case 'orbe': { P('cyl', trim, 0.04, 0.05, 0.04, 0, 0.02, 0, g); const o = P('sph', mat(fx || '#bae6fd', { transparent: true, opacity: 0.75, emissive: fx || '#7dd3fc', emissiveIntensity: 1.4, roughness: 0.1 }), 0.09, 0.09, 0.09, 0, 0.16, 0, g); g.userData.orb = o; break; }
+    case 'poings': for (const y of [0, 0.04]) P('tor', trim, 0.05, 0.05, 0.05, 0, y, 0.02, g); break;
     default: P('cyl', wood, 0.03, 0.8, 0.03, 0, 0.3, 0, g);
   }
   if (fx) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowDot(), color: fx, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sp.scale.setScalar(0.8); sp.position.y = type === 'dagues' ? 0.3 : 0.8; g.add(sp); g.userData.fx = sp; }
   return g;
 }
-function shield(lv, col) { const g = new THREE.Group(); P('cyl', metal(lv >= 2 ? RCOL[['commun', 'inhabituel', 'rare', 'epique', 'legendaire', 'mythique'][lv]] : '#8a8f98'), 0.28, 0.04, 0.34, 0, 0, 0, g).rotation.x = Math.PI / 2; P('cyl', mat(col), 0.22, 0.05, 0.27, 0, 0, 0.005, g).rotation.x = Math.PI / 2; P('sph', metal('#d4af37'), 0.06, 0.06, 0.03, 0, 0, 0.03, g); return g; }
+function shield(lv, col) { const g = new THREE.Group(); P('cyl', metal(lv >= 2 ? RCOL[['commun', 'inhabituel', 'rare', 'epique', 'legendaire', 'mythique', 'divin'][lv]] : '#8a8f98'), 0.28, 0.04, 0.34, 0, 0, 0, g).rotation.x = Math.PI / 2; P('cyl', mat(col), 0.22, 0.05, 0.27, 0, 0, 0.005, g).rotation.x = Math.PI / 2; P('sph', metal('#d4af37'), 0.06, 0.06, 0.03, 0, 0, 0.03, g); return g; }
 
 // ---------------------------------------------------------------- humanoïdes
 const HAIR = [ // 0 court en pointes · 1 long lisse · 2 queue de cheval · 3 carré · 4 tresses · 5 crête
@@ -118,7 +122,7 @@ export function humanoid(o) {
   const wt = o.weapon, wr = arms[1].userData.hand;
   if (wt) { const w = weapon(wt, gear.arme); w.rotation.x = wt === 'arc' ? 0 : Math.PI / 2; if (wt === 'arc') { w.rotation.set(0, Math.PI / 2, 0); arms[0].userData.hand.add(w); } else wr.add(w); root.userData.weapon = w;
     if (wt === 'dagues') { const w2 = weapon(wt, gear.arme); w2.rotation.x = Math.PI / 2; arms[0].userData.hand.add(w2); } }
-  if (o.shield) { const s = shield(lvOf('arme'), o.color); s.position.set(-0.05, 0.05, 0.08); s.rotation.y = -0.2; arms[0].userData.elbow.add(s); }
+  if (o.shield || gear.bouclier) { const s = shield(gear.bouclier ? lvOf('bouclier') : lvOf('arme'), o.color); s.position.set(-0.05, 0.05, 0.08); s.rotation.y = -0.2; arms[0].userData.elbow.add(s); }
   Object.assign(root.userData, { rig: 'h', body, hips, torso, legs, arms, head, neck, h: 1.95 * short, wt });
   root.traverse(c => { if (c.isMesh) { c.castShadow = true; } });
   return root;
@@ -188,22 +192,47 @@ function finishMob(root, def) {
 }
 
 // ---------------------------------------------------------------- montures
-export function mount(id, def) {
-  const root = new THREE.Group(), body = G(0, 0, 0, root), c = def?.color || '#7c4a2d', C = mat(c), Dk = mat(new THREE.Color(c).multiplyScalar(0.5)), legs = [];
-  const g = G(0, 1.15, 0, body); P('cap', C, 0.33, 0.85, 0.33, 0, 0, 0, g).rotation.x = Math.PI / 2;
-  const nk = G(0, 0.15, 0.6, g); const n = P('cap', C, 0.16, 0.45, 0.18, 0, 0.3, 0.1, nk); n.rotation.x = 0.6;
-  const hd = G(0, 0.62, 0.35, nk); P('box', C, 0.2, 0.22, 0.48, 0, 0, 0.12, hd);
-  if (id === 'griffon') { P('cone', mat('#facc15'), 0.08, 0.25, 0.08, 0, -0.02, 0.45, hd).rotation.x = Math.PI / 2; root.userData.wings = [-1, 1].map(s => { const w = G(s * 0.3, 0.25, 0.1, g); for (let i = 0; i < 5; i++) P('box', mat('#fef3c7'), 0.5, 0.04, 0.25, s * (0.3 + i * 0.32), 0, -i * 0.05, w); return w; }); }
+export function mount(id, def, coat) {
+  // montures ailées : silhouette de dragon, la selle sur le dos
+  if (id === 'wyverne' || id === 'dragon') { const sz = id === 'dragon' ? 1.25 : 0.95, r = creature({ shape: 'dragon', color: coat || def?.color, size: sz, el: 'feu' }); P('box', mat('#7f1d1d'), 0.6, 0.08, 0.7, 0, 1.75 * sz, 0, r); Object.assign(r.userData, { seat: 1.3 * sz + 0.62 * sz, fly: true }); return r; }
+  if (id === 'balai') { const root = new THREE.Group(), g = G(0, 0.95, 0, root); P('cyl', mat('#7c4a2d'), 0.04, 1.8, 0.04, 0, 0, 0, g).rotation.x = Math.PI / 2; const br = G(0, 0, -1, g); for (let i = 0; i < 14; i++) { const b = P('cyl', mat('#d6b25e'), 0.012, 0.55, 0.012, Math.sin(i) * 0.07, Math.cos(i * 1.7) * 0.07, 0, br); b.rotation.x = Math.PI / 2 + Math.sin(i) * 0.15; }
+    P('tor', mat('#a16207'), 0.07, 0.07, 0.07, 0, 0, -0.72, g); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowDot(), color: '#c4b5fd', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sp.scale.setScalar(0.9); sp.position.z = -1.3; g.add(sp);
+    Object.assign(root.userData, { rig: 'c', shape: 'balai', body: g, legs: [], seat: 1.05, h: 1.2, fly: true, float: g }); return root; }
+  const root = new THREE.Group(), body = G(0, 0, 0, root), c = coat || def?.color || '#7c4a2d', C = mat(c), Dk = mat(new THREE.Color(c).multiplyScalar(0.5)), legs = [], big = id === 'rhino' ? 1.25 : 1;
+  const g = G(0, 1.15 * (id === 'cerf' ? 1.05 : 1), 0, body); P('cap', C, 0.33 * big, 0.85 * big, 0.33 * big, 0, 0, 0, g).rotation.x = Math.PI / 2;
+  const nk = G(0, 0.15, 0.6 * big, g); const n = P('cap', C, 0.16 * big, (id === 'rhino' ? 0.2 : 0.45), 0.18 * big, 0, 0.3, 0.1, nk); n.rotation.x = id === 'rhino' ? 1.2 : 0.6;
+  const hd = G(0, id === 'rhino' ? 0.2 : 0.62, 0.35, nk); P('box', C, 0.2 * big, 0.22 * big, 0.48 * big, 0, 0, 0.12, hd);
+  if (id === 'griffon') { P('cone', mat('#facc15'), 0.08, 0.25, 0.08, 0, -0.02, 0.45, hd).rotation.x = Math.PI / 2; root.userData.wings = [-1, 1].map(s => { const w = G(s * 0.3, 0.25, 0.1, g); for (let i = 0; i < 5; i++) P('box', mat('#fef3c7'), 0.5, 0.04, 0.25, s * (0.3 + i * 0.32), 0, -i * 0.05, w); return w; }); root.userData.fly = true; }
   else if (id === 'loup') { for (const s of [-1, 1]) P('cone', C, 0.06, 0.18, 0.05, s * 0.08, 0.17, -0.05, hd); }
+  else if (id === 'cerf') { for (const s of [-1, 1]) { const a = G(s * 0.07, 0.12, -0.05, hd); for (let i = 0; i < 4; i++) { const b = P('cyl', mat('#e7dcc8'), 0.015, 0.22, 0.015, s * 0.05 * i, 0.12 + i * 0.12, -0.03 * i, a); b.rotation.z = -s * (0.4 + i * 0.15); } } P('sph', mat('#f5f5f4'), 0.12, 0.1, 0.06, 0, 0.1, -0.85, g); }
+  else if (id === 'rhino') { P('cone', mat('#e7e5e4'), 0.07, 0.35, 0.07, 0, 0.12, 0.38, hd).rotation.x = 0.5; P('cone', mat('#e7e5e4'), 0.05, 0.18, 0.05, 0, 0.12, 0.18, hd).rotation.x = 0.4; for (let i = 0; i < 4; i++) P('box', mat('#57534e', { roughness: 0.4, metalness: 0.4 }), 0.75, 0.05, 0.3, 0, 0.3, 0.45 - i * 0.3, g); }
   else { P('box', mat('#1c1917'), 0.05, 0.3, 0.5, 0, 0.18, -0.05, nk); for (const s of [-1, 1]) P('cone', C, 0.04, 0.12, 0.04, s * 0.06, 0.16, -0.08, hd); }
-  for (const s of [-1, 1]) P('sph', mat('#111'), 0.025, 0.025, 0.02, s * 0.1, 0.05, 0.28, hd);
-  P('box', mat('#7f1d1d'), 0.5, 0.06, 0.6, 0, 0.32, 0, g); P('box', mat('#4a3020'), 0.38, 0.12, 0.4, 0, 0.38, 0, g);
-  for (const [x, z] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { const l = G(x * 0.2, -0.1, z * 0.5, g); P('cap', Dk, 0.08, 0.7, 0.08, 0, -0.5, 0, l); P('cyl', mat('#1c1917'), 0.09, 0.08, 0.09, 0, -0.95, 0, l); legs.push(l); }
-  const tl = G(0, 0.1, -0.85, g); P('cap', id === 'cheval' ? mat('#1c1917') : C, 0.06, 0.5, 0.06, 0, -0.2, -0.1, tl).rotation.x = -0.5;
-  Object.assign(root.userData, { rig: 'c', shape: 'quadru', body, legs, seat: 1.62, tail: tl, h: 2 });
+  for (const s of [-1, 1]) P('sph', mat('#111'), 0.025, 0.025, 0.02, s * 0.1 * big, 0.05, 0.28 * big, hd);
+  P('box', mat('#7f1d1d'), 0.5 * big, 0.06, 0.6, 0, 0.32 * big, 0, g); P('box', mat('#4a3020'), 0.38, 0.12, 0.4, 0, 0.38 * big, 0, g);
+  const lw = id === 'rhino' ? 0.13 : id === 'cerf' ? 0.06 : 0.08;
+  for (const [x, z] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { const l = G(x * 0.2 * big, -0.1, z * 0.5 * big, g); P('cap', Dk, lw, 0.7, lw, 0, -0.5, 0, l); P('cyl', mat('#1c1917'), lw + 0.01, 0.08, lw + 0.01, 0, -0.95, 0, l); legs.push(l); }
+  const tl = G(0, 0.1, -0.85 * big, g); P('cap', id === 'cheval' ? mat('#1c1917') : C, 0.06, id === 'cerf' ? 0.15 : 0.5, 0.06, 0, -0.2, -0.1, tl).rotation.x = -0.5;
+  Object.assign(root.userData, { rig: 'c', shape: 'quadru', body, legs, seat: 1.62 + (big - 1) * 0.5, tail: tl, h: 2 });
   root.traverse(c => { if (c.isMesh) c.castShadow = true; });
   return root;
 }
+// torche tenue en main : flamme animée (la lumière est gérée par le moteur, en nombre limité)
+export function torch() {
+  const g = new THREE.Group(); P('cyl', mat('#5b3a1f'), 0.025, 0.5, 0.025, 0, 0.15, 0, g); P('cyl', mat('#27272a'), 0.045, 0.1, 0.045, 0, 0.42, 0, g);
+  const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowDot(), color: '#ffb347', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); fl.scale.set(0.35, 0.55, 1); fl.position.y = 0.6; g.add(fl);
+  const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowDot(), color: '#fff3c4', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); core.scale.set(0.16, 0.26, 1); core.position.y = 0.55; g.add(core);
+  g.userData.flame = [fl, core]; return g;
+}
+// gisement de minerai : rocher + cristaux de la couleur du minerai
+export function oreNode(ore, size = 1) {
+  const g = new THREE.Group(), rock = mat(ore.id === 'pierre' ? '#8b8680' : '#6b6560', { flatShading: true, roughness: 0.95 }), cr = ore.id === 'pierre' ? null : mat(ore.color, { emissive: ore.color, emissiveIntensity: ore.tier >= 4 ? 0.9 : 0.35, roughness: 0.25, metalness: ore.id === 'or' || ore.id === 'argent' || ore.id === 'cuivre' || ore.id === 'fer' ? 0.7 : 0.1, flatShading: true });
+  P('dode', rock, 0.9 * size, 0.7 * size, 0.8 * size, 0, 0.45 * size, 0, g); P('dode', rock, 0.5 * size, 0.45 * size, 0.55 * size, 0.6 * size, 0.25 * size, 0.3 * size, g);
+  if (cr) for (let i = 0; i < 6; i++) { const a = i * 1.1, c = P('oct', cr, 0.12 * size, 0.32 * size, 0.12 * size, Math.sin(a) * 0.55 * size, 0.55 * size + (i % 3) * 0.15 * size, Math.cos(a) * 0.5 * size, g); c.rotation.set(Math.cos(a) * 0.6, 0, Math.sin(a) * 0.6); }
+  if (ore.tier >= 4) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowDot(), color: ore.color, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })); sp.scale.setScalar(2.4 * size); sp.position.y = 0.7 * size; g.add(sp); }
+  g.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); return g;
+}
+// sac de butin au sol (personnel)
+export function lootBag() { const g = new THREE.Group(); P('sph', mat('#8b5a2b', { roughness: 0.9 }), 0.32, 0.3, 0.32, 0, 0.3, 0, g); P('cyl', mat('#d4af37'), 0.1, 0.12, 0.1, 0, 0.6, 0, g); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowDot(), color: '#fde68a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sp.scale.setScalar(1.6); sp.position.y = 0.5; g.add(sp); g.userData.glow = sp; return g; }
 
 // ---------------------------------------------------------------- animation procédurale
 const lerpA = (o, k, v, t) => { o.rotation[k] += (v - o.rotation[k]) * t; };
@@ -235,6 +264,8 @@ export function animate(o, st, time, dt) {
     if (u.cape) u.cape.rotation.x = 0.1 + st.move * (st.run ? 0.6 : 0.3) + Math.sin(time * 3) * 0.04 + air * 0.8;
     if (u.tail) u.tail.rotation.y = Math.sin(time * 3) * 0.4;
     if (u.weapon?.userData.fx) u.weapon.userData.fx.material.opacity = 0.55 + Math.sin(time * 4) * 0.25;
+    if (u.weapon?.userData.orb) u.weapon.userData.orb.position.y = 0.16 + Math.sin(time * 3) * 0.03;
+    if (u.torch?.userData.flame) { const f = 0.85 + Math.sin(time * 23) * 0.08 + Math.sin(time * 37 + 1) * 0.07; u.torch.userData.flame[0].scale.set(0.35 * f, 0.55 * (2 - f), 1); u.torch.userData.flame[1].scale.set(0.16 * f, 0.26 * f, 1); }
     return;
   }
   // créatures
@@ -245,7 +276,8 @@ export function animate(o, st, time, dt) {
   u.body.position.y = st.move ? Math.abs(Math.sin(ph)) * 0.06 : 0;
   if (u.head) lerpA(u.head, 'x', st.atk ? 0.5 * Math.sin(st.atk * Math.PI) : 0, k);
   if (u.shape === 'quadru' || u.shape === 'dragon') lerpA(u.body, 'x', st.atk ? -0.25 * Math.sin(st.atk * Math.PI) : 0, k);
-  if (u.wings) u.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (Math.sin(time * (st.move ? 6 : 2)) * 0.5 + 0.1); });
+  if (u.wings) u.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (Math.sin(time * (st.fly ? 9 : st.move ? 6 : 2)) * (st.fly ? 0.7 : 0.5) + 0.1); });
+  if (st.fly && u.legs?.length) u.legs.forEach(l => { l.rotation.x = 0.9; });
   if (u.tail) u.tail.rotation.y = Math.sin(time * 2.5) * 0.35;
   if (u.float) u.float.position.y = 1.4 + Math.sin(time * 2 + (u.seed || 0)) * 0.25;
   if (u.squash) { const q = 1 + Math.sin(time * (st.move ? 9 : 4)) * 0.12; u.squash.scale.y = u.squash.userData.y0 ??= u.squash.scale.y; u.squash.scale.y = u.squash.userData.y0 * q; }

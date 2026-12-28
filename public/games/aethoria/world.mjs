@@ -192,9 +192,9 @@ for (const b of BUILDINGS) {
   for (let i = Math.floor((b.x - R) / CELL); i <= Math.floor((b.x + R) / CELL); i++) for (let j = Math.floor((b.z - R) / CELL); j <= Math.floor((b.z + R) / CELL); j++) { const k = i + ',' + j; if (!GRID.has(k)) GRID.set(k, []); GRID.get(k).push(b); }
 }
 // repousse un cercle (x, z, rayon) hors des bâtiments ; renvoie la position corrigée
-export function pushOut(x, z, rad) {
+export function pushOut(x, z, rad, above = -1e9) {
   for (const b of GRID.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)) || []) {
-    if (!b.solid) continue;
+    if (!b.solid || above > b.y + b.h + 0.5) continue;
     if (b.round) { const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz), m = b.w / 2 + rad; if (d < m && d > 1e-4) { x = b.x + dx / d * m; z = b.z + dz / d * m; } continue; }
     const c = Math.cos(b.a), s = Math.sin(b.a), lx = (x - b.x) * c - (z - b.z) * s, lz = (x - b.x) * s + (z - b.z) * c, hw = b.w / 2 + rad, hd = b.d / 2 + rad;
     if (Math.abs(lx) < hw && Math.abs(lz) < hd) {
@@ -226,3 +226,8 @@ export function solidAt(x, y, z) {
 }
 export const walkable = (x, z) => { const D = dungeonAt(x, z); return D ? inRooms(D, x, z, 0.2) : true; };
 export const groundY = (x, z) => dungeonAt(x, z) ? 0 : Math.max(height(x, z), SEA - 1.1);
+// vol (montures volantes) : y = altitude absolue ; seuls les bâtiments plus hauts que y bloquent
+export function moveAir(x0, z0, x1, z1, y, rad = 0.9) {
+  if (inDungeon(x0) || Math.abs(x1) > HALF - 30 || Math.abs(z1) > HALF - 30) return [x0, z0];
+  return pushOut(x1, z1, rad, y);
+}

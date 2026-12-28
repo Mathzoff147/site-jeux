@@ -256,4 +256,4 @@ function api(uid, m, a, ctx) {
 }
 const news = () => q('SELECT * FROM news ORDER BY at DESC, id DESC').all();
 
-module.exports = { promoteIfListed, api, roleOf, can, banInfo, isMuted, disabledGames, announcement, promoteByName, autoPromote, news, ROLE_NAMES };
+module.exports = { promoteIfListed, api, roleOf, can, log, banInfo, isMuted, disabledGames, announcement, promoteByName, autoPromote, news, ROLE_NAMES };

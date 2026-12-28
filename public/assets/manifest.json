@@ -410,6 +410,30 @@
    "status": "missing"
   },
   {
+   "id": "characters/npc_garrick",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_garrick.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Garrick (Forgeron de Clairval)",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_torvald",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_torvald.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Torvald (Forgeron de Fort-Givre)",
+   "status": "missing"
+  },
+  {
    "id": "monsters/lapin",
    "kind": "monster",
    "budget": "monster",
@@ -992,7 +1016,22 @@
     "run"
    ],
    "priority": 2,
-   "desc": "Monture Cheval bai",
+   "desc": "Monture Cheval de selle",
+   "status": "missing"
+  },
+  {
+   "id": "mounts/cerf",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "mounts/cerf.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "run"
+   ],
+   "priority": 2,
+   "desc": "Monture Cerf des clairières",
    "status": "missing"
   },
   {
@@ -1011,6 +1050,36 @@
    "status": "missing"
   },
   {
+   "id": "mounts/rhino",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "mounts/rhino.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "run"
+   ],
+   "priority": 2,
+   "desc": "Monture Rhinocéros cuirassé",
+   "status": "missing"
+  },
+  {
+   "id": "mounts/balai",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "mounts/balai.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "run"
+   ],
+   "priority": 2,
+   "desc": "Monture Balai enchanté",
+   "status": "missing"
+  },
+  {
    "id": "mounts/griffon",
    "kind": "monster",
    "budget": "monster",
@@ -1023,6 +1092,36 @@
    ],
    "priority": 2,
    "desc": "Monture Griffon royal",
+   "status": "missing"
+  },
+  {
+   "id": "mounts/wyverne",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "mounts/wyverne.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "run"
+   ],
+   "priority": 2,
+   "desc": "Monture Wyverne de braise",
+   "status": "missing"
+  },
+  {
+   "id": "mounts/dragon",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "mounts/dragon.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "run"
+   ],
+   "priority": 2,
+   "desc": "Monture Dragon ancestral",
    "status": "missing"
   },
   {
@@ -1126,6 +1225,46 @@
    "status": "missing"
   },
   {
+   "id": "weapons/baguette",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/baguette.glb",
+   "game": "aethoria",
+   "priority": 1,
+   "desc": "Arme de base : Baguette (chargement en jeu à brancher quand le fichier existe)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/grimoire",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/grimoire.glb",
+   "game": "aethoria",
+   "priority": 1,
+   "desc": "Arme de base : Grimoire (chargement en jeu à brancher quand le fichier existe)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/orbe",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/orbe.glb",
+   "game": "aethoria",
+   "priority": 1,
+   "desc": "Arme de base : Orbe (chargement en jeu à brancher quand le fichier existe)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/poings",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/poings.glb",
+   "game": "aethoria",
+   "priority": 1,
+   "desc": "Arme de base : Poings de combat (chargement en jeu à brancher quand le fichier existe)",
+   "status": "missing"
+  },
+  {
    "id": "weapons/leg_aurore",
    "kind": "weapon",
    "budget": "weapon",
@@ -1223,6 +1362,319 @@
    "game": "aethoria",
    "priority": 3,
    "desc": "Arme légendaire Lance du Tonnerre Bleu : silhouette unique + effet lumineux (chargement à brancher)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/pet_squelette",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/pet_squelette.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Invocation Squelette",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/pet_revenant",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/pet_revenant.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Invocation Guerrier mort-vivant",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/pet_spectre",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/pet_spectre.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Invocation Mage spectral",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/pet_loup_druide",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/pet_loup_druide.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Invocation Loup sauvage",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/pet_loup_spectral",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/pet_loup_spectral.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Invocation Loup spectral",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/pet_fee",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/pet_fee.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Invocation Fée",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/pet_esprit",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/pet_esprit.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Invocation Esprit protecteur",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/pet_elementaire",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/pet_elementaire.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Invocation Élémentaire de feu",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/pet_feu_follet",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/pet_feu_follet.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Invocation Feu follet",
+   "status": "missing"
+  },
+  {
+   "id": "props/ore_pierre",
+   "kind": "environment",
+   "budget": "effect",
+   "file": "props/ore_pierre.glb",
+   "game": "aethoria",
+   "priority": 2,
+   "desc": "Gisement de Pierre (rocher + cristaux, couleur #9ca3af)",
+   "status": "missing"
+  },
+  {
+   "id": "props/ore_charbon",
+   "kind": "environment",
+   "budget": "effect",
+   "file": "props/ore_charbon.glb",
+   "game": "aethoria",
+   "priority": 2,
+   "desc": "Gisement de Charbon (rocher + cristaux, couleur #3f3f46)",
+   "status": "missing"
+  },
+  {
+   "id": "props/ore_cuivre",
+   "kind": "environment",
+   "budget": "effect",
+   "file": "props/ore_cuivre.glb",
+   "game": "aethoria",
+   "priority": 2,
+   "desc": "Gisement de Cuivre (rocher + cristaux, couleur #c2703d)",
+   "status": "missing"
+  },
+  {
+   "id": "props/ore_fer",
+   "kind": "environment",
+   "budget": "effect",
+   "file": "props/ore_fer.glb",
+   "game": "aethoria",
+   "priority": 2,
+   "desc": "Gisement de Fer (rocher + cristaux, couleur #b8b1a8)",
+   "status": "missing"
+  },
+  {
+   "id": "props/ore_argent",
+   "kind": "environment",
+   "budget": "effect",
+   "file": "props/ore_argent.glb",
+   "game": "aethoria",
+   "priority": 2,
+   "desc": "Gisement de Argent (rocher + cristaux, couleur #e5e7eb)",
+   "status": "missing"
+  },
+  {
+   "id": "props/ore_or",
+   "kind": "environment",
+   "budget": "effect",
+   "file": "props/ore_or.glb",
+   "game": "aethoria",
+   "priority": 2,
+   "desc": "Gisement de Or (rocher + cristaux, couleur #facc15)",
+   "status": "missing"
+  },
+  {
+   "id": "props/ore_emeraude",
+   "kind": "environment",
+   "budget": "effect",
+   "file": "props/ore_emeraude.glb",
+   "game": "aethoria",
+   "priority": 2,
+   "desc": "Gisement de Émeraude (rocher + cristaux, couleur #10b981)",
+   "status": "missing"
+  },
+  {
+   "id": "props/ore_saphir",
+   "kind": "environment",
+   "budget": "effect",
+   "file": "props/ore_saphir.glb",
+   "game": "aethoria",
+   "priority": 2,
+   "desc": "Gisement de Saphir (rocher + cristaux, couleur #3b82f6)",
+   "status": "missing"
+  },
+  {
+   "id": "props/ore_rubis",
+   "kind": "environment",
+   "budget": "effect",
+   "file": "props/ore_rubis.glb",
+   "game": "aethoria",
+   "priority": 2,
+   "desc": "Gisement de Rubis (rocher + cristaux, couleur #e11d48)",
+   "status": "missing"
+  },
+  {
+   "id": "props/ore_diamant",
+   "kind": "environment",
+   "budget": "effect",
+   "file": "props/ore_diamant.glb",
+   "game": "aethoria",
+   "priority": 2,
+   "desc": "Gisement de Diamant (rocher + cristaux, couleur #a5f3fc)",
+   "status": "missing"
+  },
+  {
+   "id": "props/ore_magique",
+   "kind": "environment",
+   "budget": "effect",
+   "file": "props/ore_magique.glb",
+   "game": "aethoria",
+   "priority": 2,
+   "desc": "Gisement de Minerai magique (rocher + cristaux, couleur #c084fc)",
+   "status": "missing"
+  },
+  {
+   "id": "props/ore_legendaire",
+   "kind": "environment",
+   "budget": "effect",
+   "file": "props/ore_legendaire.glb",
+   "game": "aethoria",
+   "priority": 2,
+   "desc": "Gisement de Minerai légendaire (rocher + cristaux, couleur #f59e0b)",
+   "status": "missing"
+  },
+  {
+   "id": "props/torche",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "props/torche.glb",
+   "game": "aethoria",
+   "priority": 2,
+   "desc": "Torche tenue en main (la flamme et la lumière restent gérées par le jeu)",
+   "status": "missing"
+  },
+  {
+   "id": "props/sac_butin",
+   "kind": "environment",
+   "budget": "effect",
+   "file": "props/sac_butin.glb",
+   "game": "aethoria",
+   "priority": 2,
+   "desc": "Sac de butin posé au sol",
+   "status": "missing"
+  },
+  {
+   "id": "fx/zone",
+   "kind": "effect",
+   "budget": "effect",
+   "file": "fx/zone.glb",
+   "game": "aethoria",
+   "priority": 3,
+   "desc": "Zone de sort au sol (blizzard, tempête…)",
+   "status": "missing"
+  },
+  {
+   "id": "fx/wall",
+   "kind": "effect",
+   "budget": "effect",
+   "file": "fx/wall.glb",
+   "game": "aethoria",
+   "priority": 3,
+   "desc": "Mur de sort (glace, flammes, terre)",
    "status": "missing"
   },
   {
@@ -1359,17 +1811,6 @@
    "anims": "animations/humanoid",
    "priority": 3,
    "desc": "PNJ Mara l’herboriste",
-   "status": "missing"
-  },
-  {
-   "id": "characters/npc_torvald",
-   "kind": "character",
-   "budget": "character",
-   "file": "characters/npc_torvald.glb",
-   "clips": [],
-   "anims": "animations/humanoid",
-   "priority": 3,
-   "desc": "PNJ Torvald l’ermite",
    "status": "missing"
   },
   {

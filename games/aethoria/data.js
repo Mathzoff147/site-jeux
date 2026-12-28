@@ -43,13 +43,13 @@ const CLASSES = {
       S('rage', 'Rage du titan', '🔥', { kind: 'buff', cd: 60, cost: 0, pw: 0.8, dur: 12, lv: 20 })] },
   assassin: { name: 'Assassin', role: 'Dégâts furtif', res: 'energie', weapon: 'dagues', color: '#334155', base: { str: 8, agi: 14, int: 4, vit: 8, spi: 4 }, grow: { str: 1.2, agi: 2.8, int: 0.4, vit: 1.4, spi: 0.4 }, range: 2.8, phys: true, crit: 8,
     desc: 'Deux dagues, critiques et poisons.',
-    skills: [S('perfide', 'Coup perfide', '🗡️', { cd: 3, cost: 15, pw: 1.8 }), S('poison', 'Lame empoisonnée', '☠️', { cd: 8, cost: 20, pw: 0.8, el: 'nature', dot: 0.5, lv: 3 }),
+    skills: [S('perfide', 'Attaque dans le dos', '🗡️', { cd: 3, cost: 15, pw: 1.8, backstab: true }), S('poison', 'Lame empoisonnée', '☠️', { cd: 8, cost: 20, pw: 0.8, el: 'nature', dot: 0.5, lv: 3 }),
       S('ombrepas', 'Pas de l’ombre', '🌑', { kind: 'dash', r: 15, cd: 12, cost: 15, pw: 2.2, el: 'ombre', lv: 6 }), S('evasion', 'Évasion', '💨', { kind: 'buff', cd: 25, cost: 0, pw: 0.5, dur: 6, dodge: true, lv: 10 }),
       S('execution', 'Exécution', '💀', { cd: 25, cost: 40, pw: 4.5, el: 'ombre', lv: 20 })] },
   archer: { name: 'Archer', role: 'Dégâts distance', res: 'energie', weapon: 'arc', color: '#15803d', base: { str: 7, agi: 13, int: 5, vit: 9, spi: 5 }, grow: { str: 1, agi: 2.6, int: 0.5, vit: 1.5, spi: 0.6 }, range: 26, phys: true, crit: 5,
     desc: 'Précision mortelle à longue portée.',
-    skills: [S('visee', 'Tir visé', '🎯', { kind: 'proj', r: 30, cd: 4, cost: 15, pw: 1.9 }), S('pluie', 'Pluie de flèches', '🌧️', { kind: 'point', r: 28, rad: 6, cd: 12, cost: 30, pw: 1.4, lv: 3 }),
-      S('givrante', 'Flèche givrante', '❄️', { kind: 'proj', r: 30, cd: 9, cost: 20, pw: 1.3, el: 'glace', slow: 0.5, lv: 6 }), S('roulade', 'Roulade arrière', '↩️', { kind: 'dash', r: -10, cd: 10, cost: 10, pw: 0, lv: 10 }),
+    skills: [S('visee', 'Tir chargé', '🎯', { kind: 'proj', r: 30, cd: 4, cost: 15, pw: 1.9 }), S('pluie', 'Pluie de flèches', '🌧️', { kind: 'point', r: 28, rad: 6, cd: 12, cost: 30, pw: 1.4, lv: 3 }),
+      S('givrante', 'Flèche givrante', '❄️', { kind: 'proj', r: 30, cd: 9, cost: 20, pw: 1.3, el: 'glace', slow: 0.5, lv: 6 }), S('roulade', 'Esquive rapide', '↩️', { kind: 'dash', r: -10, cd: 10, cost: 10, pw: 0, lv: 10 }),
       S('tempete', 'Flèche tempête', '⚡', { kind: 'proj', r: 34, cd: 24, cost: 40, pw: 4, el: 'foudre', pierce: true, lv: 20 })] },
   mage: { name: 'Mage', role: 'Dégâts magie', res: 'mana', weapon: 'baton', color: '#6d28d9', base: { str: 3, agi: 6, int: 15, vit: 8, spi: 9 }, grow: { str: 0.3, agi: 0.8, int: 2.9, vit: 1.3, spi: 1.4 }, range: 24, robe: true,
     desc: 'Maître du feu, de la glace et de la foudre.',
@@ -77,6 +77,36 @@ const CLASSES = {
       S('saut', 'Saut du dragon', '🐉', { kind: 'dash', r: 18, cd: 12, cost: 20, pw: 2, el: 'foudre', lv: 6 }), S('garde', 'Garde runique', '🔷', { kind: 'shield', cd: 25, cost: 20, pw: 0.3, dur: 8, lv: 10 }),
       S('jugement_foudre', 'Lance de Tonnerre', '🌩️', { kind: 'proj', r: 30, cd: 26, cost: 45, pw: 4, el: 'foudre', pierce: true, lv: 20 })] },
 };
+// nouvelles classes
+CLASSES.invocateur = { name: 'Invocateur', role: 'Invocations', res: 'mana', weapon: 'grimoire', color: '#0891b2', base: { str: 3, agi: 6, int: 14, vit: 9, spi: 10 }, grow: { str: 0.3, agi: 0.8, int: 2.6, vit: 1.5, spi: 1.6 }, range: 22, robe: true,
+  desc: 'Appelle élémentaires, créatures et familiers, puis fusionne leurs pouvoirs.',
+  skills: [S('trait_arc', 'Trait arcanique', '🔹', { kind: 'proj', r: 26, cd: 3, cost: 12, pw: 1.5, el: 'foudre' }), S('elementaire', 'Élémentaire de feu', '🔥', { kind: 'summon', pet: 'elementaire', n: 1, dur: 60, cd: 20, cost: 40, pw: 1, lv: 3 }),
+    S('creatures', 'Créatures magiques', '🧚', { kind: 'summon', pet: 'feu_follet', n: 2, dur: 40, cd: 16, cost: 35, pw: 1, lv: 6 }), S('familier', 'Familier', '🦉', { kind: 'summon', pet: 'fee', n: 1, cd: 30, cost: 30, pw: 1, lv: 10 }),
+    S('fusion', 'Fusion des pouvoirs', '💥', { kind: 'fusion', rad: 9, cd: 30, cost: 50, pw: 1.6, el: 'foudre', lv: 20 })] };
+CLASSES.moine = { name: 'Moine', role: 'Combos mêlée', res: 'energie', weapon: 'poings', color: '#ea580c', base: { str: 10, agi: 13, int: 4, vit: 10, spi: 6 }, grow: { str: 1.6, agi: 2.4, int: 0.4, vit: 1.6, spi: 0.8 }, range: 2.8, phys: true, crit: 4,
+  desc: 'Arts martiaux : enchaînements, ondes de choc et grande mobilité.',
+  skills: [S('paume', 'Paume du tigre', '✋', { cd: 2, cost: 10, pw: 1.4, combo: 1 }), S('rapide', 'Frappe rapide', '👊', { cd: 1.5, cost: 8, pw: 1.1, combo: 1, lv: 3 }),
+    S('onde', 'Onde de choc', '🌊', { kind: 'cone', r: 8, w: 0.7, cd: 9, cost: 25, pw: 1.8, lv: 6 }), S('pas_vent', 'Pas du vent', '🍃', { kind: 'dash', r: 14, cd: 8, cost: 10, pw: 0, lv: 8 }),
+    S('concentration', 'Concentration', '🧘', { kind: 'buff', buff: 'focus', cd: 30, cost: 0, pw: 25, dur: 10, lv: 10 }), S('dechainement', 'Déchaînement', '🔥', { kind: 'combo', cd: 6, cost: 20, pw: 1.6, lv: 14 })] };
+// compléments de chaque classe : armes utilisables, écoles de magie, déplacements, pouvoirs supplémentaires
+const MORE = {
+  guerrier: { weapons: ['epee', 'hache'], schools: [], move: { jumps: 2 }, skills: [S('cri_guerre', 'Cri de guerre', '📯', { kind: 'bless', rad: 20, cd: 40, cost: 20, pw: 0.2, dur: 15, lv: 14 })] },
+  paladin: { weapons: ['marteau', 'epee', 'sceptre'], schools: ['lumiere', 'terre'], move: { jumps: 2 }, skills: [S('rayon_l', 'Rayon lumineux', '🔆', { kind: 'line', r: 24, cd: 12, cost: 30, pw: 2.4, el: 'lumiere', lv: 14 }), S('aura', 'Aura de protection', '🛡️', { kind: 'aura', rad: 15, cd: 35, cost: 35, pw: 0.2, dur: 8, lv: 16 })] },
+  berserker: { weapons: ['hache', 'epee'], schools: [], move: { jumps: 2 }, skills: [S('devastatrice', 'Frappe dévastatrice', '💢', { cd: 14, cost: 35, pw: 3.2, lv: 14 }), S('intimidant', 'Cri intimidant', '😱', { kind: 'fear', rad: 8, cd: 25, cost: 15, pw: 0, dur: 6, lv: 16 })] },
+  assassin: { weapons: ['dagues'], schools: [], move: { jumps: 2, airDash: true }, skills: [S('invisibilite', 'Invisibilité', '👻', { kind: 'stealth', cd: 30, cost: 25, pw: 0, dur: 6, lv: 12 }), S('ombre_inst', 'Ombre instantanée', '🌘', { kind: 'behind', r: 20, cd: 15, cost: 20, pw: 0, lv: 16 })] },
+  archer: { weapons: ['arc'], schools: ['vent'], move: { jumps: 2, glide: true }, skills: [S('explosive', 'Flèche explosive', '💣', { kind: 'proj', r: 30, cd: 10, cost: 25, pw: 1.6, el: 'feu', splash: 4, lv: 14 }), S('multiple', 'Tir multiple', '🏹', { kind: 'multi', r: 28, n: 3, cd: 9, cost: 25, pw: 1.1, lv: 16 })] },
+  mage: { weapons: ['baton', 'baguette', 'grimoire', 'orbe'], schools: ['feu', 'glace', 'foudre', 'terre', 'vent'], move: { jumps: 2, airDash: true, glide: true }, skills: [S('blizzard', 'Blizzard', '🌨️', { kind: 'zone', r: 28, rad: 8, dur: 6, cd: 20, cost: 45, pw: 0.5, el: 'glace', slow: 0.5, lv: 14 })] },
+  necromancien: { weapons: ['faux', 'grimoire', 'baguette'], schools: ['tenebres', 'invocation'], move: { jumps: 2, glide: true }, pets: 8, skills: [
+    S('squelettes', 'Squelettes', '💀', { kind: 'summon', pet: 'squelette', n: 3, dur: 45, cd: 18, cost: 30, pw: 1, lv: 4 }), S('malediction', 'Malédiction', '🕯️', { kind: 'curse', r: 24, cd: 12, cost: 20, pw: 0.3, dur: 10, el: 'ombre', lv: 8 }),
+    S('revenant', 'Guerrier mort-vivant', '🧟', { kind: 'summon', pet: 'revenant', n: 1, dur: 60, cd: 25, cost: 40, pw: 1, lv: 12 }), S('spectre', 'Mage spectral', '👻', { kind: 'summon', pet: 'spectre', n: 1, dur: 50, cd: 22, cost: 40, pw: 1, lv: 16 }),
+    S('armee', 'Armée des morts', '☠️', { kind: 'summon', pet: 'squelette', n: 6, dur: 20, cd: 90, cost: 80, pw: 1, lv: 30 })] },
+  pretre: { weapons: ['sceptre', 'baguette', 'orbe'], schools: ['lumiere', 'vent'], move: { jumps: 2, glide: true }, skills: [] },
+  druide: { weapons: ['baton_nature', 'baguette'], schools: ['terre', 'vent', 'glace', 'invocation'], move: { jumps: 2, glide: true }, pets: 3, skills: [S('ours', 'Transformation : ours', '🐻', { kind: 'transform', cd: 45, cost: 30, pw: 0.3, dur: 20, lv: 14 }), S('animaux', 'Appel des bêtes', '🐺', { kind: 'summon', pet: 'loup_druide', n: 2, dur: 40, cd: 30, cost: 35, pw: 1, lv: 16 })] },
+  lancier: { weapons: ['lance'], schools: ['foudre'], move: { jumps: 2, airDash: true }, skills: [] },
+  invocateur: { weapons: ['grimoire', 'orbe', 'baguette'], schools: ['invocation', 'feu', 'glace', 'terre', 'foudre'], move: { jumps: 2, glide: true }, pets: 5, skills: [] },
+  moine: { weapons: ['poings'], schools: ['vent'], move: { jumps: 3, airDash: true }, skills: [] },
+};
+for (const [c, e] of Object.entries(MORE)) { const K = CLASSES[c]; K.skills.push(...e.skills); Object.assign(K, { weapons: e.weapons, schools: e.schools, move: e.move, pets: e.pets || 2 }); }
 // classes secrètes : débloquées plus tard (voir ROADMAP)
 const SECRET_CLASSES = { lame_neant: { name: 'Lame du Néant', unlock: 'Niveau 120 + quête « Le Vide Murmurant »' }, archonte: { name: 'Archonte', unlock: 'Niveau 150 + rang S' } };
 
@@ -135,14 +165,15 @@ const DUNGEON_MOBS = { grotte: ['stalag', 'loup_glace', 'yeti', 'reine_glace'], 
 
 // ---------------------------------------------------------------- objets
 const RARITIES = [
-  { id: 'commun', name: 'Commun', color: '#c8c3b8', mult: 1, w: 60 }, { id: 'inhabituel', name: 'Inhabituel', color: '#4ade80', mult: 1.25, w: 25 },
+  { id: 'commun', name: 'Commun', color: '#c8c3b8', mult: 1, w: 60 }, { id: 'inhabituel', name: 'Peu commun', color: '#4ade80', mult: 1.25, w: 25 },
   { id: 'rare', name: 'Rare', color: '#60a5fa', mult: 1.55, w: 10 }, { id: 'epique', name: 'Épique', color: '#c084fc', mult: 1.95, w: 4 },
   { id: 'legendaire', name: 'Légendaire', color: '#f59e0b', mult: 2.5, w: 0.9 }, { id: 'mythique', name: 'Mythique', color: '#f43f5e', mult: 3.2, w: 0.1 },
+  { id: 'divin', name: 'Divin', color: '#fef08a', mult: 4, w: 0.015 }, { id: 'unique', name: 'Unique', color: '#22d3ee', mult: 4.6, w: 0 }, // unique : jamais tiré au hasard, seulement par les tables de butin
 ];
-const SLOTS = { arme: 'Arme', tete: 'Tête', torse: 'Torse', mains: 'Mains', jambes: 'Jambes', pieds: 'Pieds', anneau: 'Anneau', amulette: 'Amulette' };
-const WEAPONS = { epee: 'Épée', marteau: 'Marteau', hache: 'Hache de guerre', dagues: 'Dagues', arc: 'Arc', baton: 'Bâton', faux: 'Faux', sceptre: 'Sceptre', baton_nature: 'Bâton noueux', lance: 'Lance' };
+const SLOTS = { arme: 'Arme', tete: 'Tête', torse: 'Torse', mains: 'Mains', jambes: 'Jambes', pieds: 'Pieds', anneau: 'Anneau', amulette: 'Amulette', bouclier: 'Bouclier' };
+const WEAPONS = { epee: 'Épée', marteau: 'Marteau', hache: 'Hache de guerre', dagues: 'Dagues', arc: 'Arc', baton: 'Bâton', faux: 'Faux', sceptre: 'Sceptre', baton_nature: 'Bâton noueux', lance: 'Lance', baguette: 'Baguette', grimoire: 'Grimoire', orbe: 'Orbe', poings: 'Poings de combat' };
 const MATERIALS = [[1, 'en fer'], [15, 'en acier'], [30, 'elfique'], [50, 'en mithril'], [75, 'draconique'], [110, 'céleste'], [160, 'divin']];
-const ARMOR_NAMES = { tete: 'Heaume', torse: 'Plastron', mains: 'Gantelets', jambes: 'Jambières', pieds: 'Bottes', anneau: 'Anneau', amulette: 'Amulette' };
+const ARMOR_NAMES = { tete: 'Heaume', torse: 'Plastron', mains: 'Gantelets', jambes: 'Jambières', pieds: 'Bottes', anneau: 'Anneau', amulette: 'Amulette', bouclier: 'Bouclier' };
 const AFFIXES = ['de l’Ours', 'du Faucon', 'du Sage', 'de la Bête', 'du Lion', 'des Cieux', 'de l’Éclipse', 'du Phénix'];
 // armes légendaires uniques : effet visuel (fx) et bonus
 const LEGENDARY = [
@@ -153,7 +184,26 @@ const LEGENDARY = [
   { id: 'yggdra', name: 'Racine-Mère', weapon: 'baton_nature', el: 'nature', fx: '#86efac', lv: 30 }, { id: 'tonnerre', name: 'Lance du Tonnerre Bleu', weapon: 'lance', el: 'foudre', fx: '#38bdf8', lv: 30 },
 ];
 const CONSUMABLES = { potion_vie: { name: 'Potion de vie', icon: '🧪', price: 12, heal: 0.4 }, potion_mana: { name: 'Potion de mana', icon: '🔷', price: 12, mana: 0.4 }, parchemin: { name: 'Parchemin de retour', icon: '📜', price: 25, recall: true } };
-const MOUNTS = [{ id: 'cheval', name: 'Cheval bai', lv: 10, price: 200, speed: 1.6, color: '#7c4a2d' }, { id: 'loup', name: 'Loup de guerre', lv: 35, price: 1500, speed: 1.75, color: '#57534e' }, { id: 'griffon', name: 'Griffon royal', lv: 70, price: 8000, speed: 1.95, color: '#e7c27d' }];
+// montures : vitesse (×), accélération (m/s²), endurance, résistance aux dégâts (0..1), capacités (touches R, Y, U), conditions d'obtention
+const AB = (id, name, icon, k, o) => ({ id, name, icon, k, cd: 8, ...o });
+const MOUNTS = [
+  { id: 'cheval', name: 'Cheval de selle', rarity: 'commun', speed: 1.6, accel: 8, stamina: 100, resist: 0.1, color: '#7c4a2d', looks: ['#7c4a2d', '#e7e5e4', '#1c1917', '#a16207', '#9ca3af'], starter: true, sound: 'galop', obtain: 'Offert à chaque héros dès le départ',
+    abilities: [AB('saut', 'Saut de haie', '🐎', 'leap', { vy: 10, fwd: 5, cd: 3 })] },
+  { id: 'cerf', name: 'Cerf des clairières', rarity: 'inhabituel', speed: 1.75, accel: 12, stamina: 90, resist: 0.05, color: '#a0703f', lv: 15, price: 1200, explore: 8, sound: 'galop', obtain: 'Écuries d’Odo (niveau 15, 1 200 or) ou découvrir 8 lieux',
+    abilities: [AB('bond', 'Bond naturel', '🦌', 'leap', { vy: 14, fwd: 13, cd: 5, over: true })] },
+  { id: 'loup', name: 'Loup de guerre', rarity: 'rare', speed: 1.75, accel: 11, stamina: 110, resist: 0.15, color: '#57534e', lv: 35, price: 1500, sound: 'galop', obtain: 'Écuries d’Odo (niveau 35, 1 500 or)',
+    abilities: [AB('morsure', 'Morsure', '🐺', 'cone', { r: 4.5, w: 0.8, pw: 1.3, cd: 6 })] },
+  { id: 'rhino', name: 'Rhinocéros cuirassé', rarity: 'rare', speed: 1.45, accel: 5, stamina: 140, resist: 0.4, color: '#78716c', boss: 'colosse', chance: 0.35, quest: 'q_temple', sound: 'lourd', obtain: 'Butin du Colosse du Soleil Noir (35 %) ou quête « Le Temple du Soleil Noir »',
+    abilities: [AB('charge', 'Charge dévastatrice', '🦏', 'charge', { d: 16, pw: 2.2, cd: 10 })] },
+  { id: 'balai', name: 'Balai enchanté', rarity: 'rare', fly: true, magic: true, speed: 1.7, accel: 14, stamina: 120, resist: 0, color: '#92400e', lv: 25, price: 3000, sound: 'vent', obtain: 'Écuries d’Odo (niveau 25, 3 000 or) — personnages à mana uniquement',
+    abilities: [AB('elan', 'Élan arcanique', '✨', 'boost', { mult: 1.6, dur: 3, cd: 12 })] },
+  { id: 'griffon', name: 'Griffon royal', rarity: 'epique', fly: true, speed: 1.95, accel: 9, stamina: 130, resist: 0.2, color: '#e7c27d', lv: 70, price: 8000, sound: 'ailes', obtain: 'Écuries d’Odo (niveau 70, 8 000 or)',
+    abilities: [AB('pique', 'Piqué', '🦅', 'dive', { rad: 6, pw: 2, cd: 10 })] },
+  { id: 'wyverne', name: 'Wyverne de braise', rarity: 'epique', fly: true, speed: 1.9, accel: 9, stamina: 110, resist: 0.2, color: '#b45309', boss: 'wyrm', chance: 0.3, quest: 'q_wyrm', sound: 'ailes', obtain: 'Butin de Vyrkhal, le Wyrm de Givre (30 %) ou quête « Vyrkhal »',
+    abilities: [AB('crachat', 'Crachat de feu', '🔥', 'cone', { r: 14, w: 0.45, pw: 2, el: 'feu', cd: 8 })] },
+  { id: 'dragon', name: 'Dragon ancestral', rarity: 'legendaire', fly: true, speed: 2.15, accel: 8, stamina: 160, resist: 0.35, color: '#7f1d1d', boss: 'ignir', chance: 0.12, quest: 'q_ignir', sound: 'ailes', obtain: 'Butin d’Ignir, Seigneur de Braise (12 %) ou quête « Le Seigneur de Braise »',
+    abilities: [AB('souffle', 'Souffle de feu', '🐉', 'cone', { r: 20, w: 0.6, pw: 3.2, el: 'feu', cd: 10 }), AB('rugissement', 'Rugissement', '📢', 'roar', { rad: 14, stun: 2, cd: 20 }), AB('meteore', 'Piqué ardent', '☄️', 'dive', { rad: 9, pw: 3.5, el: 'feu', cd: 16 })] },
+];
 
 // ---------------------------------------------------------------- PNJ et quêtes
 const NPCS = {
@@ -169,6 +219,8 @@ const NPCS = {
   hilda: { name: 'Hilda', title: 'Commandante de Fort-Givre', x: -88, z: -388, role: 'quest', color: '#0e7490' },
   varn: { name: 'Varn', title: 'Éclaireur des Cendres', x: -324, z: -294, role: 'quest', color: '#7f1d1d' },
   marchand_sud: { name: 'Pip', title: 'Colporteur', x: 22, z: 336, role: 'shop', color: '#9d174d' },
+  garrick: { name: 'Garrick', title: 'Forgeron de Clairval', x: 26, z: 322, role: 'forge', color: '#57534e' },
+  torvald: { name: 'Torvald', title: 'Forgeron de Fort-Givre', x: -100, z: -386, role: 'forge', color: '#44403c' },
 };
 // type : kill (n monstres), collect (objet de quête lâché), talk, explore (lieu), boss, dungeon
 const Q = (id, giver, name, lv, obj, text, o = {}) => ({ id, giver, name, lv, obj, text, xp: Math.round(xpNeed(lv) * 0.45), gold: 8 + lv * 6, ...o });
@@ -216,7 +268,8 @@ function stats(ch, gearList) {
   const K = CLASSES[ch.cls], Ra = RACES[ch.race], s = {};
   for (const k of ['str', 'agi', 'int', 'vit', 'spi']) s[k] = K.base[k] + K.grow[k] * (ch.lvl - 1) + (Ra.stats[k] || 0);
   let wdmg = 3 + ch.lvl * 1.2, armor = 0;
-  for (const it of gearList) { if (!it) continue; for (const [k, v] of Object.entries(it.stats || {})) if (k === 'dmg') wdmg = v; else if (k === 'armor') armor += v; else s[k] = (s[k] || 0) + v; }
+  let set = 0; // un objet cassé (durabilité 0) ne donne plus aucun bonus
+  for (const it of gearList) { if (!it || it.dur === 0) continue; if (it.set === 'diamant') set++; for (const [k, v] of Object.entries(it.stats || {})) if (k === 'dmg') wdmg = v; else if (k === 'armor') armor += v; else s[k] = (s[k] || 0) + v; }
   s.maxHp = Math.round(60 + s.vit * 11 + ch.lvl * 12);
   s.maxRes = K.res === 'mana' ? Math.round(80 + s.int * 6 + s.spi * 4) : 100;
   s.power = (K.phys ? s.str * 1.6 + s.agi * 0.4 : s.int * 1.8) + wdmg * 2;
@@ -225,6 +278,8 @@ function stats(ch, gearList) {
   s.crit = 5 + s.agi * 0.12 + (K.crit || 0) + (Ra.crit || 0);
   s.speed = 6.2 * (1 + (Ra.speed || 0) / 100);
   s.regen = 0.5 + s.spi * 0.06; s.wdmg = wdmg;
+  // panoplie de diamant : 3 pièces +10 % défense, 6 pièces +12 % puissance
+  if (set >= 3) s.def *= 1.1; if (set >= 6) { s.power *= 1.12; s.heal *= 1.12; } s.set = set;
   return s;
 }
 const mobStats = (m, lv) => ({ maxHp: Math.round((40 + lv * 26 + lv * lv * 0.9) * (m.elite ? 3 : 1) * (m.boss ? 14 : 1) * m.size ** 0.4), dmg: Math.round((5 + lv * 3.1) * (m.elite ? 1.5 : 1) * (m.boss ? 1.7 : 1)), armor: Math.round(lv * 2.2) });

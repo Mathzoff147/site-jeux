@@ -11,5 +11,6 @@ Le nom « World of Eternia » du cahier des charges n'a pas été repris : « Et
 | [NETWORK_ARCHITECTURE.md](NETWORK_ARCHITECTURE.md) | Serveur faisant autorité, messages, anti-triche |
 | [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) | Format de sauvegarde et migrations |
 | [ASSET_PIPELINE.md](ASSET_PIPELINE.md) | Format GLB, budgets, noms d'animations, vérification |
+| [EXTENSION.md](EXTENSION.md) | Montures, vol, sauts, dash, magie, butin, minage, forge, boutique, menu K, tests |
 | [ROADMAP.md](ROADMAP.md) | Fait / à faire |
 | [INSTALLATION.md](INSTALLATION.md) · [DEPLOYMENT.md](DEPLOYMENT.md) | Lancer en local, mettre en ligne |

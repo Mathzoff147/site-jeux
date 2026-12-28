@@ -2,11 +2,11 @@
 
 > Générée par `node tools/assets.js check`. Ne pas modifier à la main.
 
-**234** assets nécessaires · **0** définitifs (validés + approuvés) · **0** valides en attente d’approbation · **0** refusés · **234** manquants.
+**269** assets nécessaires · **0** définitifs (validés + approuvés) · **0** valides en attente d’approbation · **0** refusés · **269** manquants.
 
 Tant qu’un asset manque, le jeu affiche un **modèle provisoire signalé** (badge « Modèles provisoires » en jeu), jamais en silence.
 
-## Priorité 1 — première région jouable (46)
+## Priorité 1 — première région jouable (50)
 
 | Fichier | Contenu | Budget | Animations |
 |---|---|---|---|
@@ -38,6 +38,10 @@ Tant qu’un asset manque, le jeu affiche un **modèle provisoire signalé** (ba
 | `weapons/sceptre.glb` | Arme de base : Sceptre (chargement en jeu à brancher quand le fichier existe) | 3000 tris, 0.6 Mo | — |
 | `weapons/baton_nature.glb` | Arme de base : Bâton noueux (chargement en jeu à brancher quand le fichier existe) | 3000 tris, 0.6 Mo | — |
 | `weapons/lance.glb` | Arme de base : Lance (chargement en jeu à brancher quand le fichier existe) | 3000 tris, 0.6 Mo | — |
+| `weapons/baguette.glb` | Arme de base : Baguette (chargement en jeu à brancher quand le fichier existe) | 3000 tris, 0.6 Mo | — |
+| `weapons/grimoire.glb` | Arme de base : Grimoire (chargement en jeu à brancher quand le fichier existe) | 3000 tris, 0.6 Mo | — |
+| `weapons/orbe.glb` | Arme de base : Orbe (chargement en jeu à brancher quand le fichier existe) | 3000 tris, 0.6 Mo | — |
+| `weapons/poings.glb` | Arme de base : Poings de combat (chargement en jeu à brancher quand le fichier existe) | 3000 tris, 0.6 Mo | — |
 | `environments/aube.glb` | Kit de décor « Plaines de l’Aube » : arbres, buissons, rochers, bâtiments de la région | 150000 tris, 20 Mo | — |
 | `environments/valoria.glb` | Kit de décor « Valoria, la Cité Royale » : arbres, buissons, rochers, bâtiments de la région | 150000 tris, 20 Mo | — |
 | `characters/mortvivant_f.glb` | Mort-vivant (femme) : corps de base, visage, cheveux, squelette commun | 25000 tris, 4 Mo | via animations/humanoid |
@@ -57,7 +61,7 @@ Tant qu’un asset manque, le jeu affiche un **modèle provisoire signalé** (ba
 | `environments/plaines.glb` | Kit de décor « Plaines d’Émeraude » : sol, végétation, rochers, bâtiments propres à la région | 150000 tris, 20 Mo | — |
 | `environments/ville.glb` | Kit de décor « Havre-Clair » : sol, végétation, rochers, bâtiments propres à la région | 150000 tris, 20 Mo | — |
 
-## Priorité 2 (153)
+## Priorité 2 (181)
 
 | Fichier | Contenu | Budget | Animations |
 |---|---|---|---|
@@ -88,9 +92,37 @@ Tant qu’un asset manque, le jeu affiche un **modèle provisoire signalé** (ba
 | `monsters/wyrm.glb` | Boss Vyrkhal, Wyrm de Givre | 40000 tris, 8 Mo | idle, walk, attack_1, attack_2, cast, hit, death, phase |
 | `monsters/reine_glace.glb` | Boss Reine des Stalactites | 40000 tris, 8 Mo | idle, walk, attack_1, attack_2, cast, hit, death, phase |
 | `monsters/ignir.glb` | Boss Ignir, Seigneur de Braise | 40000 tris, 8 Mo | idle, walk, attack_1, attack_2, cast, hit, death, phase |
-| `mounts/cheval.glb` | Monture Cheval bai | 15000 tris, 3 Mo | idle, walk, run |
+| `mounts/cheval.glb` | Monture Cheval de selle | 15000 tris, 3 Mo | idle, walk, run |
+| `mounts/cerf.glb` | Monture Cerf des clairières | 15000 tris, 3 Mo | idle, walk, run |
 | `mounts/loup.glb` | Monture Loup de guerre | 15000 tris, 3 Mo | idle, walk, run |
+| `mounts/rhino.glb` | Monture Rhinocéros cuirassé | 15000 tris, 3 Mo | idle, walk, run |
+| `mounts/balai.glb` | Monture Balai enchanté | 15000 tris, 3 Mo | idle, walk, run |
 | `mounts/griffon.glb` | Monture Griffon royal | 15000 tris, 3 Mo | idle, walk, run |
+| `mounts/wyverne.glb` | Monture Wyverne de braise | 15000 tris, 3 Mo | idle, walk, run |
+| `mounts/dragon.glb` | Monture Dragon ancestral | 15000 tris, 3 Mo | idle, walk, run |
+| `monsters/pet_squelette.glb` | Invocation Squelette | 15000 tris, 3 Mo | idle, walk, attack_1, hit, death |
+| `monsters/pet_revenant.glb` | Invocation Guerrier mort-vivant | 15000 tris, 3 Mo | idle, walk, attack_1, hit, death |
+| `monsters/pet_spectre.glb` | Invocation Mage spectral | 15000 tris, 3 Mo | idle, walk, attack_1, hit, death |
+| `monsters/pet_loup_druide.glb` | Invocation Loup sauvage | 15000 tris, 3 Mo | idle, walk, attack_1, hit, death |
+| `monsters/pet_loup_spectral.glb` | Invocation Loup spectral | 15000 tris, 3 Mo | idle, walk, attack_1, hit, death |
+| `monsters/pet_fee.glb` | Invocation Fée | 15000 tris, 3 Mo | idle, walk, attack_1, hit, death |
+| `monsters/pet_esprit.glb` | Invocation Esprit protecteur | 15000 tris, 3 Mo | idle, walk, attack_1, hit, death |
+| `monsters/pet_elementaire.glb` | Invocation Élémentaire de feu | 15000 tris, 3 Mo | idle, walk, attack_1, hit, death |
+| `monsters/pet_feu_follet.glb` | Invocation Feu follet | 15000 tris, 3 Mo | idle, walk, attack_1, hit, death |
+| `props/ore_pierre.glb` | Gisement de Pierre (rocher + cristaux, couleur #9ca3af) | 2000 tris, 0.5 Mo | — |
+| `props/ore_charbon.glb` | Gisement de Charbon (rocher + cristaux, couleur #3f3f46) | 2000 tris, 0.5 Mo | — |
+| `props/ore_cuivre.glb` | Gisement de Cuivre (rocher + cristaux, couleur #c2703d) | 2000 tris, 0.5 Mo | — |
+| `props/ore_fer.glb` | Gisement de Fer (rocher + cristaux, couleur #b8b1a8) | 2000 tris, 0.5 Mo | — |
+| `props/ore_argent.glb` | Gisement de Argent (rocher + cristaux, couleur #e5e7eb) | 2000 tris, 0.5 Mo | — |
+| `props/ore_or.glb` | Gisement de Or (rocher + cristaux, couleur #facc15) | 2000 tris, 0.5 Mo | — |
+| `props/ore_emeraude.glb` | Gisement de Émeraude (rocher + cristaux, couleur #10b981) | 2000 tris, 0.5 Mo | — |
+| `props/ore_saphir.glb` | Gisement de Saphir (rocher + cristaux, couleur #3b82f6) | 2000 tris, 0.5 Mo | — |
+| `props/ore_rubis.glb` | Gisement de Rubis (rocher + cristaux, couleur #e11d48) | 2000 tris, 0.5 Mo | — |
+| `props/ore_diamant.glb` | Gisement de Diamant (rocher + cristaux, couleur #a5f3fc) | 2000 tris, 0.5 Mo | — |
+| `props/ore_magique.glb` | Gisement de Minerai magique (rocher + cristaux, couleur #c084fc) | 2000 tris, 0.5 Mo | — |
+| `props/ore_legendaire.glb` | Gisement de Minerai légendaire (rocher + cristaux, couleur #f59e0b) | 2000 tris, 0.5 Mo | — |
+| `props/torche.glb` | Torche tenue en main (la flamme et la lumière restent gérées par le jeu) | 3000 tris, 0.6 Mo | — |
+| `props/sac_butin.glb` | Sac de butin posé au sol | 2000 tris, 0.5 Mo | — |
 | `environments/sylve.glb` | Kit de décor « Forêt de Sylvaine » : arbres, buissons, rochers, bâtiments de la région | 150000 tris, 20 Mo | — |
 | `environments/brume.glb` | Kit de décor « Marais des Brumes » : arbres, buissons, rochers, bâtiments de la région | 150000 tris, 20 Mo | — |
 | `environments/ocre.glb` | Kit de décor « Désert d’Ocre » : arbres, buissons, rochers, bâtiments de la région | 150000 tris, 20 Mo | — |
@@ -215,7 +247,7 @@ Tant qu’un asset manque, le jeu affiche un **modèle provisoire signalé** (ba
 | `environments/donjon_portes_enfers.glb` | Kit du donjon Portes des Enfers | 150000 tris, 20 Mo | — |
 | `environments/donjon_pyramide.glb` | Kit du donjon Pyramide de Sable-Noir | 150000 tris, 20 Mo | — |
 
-## Priorité 3 (35)
+## Priorité 3 (38)
 
 | Fichier | Contenu | Budget | Animations |
 |---|---|---|---|
@@ -231,6 +263,8 @@ Tant qu’un asset manque, le jeu affiche un **modèle provisoire signalé** (ba
 | `characters/npc_hilda.glb` | PNJ Hilda (Commandante de Fort-Givre) | 25000 tris, 4 Mo | via animations/humanoid |
 | `characters/npc_varn.glb` | PNJ Varn (Éclaireur des Cendres) | 25000 tris, 4 Mo | via animations/humanoid |
 | `characters/npc_marchand_sud.glb` | PNJ Pip (Colporteur) | 25000 tris, 4 Mo | via animations/humanoid |
+| `characters/npc_garrick.glb` | PNJ Garrick (Forgeron de Clairval) | 25000 tris, 4 Mo | via animations/humanoid |
+| `characters/npc_torvald.glb` | PNJ Torvald (Forgeron de Fort-Givre) | 25000 tris, 4 Mo | via animations/humanoid |
 | `weapons/leg_aurore.glb` | Arme légendaire Aurore Éternelle : silhouette unique + effet lumineux (chargement à brancher) | 3000 tris, 0.6 Mo | — |
 | `weapons/leg_brisemonde.glb` | Arme légendaire Brise-Monde : silhouette unique + effet lumineux (chargement à brancher) | 3000 tris, 0.6 Mo | — |
 | `weapons/leg_crocsang.glb` | Arme légendaire Croc-de-Sang : silhouette unique + effet lumineux (chargement à brancher) | 3000 tris, 0.6 Mo | — |
@@ -241,11 +275,12 @@ Tant qu’un asset manque, le jeu affiche un **modèle provisoire signalé** (ba
 | `weapons/leg_sainte.glb` | Arme légendaire Larme Sainte : silhouette unique + effet lumineux (chargement à brancher) | 3000 tris, 0.6 Mo | — |
 | `weapons/leg_yggdra.glb` | Arme légendaire Racine-Mère : silhouette unique + effet lumineux (chargement à brancher) | 3000 tris, 0.6 Mo | — |
 | `weapons/leg_tonnerre.glb` | Arme légendaire Lance du Tonnerre Bleu : silhouette unique + effet lumineux (chargement à brancher) | 3000 tris, 0.6 Mo | — |
+| `fx/zone.glb` | Zone de sort au sol (blizzard, tempête…) | 2000 tris, 0.5 Mo | — |
+| `fx/wall.glb` | Mur de sort (glace, flammes, terre) | 2000 tris, 0.5 Mo | — |
 | `characters/npc_sylve.glb` | PNJ Garde forestière Sylve | 25000 tris, 4 Mo | via animations/humanoid |
 | `characters/npc_marin.glb` | PNJ Vieux Marin | 25000 tris, 4 Mo | via animations/humanoid |
 | `characters/npc_zahir.glb` | PNJ Zahir le nomade | 25000 tris, 4 Mo | via animations/humanoid |
 | `characters/npc_mara.glb` | PNJ Mara l’herboriste | 25000 tris, 4 Mo | via animations/humanoid |
-| `characters/npc_torvald.glb` | PNJ Torvald l’ermite | 25000 tris, 4 Mo | via animations/humanoid |
 | `characters/npc_bran.glb` | PNJ Sire Bran | 25000 tris, 4 Mo | via animations/humanoid |
 | `characters/npc_ysolde.glb` | PNJ Prêtresse Ysolde | 25000 tris, 4 Mo | via animations/humanoid |
 | `characters/npc_tala.glb` | PNJ Chasseuse Tala | 25000 tris, 4 Mo | via animations/humanoid |

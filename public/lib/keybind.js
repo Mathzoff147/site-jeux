@@ -21,8 +21,9 @@ export const ACTIONS = {
   towers: [['Space', 'Lancer la vague'], ['KeyH', 'Pouvoir du héros']],
   chess: [['ArrowLeft', 'Coup précédent'], ['ArrowRight', 'Coup suivant'], ['KeyF', 'Retourner l’échiquier']],
   blackjack: [['Enter', 'Prêt (mise)']],
-  aethoria: [...MOVE, ['ShiftLeft', 'Courir'], ['Space', 'Sauter'], ['KeyF', 'Esquive'], ['KeyX', 'Parer (maintenir)'], ...digits(5, 'Compétence'), ['KeyH', 'Potion de vie'], ['KeyJ', 'Potion de mana'],
-    ['KeyB', 'Parchemin de retour'], ['KeyE', 'Parler / entrer'], ['KeyG', 'Monture'], ['Tab', 'Cible suivante'], ['KeyI', 'Sac et équipement'], ['KeyC', 'Personnage'], ['KeyL', 'Quêtes'], ['KeyM', 'Carte'], ['KeyV', 'Emote victoire'], ['Enter', 'Discussion']],
+  aethoria: [...MOVE, ['ShiftLeft', 'Courir / galoper'], ['Space', 'Sauter (maintenir = saut chargé, en vol = monter)'], ['KeyQ', 'Descendre (vol)'], ['KeyZ', 'Dash'], ['KeyF', 'Esquive'], ['KeyX', 'Parer (maintenir)'], ...digits(9, 'Barre, case'), ['Digit0', 'Barre, case 10'],
+    ['KeyR', 'Monture : capacité 1'], ['KeyY', 'Monture : capacité 2'], ['KeyU', 'Monture : capacité 3'], ['KeyT', 'Torche'], ['KeyH', 'Potion de vie'], ['KeyJ', 'Potion de mana'],
+    ['KeyB', 'Parchemin de retour'], ['KeyE', 'Parler / entrer / miner / ramasser'], ['KeyG', 'Monter / descendre'], ['KeyN', 'Montures'], ['KeyP', 'Grimoire et barre'], ['KeyO', 'Invocations'], ['KeyK', 'Menu développeur (monde de test)'], ['Tab', 'Cible suivante'], ['KeyI', 'Sac et équipement'], ['KeyC', 'Personnage'], ['KeyL', 'Quêtes'], ['KeyM', 'Carte et options'], ['KeyV', 'Emote victoire'], ['Enter', 'Discussion']],
 };
 // Jeux où la souris (ou le glisser) tourne la caméra
 export const SENS_GAMES = new Set(['arena', 'tactical', 'zombie3d', 'mmo', 'aethoria']);
