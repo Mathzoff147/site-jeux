@@ -49,8 +49,8 @@ const now = () => Date.now() / 1000;
 
 // ---------------------------------------------------------------- personnages
 const NAME_RE = /^[A-Za-zÀ-ÖØ-öø-ÿ]{3,14}$/;
-function newChar(name, race, cls) {
-  const ch = { id: Math.random().toString(36).slice(2, 10), name, race, cls, lvl: 1, xp: 0, gold: 20, x: TOWN.x + U.rand(-60, 60), y: TOWN.y + U.rand(-40, 40),
+function newChar(name, race, cls, sex) {
+  const ch = { id: Math.random().toString(36).slice(2, 10), name, race, cls, sex: sex === 'f' ? 'f' : 'm', lvl: 1, xp: 0, gold: 20, x: TOWN.x + U.rand(-60, 60), y: TOWN.y + U.rand(-40, 40),
     hp: null, res: null, inv: [], equip: {}, talents: {}, quests: { active: {}, done: [], daily: null }, god: false, allSkills: false, bar: [], created: Date.now(), played: 0 };
   const c = C.classes[cls], wpn = Object.values(C.items).find(i => i.type === 'weapon' && i.level === 1 && i.weaponType === c.weaponType);
   if (wpn) ch.equip.weapon = wpn.id;
@@ -369,7 +369,7 @@ module.exports = {
       const names = ctx.shared?.('names') || {}; const key = name.toLowerCase();
       if ((names[key] && names[key] !== P.uid) || P.save.chars.some(c => c.name.toLowerCase() === key)) return { error: 'Ce nom est déjà pris' };
       if (P.uid && !P.guest) { names[key] = P.uid; ctx.saveShared?.('names'); }
-      P.save.chars.push(newChar(name, a.race, a.cls)); if (!P.guest) ctx.save?.(id, P.save); return;
+      P.save.chars.push(newChar(name, a.race, a.cls, a.sex)); if (!P.guest) ctx.save?.(id, P.save); return;
     }
     if (a.type === 'delete') {
       const c = P.save.chars[+a.i]; if (!c || ch) return; if (a.confirm !== c.name) return { error: 'Tapez le nom exact pour confirmer' };
@@ -466,7 +466,7 @@ module.exports = {
     if (!P.ch) return { screen: 'chars', chars: P.save.chars.map(charSummary), guest: P.guest, keys: P.save.keys, errors: CONTENT_ERRORS.slice(0, 30) };
     const ch = P.ch, t = now(), near = e => e.inst === P.inst && Math.abs(e.x - ch.x) < VIEW && Math.abs(e.y - ch.y) < VIEW;
     const players = [], mobs = [];
-    for (const Q of s.players.values()) if (Q.ch && Q !== P && near({ ...Q.ch, inst: Q.inst })) players.push({ id: Q.pid, n: Q.ch.name, x: Math.round(Q.ch.x), y: Math.round(Q.ch.y), c: Q.ch.cls, r: Q.ch.race, l: Q.ch.lvl, hp: Math.round(Q.ch.hp), m: Q.st.maxHp, d: Q.dead ? 1 : 0, g: guildTag(s, Q, P), grp: Q.group && Q.group === P.group ? 1 : 0, god: Q.ch.god ? 1 : 0 });
+    for (const Q of s.players.values()) if (Q.ch && Q !== P && near({ ...Q.ch, inst: Q.inst })) players.push({ id: Q.pid, n: Q.ch.name, x: Math.round(Q.ch.x), y: Math.round(Q.ch.y), c: Q.ch.cls, r: Q.ch.race, s: Q.ch.sex, l: Q.ch.lvl, hp: Math.round(Q.ch.hp), m: Q.st.maxHp, d: Q.dead ? 1 : 0, g: guildTag(s, Q, P), grp: Q.group && Q.group === P.group ? 1 : 0, god: Q.ch.god ? 1 : 0 });
     for (const M of s.mobs.values()) if (!M.dead && near(M)) mobs.push({ id: M.id, d: M.def, b: M.boss ? 1 : 0, x: Math.round(M.x), y: Math.round(M.y), hp: Math.round(M.hp), m: M.max, s: M.state[0], st: has(M, 'stun') ? 1 : 0 });
     const I = P.inst && s.instances.get(P.inst);
     const g = P.group && s.groups.get(P.group);

@@ -21,9 +21,11 @@ export const ACTIONS = {
   towers: [['Space', 'Lancer la vague'], ['KeyH', 'Pouvoir du héros']],
   chess: [['ArrowLeft', 'Coup précédent'], ['ArrowRight', 'Coup suivant'], ['KeyF', 'Retourner l’échiquier']],
   blackjack: [['Enter', 'Prêt (mise)']],
+  aethoria: [...MOVE, ['ShiftLeft', 'Courir'], ['Space', 'Sauter'], ['KeyF', 'Esquive'], ['KeyX', 'Parer (maintenir)'], ...digits(5, 'Compétence'), ['KeyH', 'Potion de vie'], ['KeyJ', 'Potion de mana'],
+    ['KeyB', 'Parchemin de retour'], ['KeyE', 'Parler / entrer'], ['KeyG', 'Monture'], ['Tab', 'Cible suivante'], ['KeyI', 'Sac et équipement'], ['KeyC', 'Personnage'], ['KeyL', 'Quêtes'], ['KeyM', 'Carte'], ['KeyV', 'Emote victoire'], ['Enter', 'Discussion']],
 };
 // Jeux où la souris (ou le glisser) tourne la caméra
-export const SENS_GAMES = new Set(['arena', 'tactical', 'zombie3d', 'mmo']);
+export const SENS_GAMES = new Set(['arena', 'tactical', 'zombie3d', 'mmo', 'aethoria']);
 
 let game = null, map = {}, waiting = null, layout = null;
 navigator.keyboard?.getLayoutMap?.().then(m => { layout = m; }).catch(() => {});

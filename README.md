@@ -40,6 +40,7 @@ Variante au démarrage : `ADMINS="Pseudo1,Pseudo2" npm start`.
 ## Les jeux
 | Jeu | Genre | Joueurs | Fichiers |
 |---|---|---|---|
+| **Aethoria** | MMORPG 3D monde ouvert : 6 races, 10 classes, niveaux 1–200, rangs F→DIVIN, boss, donjons, montures — doc : `docs/aethoria/` | 1–50 | `aethoria.js`, `aethoria/` |
 | Couleurs Express | cartes (UNO-like), bots, règle 7-0, interception, cartes Bombe/Tornade/Cadeau/Bouclier, tournoi à élimination | 1–10 | `cards.js` |
 | Empire Immobilier | plateau, 3 plateaux (classique/espace/médiéval), bots, événements, cartes Chance personnalisées | 1–8 | `empire.js` |
 | Imposteur | déduction, 16 thèmes, mode mixte avec Mister White, mots personnalisés | 3–12 | `impostor.js` |

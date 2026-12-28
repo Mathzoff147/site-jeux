@@ -8,6 +8,7 @@ const MIGRATIONS = [
   { v: 1, up: s => { s.chars ||= []; s.last = 0; } },
   { v: 2, up: s => { s.keys ||= {}; s.friends ||= []; } }, // touches personnalisées et amis
   { v: 3, up: s => { for (const c of s.chars) { c.quests ||= { active: {}, done: [], daily: null }; c.talents ||= {}; c.god ||= false; } } },
+  { v: 4, up: s => { for (const c of s.chars) c.sex ||= 'm'; } }, // apparence homme / femme (modèles 3D)
 ];
 const VERSION = MIGRATIONS[MIGRATIONS.length - 1].v;
 function migrate(save) {

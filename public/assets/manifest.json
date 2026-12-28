@@ -1,0 +1,2908 @@
+{
+ "version": 1,
+ "generated": "node tools/assets.js sync",
+ "clips": {
+  "humanoid": [
+   "idle",
+   "walk",
+   "run",
+   "sprint",
+   "jump",
+   "fall",
+   "land",
+   "attack_1",
+   "attack_2",
+   "attack_heavy",
+   "cast",
+   "dodge",
+   "block",
+   "hit",
+   "death",
+   "victory",
+   "defeat",
+   "interact"
+  ],
+  "monster": [
+   "idle",
+   "walk",
+   "attack_1",
+   "hit",
+   "death"
+  ],
+  "boss": [
+   "idle",
+   "walk",
+   "attack_1",
+   "attack_2",
+   "cast",
+   "hit",
+   "death",
+   "phase"
+  ]
+ },
+ "budgets": {
+  "character": {
+   "tris": 25000,
+   "mb": 4,
+   "tex": 2048,
+   "bones": 128
+  },
+  "animations": {
+   "tris": 0,
+   "mb": 6,
+   "tex": 0,
+   "bones": 128
+  },
+  "monster": {
+   "tris": 15000,
+   "mb": 3,
+   "tex": 2048,
+   "bones": 96
+  },
+  "boss": {
+   "tris": 40000,
+   "mb": 8,
+   "tex": 2048,
+   "bones": 160
+  },
+  "weapon": {
+   "tris": 3000,
+   "mb": 0.6,
+   "tex": 1024,
+   "bones": 0
+  },
+  "armor": {
+   "tris": 6000,
+   "mb": 1.2,
+   "tex": 1024,
+   "bones": 128
+  },
+  "environment": {
+   "tris": 150000,
+   "mb": 20,
+   "tex": 2048,
+   "bones": 0
+  },
+  "effect": {
+   "tris": 2000,
+   "mb": 0.5,
+   "tex": 512,
+   "bones": 0
+  }
+ },
+ "assets": [
+  {
+   "id": "animations/humanoid",
+   "kind": "animations",
+   "budget": "animations",
+   "file": "animations/humanoid.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "run",
+    "sprint",
+    "jump",
+    "fall",
+    "land",
+    "attack_1",
+    "attack_2",
+    "attack_heavy",
+    "cast",
+    "dodge",
+    "block",
+    "hit",
+    "death",
+    "victory",
+    "defeat",
+    "interact"
+   ],
+   "priority": 1,
+   "desc": "Animations du squelette humanoïde commun (toutes races, deux sexes)",
+   "status": "missing"
+  },
+  {
+   "id": "characters/humain_f",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/humain_f.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 1,
+   "desc": "Humain (femme), style anime : corps, visage, cheveux, squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "characters/humain_m",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/humain_m.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 1,
+   "desc": "Humain (homme), style anime : corps, visage, cheveux, squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "characters/elfe_f",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/elfe_f.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 1,
+   "desc": "Elfe (femme), style anime : corps, visage, cheveux, squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "characters/elfe_m",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/elfe_m.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 1,
+   "desc": "Elfe (homme), style anime : corps, visage, cheveux, squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "characters/nain_f",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/nain_f.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 1,
+   "desc": "Nain (femme), style anime : corps, visage, cheveux, squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "characters/nain_m",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/nain_m.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 1,
+   "desc": "Nain (homme), style anime : corps, visage, cheveux, squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "characters/orc_f",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/orc_f.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 1,
+   "desc": "Orc (femme), style anime : corps, visage, cheveux, squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "characters/orc_m",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/orc_m.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 1,
+   "desc": "Orc (homme), style anime : corps, visage, cheveux, squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "characters/sylvain_f",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/sylvain_f.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 1,
+   "desc": "Sylvain (femme), style anime : corps, visage, cheveux, squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "characters/sylvain_m",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/sylvain_m.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 1,
+   "desc": "Sylvain (homme), style anime : corps, visage, cheveux, squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "characters/draconien_f",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/draconien_f.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 1,
+   "desc": "Draconien (femme), style anime : corps, visage, cheveux, squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "characters/draconien_m",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/draconien_m.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 1,
+   "desc": "Draconien (homme), style anime : corps, visage, cheveux, squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_aldric",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_aldric.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Capitaine Aldric (Garde de Valoria)",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_mirelle",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_mirelle.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Mirelle (Marchande)",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_brann",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_brann.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Brann (Forgeron)",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_ecuyer",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_ecuyer.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Odo (Maître des écuries)",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_reine",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_reine.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Reine Elyndra (Souveraine de Valoria)",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_tomas",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_tomas.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Tomas (Fermier de Clairval)",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_lyra",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_lyra.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Lyra (Gardienne de Sylvebourg)",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_vesna",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_vesna.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Vesna (Herboriste des Roseaux)",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_kesh",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_kesh.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Kesh (Caravanier)",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_hilda",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_hilda.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Hilda (Commandante de Fort-Givre)",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_varn",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_varn.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Varn (Éclaireur des Cendres)",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_marchand_sud",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_marchand_sud.glb",
+   "game": "aethoria",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Pip (Colporteur)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/lapin",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/lapin.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 1,
+   "desc": "Lapin cornu (forme « quadru »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/loup",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/loup.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 1,
+   "desc": "Loup des plaines (forme « quadru »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/sanglier",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/sanglier.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 1,
+   "desc": "Sanglier (forme « quadru »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/bandit",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/bandit.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 1,
+   "desc": "Bandit de grand chemin (forme « biped »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/araignee",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/araignee.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 1,
+   "desc": "Tisseuse des bois (forme « araignee »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/follet",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/follet.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Feu follet (forme « flotteur »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/treant",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/treant.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Sylvanien corrompu (forme « golem »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/garou",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/garou.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Loup-garou (forme « biped »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/crapaud",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/crapaud.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Crapaud géant (forme « blob »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/noye",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/noye.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Noyé des brumes (forme « biped »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/sorciere",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/sorciere.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Sorcière des marais (forme « biped »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/scorpion",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/scorpion.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Scorpion des sables (forme « araignee »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/momie",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/momie.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Momie (forme « biped »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/golem_sable",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/golem_sable.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Golem de sable (forme « golem »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/loup_glace",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/loup_glace.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Loup de givre (forme « quadru »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/yeti",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/yeti.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Yéti (forme « golem »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/geant_givre",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/geant_givre.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Géant de givre (forme « biped »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/salamandre",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/salamandre.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Salamandre (forme « quadru »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/diablotin",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/diablotin.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Diablotin (forme « biped »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/elem_lave",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/elem_lave.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Élémentaire de lave (forme « golem »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/stalag",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/stalag.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Rôdeur des glaces (forme « araignee »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/squelette",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/squelette.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Squelette (forme « biped »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/gardien",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/gardien.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Gardien solaire (forme « golem »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/roi_sanglier",
+   "kind": "monster",
+   "budget": "boss",
+   "file": "monsters/roi_sanglier.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "attack_2",
+    "cast",
+    "hit",
+    "death",
+    "phase"
+   ],
+   "priority": 2,
+   "desc": "Boss Groin-de-Fer, roi des sangliers",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/ancien",
+   "kind": "monster",
+   "budget": "boss",
+   "file": "monsters/ancien.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "attack_2",
+    "cast",
+    "hit",
+    "death",
+    "phase"
+   ],
+   "priority": 2,
+   "desc": "Boss L’Ancien Corrompu",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/reine",
+   "kind": "monster",
+   "budget": "boss",
+   "file": "monsters/reine.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "attack_2",
+    "cast",
+    "hit",
+    "death",
+    "phase"
+   ],
+   "priority": 2,
+   "desc": "Boss Morgase, Reine des Brumes",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/liche",
+   "kind": "monster",
+   "budget": "boss",
+   "file": "monsters/liche.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "attack_2",
+    "cast",
+    "hit",
+    "death",
+    "phase"
+   ],
+   "priority": 2,
+   "desc": "Boss Le Roi Noyé",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/pharaon",
+   "kind": "monster",
+   "budget": "boss",
+   "file": "monsters/pharaon.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "attack_2",
+    "cast",
+    "hit",
+    "death",
+    "phase"
+   ],
+   "priority": 2,
+   "desc": "Boss Ankhet, le Pharaon Sombre",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/colosse",
+   "kind": "monster",
+   "budget": "boss",
+   "file": "monsters/colosse.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "attack_2",
+    "cast",
+    "hit",
+    "death",
+    "phase"
+   ],
+   "priority": 2,
+   "desc": "Boss Colosse du Soleil Noir",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/wyrm",
+   "kind": "monster",
+   "budget": "boss",
+   "file": "monsters/wyrm.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "attack_2",
+    "cast",
+    "hit",
+    "death",
+    "phase"
+   ],
+   "priority": 2,
+   "desc": "Boss Vyrkhal, Wyrm de Givre",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/reine_glace",
+   "kind": "monster",
+   "budget": "boss",
+   "file": "monsters/reine_glace.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "attack_2",
+    "cast",
+    "hit",
+    "death",
+    "phase"
+   ],
+   "priority": 2,
+   "desc": "Boss Reine des Stalactites",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/ignir",
+   "kind": "monster",
+   "budget": "boss",
+   "file": "monsters/ignir.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "attack_2",
+    "cast",
+    "hit",
+    "death",
+    "phase"
+   ],
+   "priority": 2,
+   "desc": "Boss Ignir, Seigneur de Braise",
+   "status": "missing"
+  },
+  {
+   "id": "mounts/cheval",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "mounts/cheval.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "run"
+   ],
+   "priority": 2,
+   "desc": "Monture Cheval bai",
+   "status": "missing"
+  },
+  {
+   "id": "mounts/loup",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "mounts/loup.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "run"
+   ],
+   "priority": 2,
+   "desc": "Monture Loup de guerre",
+   "status": "missing"
+  },
+  {
+   "id": "mounts/griffon",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "mounts/griffon.glb",
+   "game": "aethoria",
+   "clips": [
+    "idle",
+    "walk",
+    "run"
+   ],
+   "priority": 2,
+   "desc": "Monture Griffon royal",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/epee",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/epee.glb",
+   "game": "aethoria",
+   "priority": 1,
+   "desc": "Arme de base : Épée (chargement en jeu à brancher quand le fichier existe)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/marteau",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/marteau.glb",
+   "game": "aethoria",
+   "priority": 1,
+   "desc": "Arme de base : Marteau (chargement en jeu à brancher quand le fichier existe)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/hache",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/hache.glb",
+   "game": "aethoria",
+   "priority": 1,
+   "desc": "Arme de base : Hache de guerre (chargement en jeu à brancher quand le fichier existe)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/dagues",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/dagues.glb",
+   "game": "aethoria",
+   "priority": 1,
+   "desc": "Arme de base : Dagues (chargement en jeu à brancher quand le fichier existe)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/arc",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/arc.glb",
+   "game": "aethoria",
+   "priority": 1,
+   "desc": "Arme de base : Arc (chargement en jeu à brancher quand le fichier existe)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/baton",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/baton.glb",
+   "game": "aethoria",
+   "priority": 1,
+   "desc": "Arme de base : Bâton (chargement en jeu à brancher quand le fichier existe)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/faux",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/faux.glb",
+   "game": "aethoria",
+   "priority": 1,
+   "desc": "Arme de base : Faux (chargement en jeu à brancher quand le fichier existe)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/sceptre",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/sceptre.glb",
+   "game": "aethoria",
+   "priority": 1,
+   "desc": "Arme de base : Sceptre (chargement en jeu à brancher quand le fichier existe)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/baton_nature",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/baton_nature.glb",
+   "game": "aethoria",
+   "priority": 1,
+   "desc": "Arme de base : Bâton noueux (chargement en jeu à brancher quand le fichier existe)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/lance",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/lance.glb",
+   "game": "aethoria",
+   "priority": 1,
+   "desc": "Arme de base : Lance (chargement en jeu à brancher quand le fichier existe)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/leg_aurore",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/leg_aurore.glb",
+   "game": "aethoria",
+   "priority": 3,
+   "desc": "Arme légendaire Aurore Éternelle : silhouette unique + effet lumineux (chargement à brancher)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/leg_brisemonde",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/leg_brisemonde.glb",
+   "game": "aethoria",
+   "priority": 3,
+   "desc": "Arme légendaire Brise-Monde : silhouette unique + effet lumineux (chargement à brancher)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/leg_crocsang",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/leg_crocsang.glb",
+   "game": "aethoria",
+   "priority": 3,
+   "desc": "Arme légendaire Croc-de-Sang : silhouette unique + effet lumineux (chargement à brancher)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/leg_murmure",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/leg_murmure.glb",
+   "game": "aethoria",
+   "priority": 3,
+   "desc": "Arme légendaire Murmure du Néant : silhouette unique + effet lumineux (chargement à brancher)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/leg_souffle",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/leg_souffle.glb",
+   "game": "aethoria",
+   "priority": 3,
+   "desc": "Arme légendaire Souffle des Cieux : silhouette unique + effet lumineux (chargement à brancher)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/leg_ignis",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/leg_ignis.glb",
+   "game": "aethoria",
+   "priority": 3,
+   "desc": "Arme légendaire Cœur d’Ignis : silhouette unique + effet lumineux (chargement à brancher)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/leg_faucheuse",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/leg_faucheuse.glb",
+   "game": "aethoria",
+   "priority": 3,
+   "desc": "Arme légendaire Dernière Moisson : silhouette unique + effet lumineux (chargement à brancher)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/leg_sainte",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/leg_sainte.glb",
+   "game": "aethoria",
+   "priority": 3,
+   "desc": "Arme légendaire Larme Sainte : silhouette unique + effet lumineux (chargement à brancher)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/leg_yggdra",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/leg_yggdra.glb",
+   "game": "aethoria",
+   "priority": 3,
+   "desc": "Arme légendaire Racine-Mère : silhouette unique + effet lumineux (chargement à brancher)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/leg_tonnerre",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/leg_tonnerre.glb",
+   "game": "aethoria",
+   "priority": 3,
+   "desc": "Arme légendaire Lance du Tonnerre Bleu : silhouette unique + effet lumineux (chargement à brancher)",
+   "status": "missing"
+  },
+  {
+   "id": "environments/aube",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/aube.glb",
+   "game": "aethoria",
+   "priority": 1,
+   "desc": "Kit de décor « Plaines de l’Aube » : arbres, buissons, rochers, bâtiments de la région",
+   "status": "missing"
+  },
+  {
+   "id": "environments/valoria",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/valoria.glb",
+   "game": "aethoria",
+   "priority": 1,
+   "desc": "Kit de décor « Valoria, la Cité Royale » : arbres, buissons, rochers, bâtiments de la région",
+   "status": "missing"
+  },
+  {
+   "id": "environments/sylve",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/sylve.glb",
+   "game": "aethoria",
+   "priority": 2,
+   "desc": "Kit de décor « Forêt de Sylvaine » : arbres, buissons, rochers, bâtiments de la région",
+   "status": "missing"
+  },
+  {
+   "id": "environments/brume",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/brume.glb",
+   "game": "aethoria",
+   "priority": 2,
+   "desc": "Kit de décor « Marais des Brumes » : arbres, buissons, rochers, bâtiments de la région",
+   "status": "missing"
+  },
+  {
+   "id": "environments/ocre",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/ocre.glb",
+   "game": "aethoria",
+   "priority": 2,
+   "desc": "Kit de décor « Désert d’Ocre » : arbres, buissons, rochers, bâtiments de la région",
+   "status": "missing"
+  },
+  {
+   "id": "environments/givre",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/givre.glb",
+   "game": "aethoria",
+   "priority": 2,
+   "desc": "Kit de décor « Monts Givrefer » : arbres, buissons, rochers, bâtiments de la région",
+   "status": "missing"
+  },
+  {
+   "id": "environments/braise",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/braise.glb",
+   "game": "aethoria",
+   "priority": 2,
+   "desc": "Kit de décor « Terres de Braise » : arbres, buissons, rochers, bâtiments de la région",
+   "status": "missing"
+  },
+  {
+   "id": "characters/mortvivant_f",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/mortvivant_f.glb",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 1,
+   "desc": "Mort-vivant (femme) : corps de base, visage, cheveux, squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "characters/mortvivant_m",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/mortvivant_m.glb",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 1,
+   "desc": "Mort-vivant (homme) : corps de base, visage, cheveux, squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_sylve",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_sylve.glb",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Garde forestière Sylve",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_marin",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_marin.glb",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Vieux Marin",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_zahir",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_zahir.glb",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Zahir le nomade",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_mara",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_mara.glb",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Mara l’herboriste",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_torvald",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_torvald.glb",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Torvald l’ermite",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_bran",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_bran.glb",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Sire Bran",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_ysolde",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_ysolde.glb",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Prêtresse Ysolde",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_tala",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_tala.glb",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Chasseuse Tala",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_brynja",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_brynja.glb",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Éclaireuse Brynja",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_varek",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_varek.glb",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Inquisiteur Varek",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_elsa",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_elsa.glb",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Elsa la marchande",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_brom",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_brom.glb",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Brom le forgeron",
+   "status": "missing"
+  },
+  {
+   "id": "characters/npc_liora",
+   "kind": "character",
+   "budget": "character",
+   "file": "characters/npc_liora.glb",
+   "clips": [],
+   "anims": "animations/humanoid",
+   "priority": 3,
+   "desc": "PNJ Liora l’archiviste",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/goule",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/goule.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Goule affamée (niv. 21, forme « undead »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/spectre",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/spectre.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Spectre hurlant (niv. 23, forme « ghost »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/chevalier_maudit",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/chevalier_maudit.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Chevalier maudit (niv. 25, forme « humanoid »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/crabe",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/crabe.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Crabe des récifs (niv. 6, forme « crab »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/pirate",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/pirate.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Pirate naufragé (niv. 8, forme « humanoid »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/chacal",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/chacal.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Chacal du désert (niv. 10, forme « beast »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/elementaire_sable",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/elementaire_sable.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Élémentaire de sable (niv. 12, forme « elemental »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/chien_enfer",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/chien_enfer.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Chien des enfers (niv. 26, forme « beast »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/cultiste",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/cultiste.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Cultiste infernal (niv. 27, forme « humanoid »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/gargouille",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/gargouille.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Gargouille (niv. 28, forme « dragon »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/abomination",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/abomination.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Abomination infernale (niv. 29, forme « troll »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/ours",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/ours.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 1,
+   "desc": "Ours brun (niv. 7, forme « beast »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/feu_follet",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/feu_follet.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 1,
+   "desc": "Feu follet (niv. 6, forme « elemental »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/gobelin",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/gobelin.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 1,
+   "desc": "Gobelin pillard (niv. 8, forme « humanoid »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/panthere",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/panthere.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Panthère noire (niv. 18, forme « beast »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/serpent_geant",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/serpent_geant.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Serpent géant (niv. 19, forme « serpent »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/homme_lezard",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/homme_lezard.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Homme-lézard (niv. 20, forme « humanoid »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/plante_carnivore",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/plante_carnivore.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Plante carnivore (niv. 21, forme « plant »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/sangsue",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/sangsue.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Sangsue des tourbières (niv. 11, forme « slime »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/hydre",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/hydre.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Jeune hydre (niv. 14, forme « dragon »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/harpie",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/harpie.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Harpie des cimes (niv. 15, forme « humanoid »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/golem_givre",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/golem_givre.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Golem de givre (niv. 16, forme « elemental »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/elem_cristal",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/elem_cristal.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Élémentaire de cristal (niv. 24, forme « elemental »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/araignee_cristal",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/araignee_cristal.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Araignée de cristal (niv. 24, forme « spider »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/griffon",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/griffon.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Griffon des cimes (niv. 25, forme « dragon »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/sentinelle_cristal",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/sentinelle_cristal.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Sentinelle de cristal (niv. 26, forme « golem »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/golem_lave",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/golem_lave.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Golem de lave (niv. 20, forme « elemental »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/drake",
+   "kind": "monster",
+   "budget": "monster",
+   "file": "monsters/drake.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "hit",
+    "death"
+   ],
+   "priority": 2,
+   "desc": "Drake de braise (niv. 21, forme « dragon »)",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/boss_akhet",
+   "kind": "monster",
+   "budget": "boss",
+   "file": "monsters/boss_akhet.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "attack_2",
+    "cast",
+    "hit",
+    "death",
+    "phase"
+   ],
+   "priority": 2,
+   "desc": "Boss Pharaon Akhet : modèle unique, 3 phases",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/boss_demon_enfers",
+   "kind": "monster",
+   "budget": "boss",
+   "file": "monsters/boss_demon_enfers.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "attack_2",
+    "cast",
+    "hit",
+    "death",
+    "phase"
+   ],
+   "priority": 2,
+   "desc": "Boss Azgaroth, Démon des Enfers : modèle unique, 3 phases",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/boss_golem_cristal",
+   "kind": "monster",
+   "budget": "boss",
+   "file": "monsters/boss_golem_cristal.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "attack_2",
+    "cast",
+    "hit",
+    "death",
+    "phase"
+   ],
+   "priority": 2,
+   "desc": "Boss Golem de Cristal ancestral : modèle unique, 3 phases",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/boss_grokk",
+   "kind": "monster",
+   "budget": "boss",
+   "file": "monsters/boss_grokk.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "attack_2",
+    "cast",
+    "hit",
+    "death",
+    "phase"
+   ],
+   "priority": 2,
+   "desc": "Boss Grokk le Contremaître : modèle unique, 2 phases",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/boss_ignarok",
+   "kind": "monster",
+   "budget": "boss",
+   "file": "monsters/boss_ignarok.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "attack_2",
+    "cast",
+    "hit",
+    "death",
+    "phase"
+   ],
+   "priority": 2,
+   "desc": "Boss Ignarok, Seigneur des Flammes : modèle unique, 3 phases",
+   "status": "missing"
+  },
+  {
+   "id": "monsters/boss_reine_liche",
+   "kind": "monster",
+   "budget": "boss",
+   "file": "monsters/boss_reine_liche.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "attack_1",
+    "attack_2",
+    "cast",
+    "hit",
+    "death",
+    "phase"
+   ],
+   "priority": 2,
+   "desc": "Boss La Reine Liche : modèle unique, 3 phases",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/epee_1",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/epee_1.glb",
+   "priority": 1,
+   "desc": "Épée Rouillée (epee, common)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/epee_5",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/epee_5.glb",
+   "priority": 1,
+   "desc": "Épée de Fer (epee, uncommon)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/epee_10",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/epee_10.glb",
+   "priority": 2,
+   "desc": "Épée d’Acier (epee, uncommon)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/epee_15",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/epee_15.glb",
+   "priority": 2,
+   "desc": "Épée Runique (epee, rare)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/epee_20",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/epee_20.glb",
+   "priority": 2,
+   "desc": "Épée de Mithril (epee, epic)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/epee_25",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/epee_25.glb",
+   "priority": 2,
+   "desc": "Épée Draconique (epee, epic)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/baton_1",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/baton_1.glb",
+   "priority": 1,
+   "desc": "Bâton Rouillé (baton, common)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/baton_5",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/baton_5.glb",
+   "priority": 1,
+   "desc": "Bâton de Fer (baton, uncommon)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/baton_10",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/baton_10.glb",
+   "priority": 2,
+   "desc": "Bâton d’Acier (baton, uncommon)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/baton_15",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/baton_15.glb",
+   "priority": 2,
+   "desc": "Bâton Runique (baton, rare)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/baton_20",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/baton_20.glb",
+   "priority": 2,
+   "desc": "Bâton de Mithril (baton, epic)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/baton_25",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/baton_25.glb",
+   "priority": 2,
+   "desc": "Bâton Draconique (baton, epic)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/arc_1",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/arc_1.glb",
+   "priority": 1,
+   "desc": "Arc Rouillé (arc, common)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/arc_5",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/arc_5.glb",
+   "priority": 1,
+   "desc": "Arc de Fer (arc, uncommon)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/arc_10",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/arc_10.glb",
+   "priority": 2,
+   "desc": "Arc d’Acier (arc, uncommon)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/arc_15",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/arc_15.glb",
+   "priority": 2,
+   "desc": "Arc Runique (arc, rare)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/arc_20",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/arc_20.glb",
+   "priority": 2,
+   "desc": "Arc de Mithril (arc, epic)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/arc_25",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/arc_25.glb",
+   "priority": 2,
+   "desc": "Arc Draconique (arc, epic)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/dagues_1",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/dagues_1.glb",
+   "priority": 1,
+   "desc": "Dagues Rouillées (dagues, common)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/dagues_5",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/dagues_5.glb",
+   "priority": 1,
+   "desc": "Dagues de Fer (dagues, uncommon)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/dagues_10",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/dagues_10.glb",
+   "priority": 2,
+   "desc": "Dagues d’Acier (dagues, uncommon)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/dagues_15",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/dagues_15.glb",
+   "priority": 2,
+   "desc": "Dagues Runiques (dagues, rare)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/dagues_20",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/dagues_20.glb",
+   "priority": 2,
+   "desc": "Dagues de Mithril (dagues, epic)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/dagues_25",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/dagues_25.glb",
+   "priority": 2,
+   "desc": "Dagues Draconique (dagues, epic)",
+   "status": "missing"
+  },
+  {
+   "id": "armor/head_1",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/head_1.glb",
+   "priority": 2,
+   "desc": "Casque usé (head, common) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/chest_1",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/chest_1.glb",
+   "priority": 2,
+   "desc": "Plastron usé (chest, common) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/legs_1",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/legs_1.glb",
+   "priority": 2,
+   "desc": "Jambières usées (legs, common) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/feet_1",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/feet_1.glb",
+   "priority": 2,
+   "desc": "Bottes usées (feet, common) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/hands_1",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/hands_1.glb",
+   "priority": 2,
+   "desc": "Gants usés (hands, common) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/head_5",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/head_5.glb",
+   "priority": 2,
+   "desc": "Casque de Fer (head, uncommon) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/chest_5",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/chest_5.glb",
+   "priority": 2,
+   "desc": "Plastron de Fer (chest, uncommon) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/legs_5",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/legs_5.glb",
+   "priority": 2,
+   "desc": "Jambières de Fer (legs, uncommon) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/feet_5",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/feet_5.glb",
+   "priority": 2,
+   "desc": "Bottes de Fer (feet, uncommon) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/hands_5",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/hands_5.glb",
+   "priority": 2,
+   "desc": "Gants de Fer (hands, uncommon) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/head_10",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/head_10.glb",
+   "priority": 2,
+   "desc": "Casque d’Acier (head, uncommon) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/chest_10",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/chest_10.glb",
+   "priority": 2,
+   "desc": "Plastron d’Acier (chest, uncommon) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/legs_10",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/legs_10.glb",
+   "priority": 2,
+   "desc": "Jambières d’Acier (legs, uncommon) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/feet_10",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/feet_10.glb",
+   "priority": 2,
+   "desc": "Bottes d’Acier (feet, uncommon) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/hands_10",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/hands_10.glb",
+   "priority": 2,
+   "desc": "Gants d’Acier (hands, uncommon) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/head_15",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/head_15.glb",
+   "priority": 2,
+   "desc": "Casque Runique (head, rare) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/chest_15",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/chest_15.glb",
+   "priority": 2,
+   "desc": "Plastron Runique (chest, rare) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/legs_15",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/legs_15.glb",
+   "priority": 2,
+   "desc": "Jambières runiques (legs, rare) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/feet_15",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/feet_15.glb",
+   "priority": 2,
+   "desc": "Bottes runiques (feet, rare) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/hands_15",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/hands_15.glb",
+   "priority": 2,
+   "desc": "Gants runiques (hands, rare) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/head_20",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/head_20.glb",
+   "priority": 2,
+   "desc": "Casque de Mithril (head, epic) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/chest_20",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/chest_20.glb",
+   "priority": 2,
+   "desc": "Plastron de Mithril (chest, epic) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/legs_20",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/legs_20.glb",
+   "priority": 2,
+   "desc": "Jambières de Mithril (legs, epic) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/feet_20",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/feet_20.glb",
+   "priority": 2,
+   "desc": "Bottes de Mithril (feet, epic) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/hands_20",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/hands_20.glb",
+   "priority": 2,
+   "desc": "Gants de Mithril (hands, epic) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/head_25",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/head_25.glb",
+   "priority": 2,
+   "desc": "Casque Draconique (head, epic) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/chest_25",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/chest_25.glb",
+   "priority": 2,
+   "desc": "Plastron Draconique (chest, epic) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/legs_25",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/legs_25.glb",
+   "priority": 2,
+   "desc": "Jambières Draconique (legs, epic) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/feet_25",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/feet_25.glb",
+   "priority": 2,
+   "desc": "Bottes Draconique (feet, epic) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "armor/hands_25",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/hands_25.glb",
+   "priority": 2,
+   "desc": "Gants Draconique (hands, epic) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/pioche_de_grokk",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/pioche_de_grokk.glb",
+   "priority": 2,
+   "desc": "Pioche de Grokk (epee, rare)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/sceptre_d_akhet",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/sceptre_d_akhet.glb",
+   "priority": 2,
+   "desc": "Sceptre d’Akhet (baton, epic)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/arc_du_scarabee",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/arc_du_scarabee.glb",
+   "priority": 2,
+   "desc": "Arc du Scarabée (arc, epic)",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/crocs_d_ignarok",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/crocs_d_ignarok.glb",
+   "priority": 2,
+   "desc": "Crocs d’Ignarok (dagues, legendary) — légendaire : silhouette unique + effet",
+   "status": "missing"
+  },
+  {
+   "id": "effects/crocs_d_ignarok",
+   "kind": "effect",
+   "budget": "effect",
+   "file": "effects/crocs_d_ignarok.glb",
+   "priority": 2,
+   "desc": "Effet visuel de Crocs d’Ignarok",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/lame_d_ignarok",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/lame_d_ignarok.glb",
+   "priority": 2,
+   "desc": "Lame d’Ignarok (epee, legendary) — légendaire : silhouette unique + effet",
+   "status": "missing"
+  },
+  {
+   "id": "effects/lame_d_ignarok",
+   "kind": "effect",
+   "budget": "effect",
+   "file": "effects/lame_d_ignarok.glb",
+   "priority": 2,
+   "desc": "Effet visuel de Lame d’Ignarok",
+   "status": "missing"
+  },
+  {
+   "id": "armor/couronne_de_la_liche",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/couronne_de_la_liche.glb",
+   "priority": 2,
+   "desc": "Couronne de la Reine Liche (head, legendary) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "effects/couronne_de_la_liche",
+   "kind": "effect",
+   "budget": "effect",
+   "file": "effects/couronne_de_la_liche.glb",
+   "priority": 2,
+   "desc": "Effet visuel de Couronne de la Reine Liche",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/baton_de_la_liche",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/baton_de_la_liche.glb",
+   "priority": 2,
+   "desc": "Bâton de la Reine Liche (baton, legendary) — légendaire : silhouette unique + effet",
+   "status": "missing"
+  },
+  {
+   "id": "effects/baton_de_la_liche",
+   "kind": "effect",
+   "budget": "effect",
+   "file": "effects/baton_de_la_liche.glb",
+   "priority": 2,
+   "desc": "Effet visuel de Bâton de la Reine Liche",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/arc_de_la_liche",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/arc_de_la_liche.glb",
+   "priority": 2,
+   "desc": "Arc des Âmes perdues (arc, legendary) — légendaire : silhouette unique + effet",
+   "status": "missing"
+  },
+  {
+   "id": "effects/arc_de_la_liche",
+   "kind": "effect",
+   "budget": "effect",
+   "file": "effects/arc_de_la_liche.glb",
+   "priority": 2,
+   "desc": "Effet visuel de Arc des Âmes perdues",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/marteau_du_golem",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/marteau_du_golem.glb",
+   "priority": 2,
+   "desc": "Marteau du Golem (epee, legendary) — légendaire : silhouette unique + effet",
+   "status": "missing"
+  },
+  {
+   "id": "effects/marteau_du_golem",
+   "kind": "effect",
+   "budget": "effect",
+   "file": "effects/marteau_du_golem.glb",
+   "priority": 2,
+   "desc": "Effet visuel de Marteau du Golem",
+   "status": "missing"
+  },
+  {
+   "id": "effects/coeur_de_cristal",
+   "kind": "effect",
+   "budget": "effect",
+   "file": "effects/coeur_de_cristal.glb",
+   "priority": 2,
+   "desc": "Effet visuel de Cœur de cristal",
+   "status": "missing"
+  },
+  {
+   "id": "armor/bouclier_de_cristal",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/bouclier_de_cristal.glb",
+   "priority": 2,
+   "desc": "Garde-mains de cristal (hands, legendary) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "effects/bouclier_de_cristal",
+   "kind": "effect",
+   "budget": "effect",
+   "file": "effects/bouclier_de_cristal.glb",
+   "priority": 2,
+   "desc": "Effet visuel de Garde-mains de cristal",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/lame_infernale",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/lame_infernale.glb",
+   "priority": 2,
+   "desc": "Lames infernales (dagues, legendary) — légendaire : silhouette unique + effet",
+   "status": "missing"
+  },
+  {
+   "id": "effects/lame_infernale",
+   "kind": "effect",
+   "budget": "effect",
+   "file": "effects/lame_infernale.glb",
+   "priority": 2,
+   "desc": "Effet visuel de Lames infernales",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/baton_infernal",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/baton_infernal.glb",
+   "priority": 2,
+   "desc": "Bâton du Seigneur démon (baton, legendary) — légendaire : silhouette unique + effet",
+   "status": "missing"
+  },
+  {
+   "id": "effects/baton_infernal",
+   "kind": "effect",
+   "budget": "effect",
+   "file": "effects/baton_infernal.glb",
+   "priority": 2,
+   "desc": "Effet visuel de Bâton du Seigneur démon",
+   "status": "missing"
+  },
+  {
+   "id": "weapons/arc_infernal",
+   "kind": "weapon",
+   "budget": "weapon",
+   "file": "weapons/arc_infernal.glb",
+   "priority": 2,
+   "desc": "Arc des Abysses (arc, legendary) — légendaire : silhouette unique + effet",
+   "status": "missing"
+  },
+  {
+   "id": "effects/arc_infernal",
+   "kind": "effect",
+   "budget": "effect",
+   "file": "effects/arc_infernal.glb",
+   "priority": 2,
+   "desc": "Effet visuel de Arc des Abysses",
+   "status": "missing"
+  },
+  {
+   "id": "armor/couronne_infernale",
+   "kind": "armor",
+   "budget": "armor",
+   "file": "armor/couronne_infernale.glb",
+   "priority": 2,
+   "desc": "Couronne de cornes (head, legendary) — pièce modulaire skinnée sur le squelette commun",
+   "status": "missing"
+  },
+  {
+   "id": "effects/couronne_infernale",
+   "kind": "effect",
+   "budget": "effect",
+   "file": "effects/couronne_infernale.glb",
+   "priority": 2,
+   "desc": "Effet visuel de Couronne de cornes",
+   "status": "missing"
+  },
+  {
+   "id": "environments/cimetiere",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/cimetiere.glb",
+   "priority": 2,
+   "desc": "Kit de décor « Marches Funestes » : sol, végétation, rochers, bâtiments propres à la région",
+   "status": "missing"
+  },
+  {
+   "id": "environments/cote",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/cote.glb",
+   "priority": 2,
+   "desc": "Kit de décor « Rivage des Naufragés » : sol, végétation, rochers, bâtiments propres à la région",
+   "status": "missing"
+  },
+  {
+   "id": "environments/desert",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/desert.glb",
+   "priority": 2,
+   "desc": "Kit de décor « Dunes Ardentes » : sol, végétation, rochers, bâtiments propres à la région",
+   "status": "missing"
+  },
+  {
+   "id": "environments/enfers",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/enfers.glb",
+   "priority": 2,
+   "desc": "Kit de décor « Terres infernales » : sol, végétation, rochers, bâtiments propres à la région",
+   "status": "missing"
+  },
+  {
+   "id": "environments/foret",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/foret.glb",
+   "priority": 1,
+   "desc": "Kit de décor « Bois-Murmure » : sol, végétation, rochers, bâtiments propres à la région",
+   "status": "missing"
+  },
+  {
+   "id": "environments/jungle",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/jungle.glb",
+   "priority": 2,
+   "desc": "Kit de décor « Jungle d’Émeraude » : sol, végétation, rochers, bâtiments propres à la région",
+   "status": "missing"
+  },
+  {
+   "id": "environments/marais",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/marais.glb",
+   "priority": 2,
+   "desc": "Kit de décor « Marais Brumeux » : sol, végétation, rochers, bâtiments propres à la région",
+   "status": "missing"
+  },
+  {
+   "id": "environments/montagnes",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/montagnes.glb",
+   "priority": 2,
+   "desc": "Kit de décor « Crêtes de Givre » : sol, végétation, rochers, bâtiments propres à la région",
+   "status": "missing"
+  },
+  {
+   "id": "environments/pics",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/pics.glb",
+   "priority": 2,
+   "desc": "Kit de décor « Pics de Cristal » : sol, végétation, rochers, bâtiments propres à la région",
+   "status": "missing"
+  },
+  {
+   "id": "environments/plaines",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/plaines.glb",
+   "priority": 1,
+   "desc": "Kit de décor « Plaines d’Émeraude » : sol, végétation, rochers, bâtiments propres à la région",
+   "status": "missing"
+  },
+  {
+   "id": "environments/ville",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/ville.glb",
+   "priority": 1,
+   "desc": "Kit de décor « Havre-Clair » : sol, végétation, rochers, bâtiments propres à la région",
+   "status": "missing"
+  },
+  {
+   "id": "environments/volcan",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/volcan.glb",
+   "priority": 2,
+   "desc": "Kit de décor « Terres de Braise » : sol, végétation, rochers, bâtiments propres à la région",
+   "status": "missing"
+  },
+  {
+   "id": "environments/donjon_citadelle",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/donjon_citadelle.glb",
+   "priority": 2,
+   "desc": "Kit du donjon Citadelle de Braise",
+   "status": "missing"
+  },
+  {
+   "id": "environments/donjon_coeur_cristal",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/donjon_coeur_cristal.glb",
+   "priority": 2,
+   "desc": "Kit du donjon Cœur de Cristal",
+   "status": "missing"
+  },
+  {
+   "id": "environments/donjon_crypte",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/donjon_crypte.glb",
+   "priority": 2,
+   "desc": "Kit du donjon Crypte des Rois",
+   "status": "missing"
+  },
+  {
+   "id": "environments/donjon_mine_abandonnee",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/donjon_mine_abandonnee.glb",
+   "priority": 2,
+   "desc": "Kit du donjon Mine abandonnée",
+   "status": "missing"
+  },
+  {
+   "id": "environments/donjon_portes_enfers",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/donjon_portes_enfers.glb",
+   "priority": 2,
+   "desc": "Kit du donjon Portes des Enfers",
+   "status": "missing"
+  },
+  {
+   "id": "environments/donjon_pyramide",
+   "kind": "environment",
+   "budget": "environment",
+   "file": "environments/donjon_pyramide.glb",
+   "priority": 2,
+   "desc": "Kit du donjon Pyramide de Sable-Noir",
+   "status": "missing"
+  }
+ ]
+}

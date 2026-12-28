@@ -108,7 +108,7 @@ const me = () => S?.me;
 // ------------------------------------------------------------ écran des personnages
 function charScreen() {
   const ch = S.chars || [], R = ST.races, K = ST.classes;
-  winData.newRace ||= 'humain'; winData.newCls ||= 'guerrier';
+  winData.newRace ||= 'humain'; winData.newSex ||= 'm'; winData.newCls ||= 'guerrier';
   const errs = (S.errors || ST.errors || []);
   const html = `<div class="mo-chars"><div class="wrap">
     ${errs.length ? `<div class="mo-err"><b>${errs.length} erreur(s) dans les fichiers de /content</b> (les éléments concernés sont ignorés)${errs.slice(0, 12).map(e => `<div>${esc(e)}</div>`).join('')}</div>` : ''}
@@ -117,6 +117,7 @@ function charScreen() {
       <div style="display:flex;gap:6px;margin-top:8px"><button class="mo-btn pri" data-play="${i}">Jouer</button><button class="mo-btn red" data-del="${i}">Supprimer</button></div></div>`).join('')}</div>` : ''}
     <h3 style="font-weight:500;color:#aaa398">Créer un personnage</h3>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><input id="mo-name" maxlength="14" placeholder="Nom du personnage" style="max-width:260px;padding:9px 12px;border-radius:10px;background:#12110f;border:1px solid rgba(239,233,222,.16);color:#efe9de;font-size:15px"><button class="mo-btn pri" data-create style="padding:10px 18px">Créer</button></div>
+    <h3 style="font-weight:500;color:#aaa398">Apparence</h3><div class="mo-cards">${[['m', 'Homme'], ['f', 'Femme']].map(([k, l]) => `<button class="mo-card ${winData.newSex === k ? 'on' : ''}" data-sex="${k}"><b>${l}</b></button>`).join('')}</div>
     <h3 style="font-weight:500;color:#aaa398">Race</h3><div class="mo-cards">${Object.values(R).map(r => `<button class="mo-card ${winData.newRace === r.id ? 'on' : ''}" data-race="${r.id}"><b>${esc(r.name)}</b><small>${Object.entries(r.stats).map(([k, v]) => `${v > 0 ? '+' : ''}${v} ${STATN[k]}`).join(' · ')}</small><small style="color:#e8b860;margin-top:4px">${esc(r.ability.name)}</small><small>${esc(r.ability.description)}</small></button>`).join('')}</div>
     <h3 style="font-weight:500;color:#aaa398;margin-top:16px">Classe</h3><div class="mo-cards">${Object.values(K).map(c => `<button class="mo-card ${winData.newCls === c.id ? 'on' : ''}" data-cls="${c.id}" style="border-left:4px solid ${c.color || '#888'}">${porImg('classe-' + c.id)}<b>${esc(c.name)}</b><small>${esc(c.description || '')}</small><span class="mo-role">${ROLE[c.role]} · ${RES[c.resource]}</span>
       <small style="margin-top:6px">${c.skills.slice(0, 4).map(k => `${ST.skills[k.skill].icon || ''} ${esc(ST.skills[k.skill].name)}`).join('<br>')}</small></button>`).join('')}</div>
@@ -124,8 +125,9 @@ function charScreen() {
   // ne redessine que si quelque chose a changé (sinon le nom tapé serait effacé à chaque mise à jour)
   if (root._h === html) return; const typed = root.querySelector('#mo-name')?.value || ''; root._h = html; root.innerHTML = html; root.querySelector('#mo-name').value = typed;
   root.querySelectorAll('[data-race]').forEach(b => b.onclick = () => { winData.newRace = b.dataset.race; charScreen(); });
+  root.querySelectorAll('[data-sex]').forEach(b => b.onclick = () => { winData.newSex = b.dataset.sex; charScreen(); });
   root.querySelectorAll('[data-cls]').forEach(b => b.onclick = () => { winData.newCls = b.dataset.cls; charScreen(); });
-  root.querySelector('[data-create]').onclick = () => { const n = root.querySelector('#mo-name').value.trim(); send({ type: 'create', name: n, race: winData.newRace, cls: winData.newCls }); };
+  root.querySelector('[data-create]').onclick = () => { const n = root.querySelector('#mo-name').value.trim(); send({ type: 'create', name: n, race: winData.newRace, cls: winData.newCls, sex: winData.newSex }); };
   root.querySelectorAll('[data-play]').forEach(b => b.onclick = () => { send({ type: 'play', i: +b.dataset.play }); sfx.play('go'); });
   root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const c = ch[+b.dataset.del]; const t = prompt(`Supprimer définitivement ${c.name} ? Tapez son nom pour confirmer :`); if (t) send({ type: 'delete', i: +b.dataset.del, confirm: t }); });
 }
@@ -168,7 +170,7 @@ function frame(dt, nowMs) {
   stage.cam.shake = Math.max(0, stage.cam.shake - dt * 2.2);
   const mobs = interp.m.all ? interp.m.all() : [], players = interp.p.all(), Dg = m.inst && ST.dungeons[m.dungeon];
   r3.setScene(m.inst ? 'd:' + m.dungeon : 'monde', Dg);
-  r3.frame(dt, t, { me: { x: pred.x, y: pred.y, c: m.cls, r: m.race, d: m.dead }, players, mobs, npcs: m.inst ? [] : Object.values(ST.npcs), nodes: m.inst ? [] : S.nodes, tele: S.tele, targetId: m.target, inst: m.inst, zone: m.zone, shake: stage.cam.shake * stage.cam.shake });
+  r3.frame(dt, t, { me: { x: pred.x, y: pred.y, c: m.cls, r: m.race, s: m.sex, d: m.dead, w: m.equip?.weapon }, players, mobs, npcs: m.inst ? [] : Object.values(ST.npcs), nodes: m.inst ? [] : S.nodes, tele: S.tele, targetId: m.target, inst: m.inst, zone: m.zone, shake: stage.cam.shake * stage.cam.shake });
   // calque 2D : noms, barres de vie, textes de dégâts, étincelles
   g.setTransform(stage.dpr, 0, 0, stage.dpr, 0, 0); g.clearRect(0, 0, stage.w, stage.h);
   const P = (x, y, h) => r3.project(x, y, h), lab = (txt, p, o) => p.vis && D.text(g, txt, p.x, p.y, { ...o, size: Math.round((o.size || 12) * Math.min(1.15, Math.max(0.75, p.s))) });

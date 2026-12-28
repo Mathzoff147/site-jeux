@@ -4,6 +4,7 @@
 //  la hauteur est Y. Ce module ne fait que dessiner ; mmo.js garde l'interface.
 // =====================================================================
 import * as THREE from 'three';
+import * as A from '../lib/assets.js';
 
 const IMG = '/img/mmo/';
 // sol de chaque zone : texture + teinte
@@ -92,6 +93,7 @@ function finishCreature(root, size, boss, color) {
   return root;
 }
 function animate(o, t, moving, id) {
+  if (o.userData.rig) return animateRig(o.userData, t, moving);
   const u = o.userData, sw = moving ? Math.sin(t * 11 + id) * 0.7 : 0;
   if (u.legs) u.legs.forEach((l, i) => { l.rotation.x = (i % 2 ? sw : -sw); });
   if (u.arms) u.arms.forEach((a, i) => { a.rotation.x = (i % 2 ? -sw : sw) * 0.6 + (u.atk > 0 && i === 1 ? -1.6 * u.atk : 0); });
@@ -103,6 +105,15 @@ function animate(o, t, moving, id) {
   if (u.float) o.children[0].position.y = 6 + Math.sin(t * 2 + id) * 3;
   if (u.segs) u.segs.forEach((p, k) => { p.position.x = Math.sin(t * 5 - k * 0.8 + id) * (moving ? 4 : 1.5); });
   if (u.aura) { u.aura.rotation.z = t * 0.5; u.aura.material.opacity = 0.3 + Math.sin(t * 3) * 0.15; }
+}
+
+// modèle GLB animé : clips nommés (voir tools/assets.js CLIPS), fondus enchaînés
+function animateRig(u, t, moving) {
+  const r = u.rig, dt = Math.min(0.1, t - (u.lt ?? t)); u.lt = t;
+  if (u.dead) { if (r.current !== r.clip('death')) r.play('death', { once: true }); }
+  else if (u.atk > 0.95 && !u.atkOn) { u.atkOn = 1; r.play('attack_1', { once: true, fade: 0.08 }); }
+  else if (!(u.atk > 0)) { u.atkOn = 0; r.play(moving ? 'run' : 'idle'); }
+  r.mixer.update(dt);
 }
 
 // ---------------------------------------------------------------- décor
@@ -154,6 +165,11 @@ export function create(parent, ST) {
   const R = { yaw: 0, dist: 620, pitch: 0.95, cam: new THREE.Vector3(), fx: [], canvas: cv };
   const resize = () => { const r = parent.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix(); R.w = r.width; R.h = r.height; };
   const ro = new ResizeObserver(resize); ro.observe(parent); resize();
+  // assets GLB : chargés quand ils existent ; sinon modèle provisoire SIGNALÉ (badge + console)
+  let assetsReady = false; A.init().then(() => { assetsReady = true; });
+  const badge = document.createElement('div'); badge.className = 'mo-ph';
+  badge.style.cssText = 'position:absolute;left:8px;bottom:8px;z-index:5;padding:3px 8px;border-radius:6px;background:rgba(120,53,15,.85);color:#fde68a;font:600 11px system-ui;pointer-events:auto;display:none';
+  parent.append(badge);
 
   // ambiance : particules autour de la caméra (neige, braises, lucioles)
   const PN = 500, pg = new THREE.BufferGeometry(), pp = new Float32Array(PN * 3); pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
@@ -163,6 +179,7 @@ export function create(parent, ST) {
   function buildWorld() {
     const g = new THREE.Group();
     for (const z of Object.values(ST.zones)) {
+      A.note('environments/' + z.id); // shortcut: les kits de décor GLB ne sont pas encore branchés sur instanced() ; décor provisoire signalé jusqu'au premier kit validé
       const [tx, tint] = GROUND[z.id] || ['herbe', z.theme.ground], r = z.rect;
       const t = tex('sol-' + tx).clone(); t.needsUpdate = true; t.repeat.set(r.w / 220, r.h / 220);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.h), mat(tint, { map: t, roughness: 0.95 })); m.rotation.x = -Math.PI / 2; m.position.set(r.x + r.w / 2, 0, r.y + r.h / 2); m.receiveShadow = true; g.add(m);
@@ -208,7 +225,19 @@ export function create(parent, ST) {
     for (const e of ents.values()) dyn.remove(e.o); ents.clear();
   }
   // entités dynamiques : créées à la volée, retirées quand elles disparaissent
-  function ent(id, make) { let e = ents.get(id); if (!e) { e = { o: make(), px: null, py: null, mv: 0, seen: 0 }; e.o.traverse(c => { if (c.isMesh) c.castShadow = true; }); dyn.add(e.o); ents.set(id, e); } return e; }
+  // aid : identifiant d'asset (manifeste). Le modèle provisoire est remplacé dès que le GLB est chargé.
+  function ent(id, make, aid) {
+    let e = ents.get(id);
+    if (!e) { e = { o: make(), px: null, py: null, mv: 0, seen: 0, aid, real: false }; e.o.traverse(c => { if (c.isMesh) c.castShadow = true; }); dyn.add(e.o); ents.set(id, e); }
+    if (!e.real && aid && assetsReady) {
+      if (!A.usable(aid)) { A.note(aid); e.real = true; } // définitivement provisoire pour cette session
+      else if (A.loaded(aid)) {
+        const r = A.instance(aid, { height: e.o.userData.h }); e.real = true;
+        if (r) { dyn.remove(e.o); r.o.position.copy(e.o.position); r.o.rotation.copy(e.o.rotation); r.o.userData = { rig: r, h: e.o.userData.h }; e.o = r.o; dyn.add(e.o); }
+      }
+    }
+    return e;
+  }
   function place(e, x, y, t, id, face) {
     const dx = e.px == null ? 0 : x - e.px, dy = e.py == null ? 0 : y - e.py, sp = Math.hypot(dx, dy);
     e.mv = e.mv * 0.8 + (sp > 0.4 ? 1 : 0) * 0.2;
@@ -217,6 +246,15 @@ export function create(parent, ST) {
     e.px = x; e.py = y; animate(e.o, t, e.mv > 0.4, id); e.seen = R.tick;
   }
   const heroOf = (c, r) => humanoid({ body: ST.classes[c]?.color || '#888', skin: ST.races[r]?.skin || '#e2b08a', weapon: ST.classes[c]?.weaponType, race: r, eyes: r === 'mortvivant' ? '#facc15' : '#1c1917', hood: c === 'voleur' ? '#292524' : c === 'mage' ? '#6d28d9' : null, robe: c === 'mage' || c === 'pretre' });
+  const heroAsset = (r, s) => `characters/${r}_${s === 'f' ? 'f' : 'm'}`;
+  // arme équipée tenue en main (modèles GLB uniquement ; le provisoire garde son arme simplifiée)
+  function wield(e, w) {
+    if (!w || e.wpn === w || !e.o.userData.rig || !assetsReady) return;
+    const aid = 'weapons/' + w; if (!A.usable(aid)) { A.note(aid); e.wpn = w; return; }
+    if (!A.loaded(aid)) return;
+    const hand = e.o.userData.rig.bone(A.HAND_R); e.wpn = w; if (!hand) { console.warn('[assets] pas d’os de main droite dans', e.aid); return; }
+    if (e.wpnO) e.wpnO.removeFromParent(); e.wpnO = A.instance(aid)?.o; if (e.wpnO) hand.add(e.wpnO);
+  }
   // anneau de sélection
   const selRing = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 40), new THREE.MeshBasicMaterial({ color: '#e0a84a', transparent: true, opacity: 0.9, depthWrite: false })); selRing.rotation.x = -Math.PI / 2; scene.add(selRing);
   const nodeG = new THREE.Group(); scene.add(nodeG); const nodeMeshes = new Map();
@@ -226,10 +264,12 @@ export function create(parent, ST) {
     R.tick = (R.tick || 0) + 1;
     const { me, players, mobs, npcs, nodes, tele, targetId, inst, zone, shake } = st;
     // personnages
-    const hero = ent('me', () => heroOf(me.c, me.r)); place(hero, me.x, me.y, t, 0, me.face); hero.o.visible = true; hero.o.rotation.z = me.d ? 1.4 : 0;
-    for (const p of players) { const e = ent('p' + p.id, () => heroOf(p.c, p.r)); place(e, p.x, p.y, t, p.id); e.o.rotation.z = p.d ? 1.4 : 0; }
-    for (const m of mobs) { const def = m.b ? ST.bosses[m.d] : ST.mobs[m.d]; if (!def) continue; const e = ent('m' + m.id, () => creature(def.shape, def.color, def.size, m.b)); place(e, m.x, m.y, t, m.id); e.def = def; }
-    if (!inst) for (const n of npcs) { const e = ent('n' + n.id, () => humanoid({ body: n.color, skin: '#e2b08a', weapon: n.role === 'merchant' ? null : 'epee', hood: n.role === 'merchant' ? '#92400e' : null })); place(e, n.x, n.y, t, 7, 0); }
+    const dead = (e, d) => { e.o.userData.dead = d; e.o.rotation.z = d && !e.o.userData.rig ? 1.4 : 0; };
+    const hero = ent('me', () => heroOf(me.c, me.r), heroAsset(me.r, me.s)); place(hero, me.x, me.y, t, 0, me.face); hero.o.visible = true; dead(hero, me.d); wield(hero, me.w);
+    for (const p of players) { const e = ent('p' + p.id, () => heroOf(p.c, p.r), heroAsset(p.r, p.s)); place(e, p.x, p.y, t, p.id); dead(e, p.d); }
+    for (const m of mobs) { const def = m.b ? ST.bosses[m.d] : ST.mobs[m.d]; if (!def) continue; const e = ent('m' + m.id, () => creature(def.shape, def.color, def.size, m.b), 'monsters/' + (m.b ? 'boss_' : '') + m.d); place(e, m.x, m.y, t, m.id); e.def = def; }
+    if (!inst) for (const n of npcs) { const e = ent('n' + n.id, () => humanoid({ body: n.color, skin: '#e2b08a', weapon: n.role === 'merchant' ? null : 'epee', hood: n.role === 'merchant' ? '#92400e' : null }), 'characters/npc_' + n.id); place(e, n.x, n.y, t, 7, 0); }
+    if (assetsReady && R.tick % 30 === 0) { const n = A.placeholders.size; badge.style.display = n ? '' : 'none'; badge.textContent = `🧩 Modèles provisoires : ${n}`; badge.title = 'Assets 3D pas encore produits (voir public/assets/PRODUCTION.md) :\n' + [...A.placeholders].sort().join('\n'); }
     for (const [k, e] of ents) if (e.seen !== R.tick) { dyn.remove(e.o); ents.delete(k); }
     // ressources à récolter
     const live = new Set();
